@@ -1,11 +1,13 @@
 /* শব্দের শহর — গেটওয়ে (স্ট্যাটিক)
    v13 থেকে নেওয়া টোকেন: ব্লাশ #fdf6f3, রোজউড #8e2a46, সোনালি #c49a3c।
    ফন্ট: শুধু Noto Serif Bengali।
-   মোবাইল-ফার্স্ট। ডার্ক মোড শুধু prefers-color-scheme অনুযায়ী। */
+   মোবাইল-ফার্স্ট। থিম সবসময় হালকা গোলাপি — ডার্ক মোডে গেলেও
+   পাতা কালো হবে না (চোখের জন্য আরামদায়ক হালকা রং)। */
 
 * { box-sizing: border-box; }
 
 :root {
+  color-scheme: light;
   --bg: #fdf6f3;
   --surface: #ffffff;
   --surface-soft: #f9e8ec;
@@ -21,20 +23,6 @@
   --green: #1e8e4f;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1d1119;
-    --surface: #2a1a24;
-    --surface-soft: #3a2430;
-    --ink: #f7e9ee;
-    --muted: #b98a9a;
-    --line: #4a2c38;
-    --rose: #e58aa5;
-    --rose-deep: #e58aa5;
-    --rose-dark: #d4718f;
-    --pink-soft: #3a2430;
-    --gold: #d9b45c;
-  }
 }
 
 html { -webkit-text-size-adjust: 100%; }
@@ -59,11 +47,6 @@ img { max-width: 100%; display: block; }
   background: linear-gradient(180deg, #fdeef1 0%, var(--bg) 100%);
   border-bottom: 1px solid var(--line);
 }
-@media (prefers-color-scheme: dark) {
-  .masthead { background: linear-gradient(180deg, #2a1a24 0%, var(--bg) 100%); }
-}
-.masthead-ornament { line-height: 1; }
-.masthead-ornament img, .write-ornament img { width: 120px; margin: 0 auto; }
 .masthead-title {
   margin: 2px 0 0;
   font-size: 2rem;
@@ -73,14 +56,6 @@ img { max-width: 100%; display: block; }
   user-select: none;
 }
 .masthead-title .title-accent { color: var(--rose-deep); }
-.masthead-sub {
-  margin: 4px auto 0;
-  max-width: 34rem;
-  font-size: .9rem;
-  color: var(--muted);
-  line-height: 1.7;
-}
-
 /* ---------- পাতা / ফিড ---------- */
 .page { max-width: 52rem; margin: 0 auto; padding: 0 12px 120px; }
 .view { padding-top: 14px; }
@@ -236,6 +211,23 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
 /* ---------- তাক ---------- */
 .shelf-heading { text-align: center; font-size: 1.5rem; color: var(--rose-deep); margin: 18px 0 20px; }
 
+/* ---------- খালি অবস্থা — একটাই নরম ভিজ্যুয়াল আর এক লাইন ---------- */
+.empty-state { text-align: center; padding: 6px 4px 2px; }
+.empty-visual {
+  width: 100%; max-width: 420px; aspect-ratio: 16 / 9;
+  margin: 4px auto 14px; border-radius: 18px;
+  background: linear-gradient(135deg, #fbe3e9 0%, #f6c9d4 55%, #eeb9c8 100%);
+  border: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: center;
+}
+.empty-visual svg { width: 76px; height: 76px; }
+.empty-line { margin: 0; color: var(--rose-deep); font-weight: 700; font-size: 1.05rem; }
+.empty-visual-small {
+  width: 96px; height: 96px; aspect-ratio: auto; border-radius: 50%;
+  margin: 22px auto 14px;
+}
+.empty-visual-small svg { width: 44px; height: 44px; }
+
 /* ---------- ভাসমান পিল নেভিগেশন ---------- */
 .pill-nav {
   position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom));
@@ -246,9 +238,6 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
   padding: 5px; box-shadow: 0 6px 24px rgba(142, 42, 70, .16);
   z-index: 40;
   backdrop-filter: blur(8px);
-}
-@media (prefers-color-scheme: dark) {
-  .pill-nav { background: rgba(42, 26, 36, .92); }
 }
 .pill-btn {
   border: 0; background: none; color: var(--ink);
@@ -352,7 +341,6 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
   display: block; margin: 14px auto 0; border: 0; background: none;
   color: var(--muted); font-size: .92rem; padding: 6px 12px;
 }
-.write-ornament { margin: 6px 0 0; }
 .write-modal h3 { color: var(--rose-deep); margin: 4px 0 6px; }
 .write-modal p { font-size: .95rem; margin: 0 0 14px; }
 .write-cta {
