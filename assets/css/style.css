@@ -45,7 +45,6 @@ img { max-width: 100%; display: block; }
   text-align: center;
   padding: 26px 16px 18px;
   background: linear-gradient(180deg, #fdeef1 0%, var(--bg) 100%);
-  border-bottom: 1px solid var(--line);
 }
 .masthead-title {
   margin: 2px 0 0;
@@ -207,9 +206,6 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
   display: inline-block; background: var(--rose-grad); color: #fff;
   border-radius: 999px; padding: 8px 20px; font-size: .92rem; font-weight: 700;
 }
-
-/* ---------- তাক ---------- */
-.shelf-heading { text-align: center; font-size: 1.5rem; color: var(--rose-deep); margin: 18px 0 20px; }
 
 /* ---------- খালি অবস্থা — একটাই নরম ভিজ্যুয়াল আর এক লাইন ---------- */
 .empty-state { text-align: center; padding: 6px 4px 2px; }
