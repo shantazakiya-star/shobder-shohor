@@ -473,19 +473,26 @@ function closeWrite() {
 document.getElementById('writeClose').addEventListener('click', closeWrite);
 document.getElementById('writeBackdrop').addEventListener('click', closeWrite);
 
-/* ---------- নেভিগেশন ---------- */
+/* ---------- নেভিগেশন — মাথার শিরোনামটাই পাতার শিরোনাম ---------- */
 var homeView = document.getElementById('homeView');
 var shelfView = document.getElementById('shelfView');
 var navHome = document.getElementById('navHome');
 var navShelf = document.getElementById('navShelf');
+var mastheadTitle = document.getElementById('mastheadTitle');
 function showHome() {
   homeView.hidden = false; shelfView.hidden = true;
   navHome.classList.add('active'); navShelf.classList.remove('active');
+  mastheadTitle.innerHTML = 'শব্দের <span class="title-accent">শহর</span>';
+  mastheadTitle.setAttribute('title', 'শব্দের শহর');
+  document.title = 'শব্দের শহর — City of words';
   window.scrollTo(0, 0);
 }
 function showShelf() {
   homeView.hidden = true; shelfView.hidden = false;
   navShelf.classList.add('active'); navHome.classList.remove('active');
+  mastheadTitle.innerHTML = 'আমার <span class="title-accent">তাক</span>';
+  mastheadTitle.setAttribute('title', 'আমার তাক');
+  document.title = 'আমার তাক — শব্দের শহর';
   renderShelf();
   window.scrollTo(0, 0);
 }
