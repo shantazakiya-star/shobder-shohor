@@ -1,0 +1,376 @@
+/* শব্দের শহর — গেটওয়ে (স্ট্যাটিক)
+   v13 থেকে নেওয়া টোকেন: ব্লাশ #fdf6f3, রোজউড #8e2a46, সোনালি #c49a3c।
+   ফন্ট: শুধু Noto Serif Bengali।
+   মোবাইল-ফার্স্ট। ডার্ক মোড শুধু prefers-color-scheme অনুযায়ী। */
+
+* { box-sizing: border-box; }
+
+:root {
+  --bg: #fdf6f3;
+  --surface: #ffffff;
+  --surface-soft: #f9e8ec;
+  --ink: #2e1b26;
+  --muted: #8a6b7a;
+  --line: #f0d9df;
+  --rose: #c2456d;
+  --rose-deep: #8e2a46;
+  --rose-dark: #6f1f38;
+  --rose-grad: linear-gradient(135deg, #a83256 0%, #8e2a46 55%, #6f1f38 100%);
+  --pink-soft: #f6d7de;
+  --gold: #c49a3c;
+  --green: #1e8e4f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1d1119;
+    --surface: #2a1a24;
+    --surface-soft: #3a2430;
+    --ink: #f7e9ee;
+    --muted: #b98a9a;
+    --line: #4a2c38;
+    --rose: #e58aa5;
+    --rose-deep: #e58aa5;
+    --rose-dark: #d4718f;
+    --pink-soft: #3a2430;
+    --gold: #d9b45c;
+  }
+}
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Noto Serif Bengali', Georgia, serif;
+  line-height: 1.8;
+  font-size: 16px;
+}
+
+a { color: var(--rose-deep); text-decoration: none; }
+button { font-family: inherit; cursor: pointer; }
+img { max-width: 100%; display: block; }
+
+/* ---------- মাথা ---------- */
+.masthead {
+  text-align: center;
+  padding: 26px 16px 18px;
+  background: linear-gradient(180deg, #fdeef1 0%, var(--bg) 100%);
+  border-bottom: 1px solid var(--line);
+}
+@media (prefers-color-scheme: dark) {
+  .masthead { background: linear-gradient(180deg, #2a1a24 0%, var(--bg) 100%); }
+}
+.masthead-ornament { line-height: 1; }
+.masthead-ornament img, .write-ornament img { width: 120px; margin: 0 auto; }
+.masthead-title {
+  margin: 2px 0 0;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: .5px;
+  color: var(--ink);
+  user-select: none;
+}
+.masthead-title .title-accent { color: var(--rose-deep); }
+.masthead-sub {
+  margin: 4px auto 0;
+  max-width: 34rem;
+  font-size: .9rem;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+/* ---------- পাতা / ফিড ---------- */
+.page { max-width: 52rem; margin: 0 auto; padding: 0 12px 120px; }
+.view { padding-top: 14px; }
+.feed { display: flex; flex-direction: column; gap: 18px; }
+
+/* খোঁজা ও ধরন — গল্প থাকলেই দেখায় */
+.search-wrap { margin-bottom: 12px; }
+.search-box {
+  width: 100%; border: 1px solid var(--line); border-radius: 999px;
+  padding: 10px 18px; font-family: inherit; font-size: .95rem;
+  background: var(--surface); color: var(--ink); outline: none;
+}
+.search-box:focus { border-color: var(--rose-deep); }
+.genre-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.chip {
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  border-radius: 999px; padding: 6px 16px; font-size: .88rem;
+}
+.chip.active { background: var(--rose-grad); color: #fff; border-color: transparent; font-weight: 700; }
+
+/* পড়া চালিয়ে যান */
+.continue-section { margin-bottom: 18px; }
+.continue-title { color: var(--rose-deep); font-size: 1.05rem; margin: 0 0 8px; }
+.continue-card {
+  display: flex; gap: 12px; align-items: center;
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 18px; padding: 10px 12px; margin-bottom: 8px;
+  width: 100%; text-align: left; color: var(--ink);
+}
+.continue-card img { width: 72px; height: 54px; object-fit: cover; border-radius: 10px; flex: none; }
+.continue-card .cc-title { font-weight: 700; font-size: .95rem; line-height: 1.5; }
+.continue-card .cc-meta { font-size: .8rem; color: var(--muted); }
+.progress-track { height: 5px; border-radius: 999px; background: var(--pink-soft); margin-top: 5px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--rose-grad); border-radius: 999px; }
+
+/* গল্পের পোস্ট — কার্ড গ্রিড নয়, ফেসবুকের মতো ফিড */
+.post {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(142, 42, 70, .06);
+}
+.post-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px 10px; }
+.post-avatar {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: var(--rose-deep); color: #fdf6f3;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 1.2rem; flex: none;
+  border: 2px solid var(--pink-soft); overflow: hidden;
+}
+.post-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.post-name { font-weight: 700; font-size: .98rem; line-height: 1.4; }
+.post-time { font-size: .8rem; color: var(--muted); line-height: 1.4; }
+.post-pinned {
+  margin-left: auto; font-size: .72rem; color: var(--gold);
+  border: 1px solid #ecd9a8; background: #fdf8ea;
+  padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+}
+.post-cover { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #f6dfe4; }
+@media (min-width: 700px) { .post-cover { aspect-ratio: 16 / 10; } }
+.post-cover.plain { cursor: default; }
+button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; background: none; }
+.post-body { padding: 12px 14px 6px; }
+.post-title { margin: 0 0 4px; font-size: 1.18rem; font-weight: 700; color: var(--rose-deep); }
+.post-meta { font-size: .82rem; color: var(--muted); margin: 0 0 6px; }
+.post-text { margin: 0; font-size: .98rem; white-space: pre-line; }
+.post-coming {
+  margin: 8px 0 0; font-size: .9rem; color: var(--gold); font-weight: 700;
+  border-top: 1px dashed var(--line); padding-top: 8px;
+}
+
+/* লাইক-মন্তব্য-সংরক্ষণ-শেয়ার সারি — বোতামে বাড়তি লেখা নয় */
+.post-actions {
+  display: flex; align-items: center; gap: 4px;
+  padding: 6px 10px 10px;
+  border-top: 1px solid var(--line);
+  margin-top: 10px;
+}
+.action-btn {
+  border: 0; background: none; color: var(--ink);
+  font-size: 1.15rem; line-height: 1;
+  padding: 8px 10px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.action-btn .count { font-size: .82rem; color: var(--muted); }
+.action-btn.on { color: var(--rose); }
+.action-btn.on .count { color: var(--rose); }
+.action-btn.share { color: var(--rose); margin-left: auto; }
+.action-btn:active { background: var(--pink-soft); }
+
+/* মন্তব্য — ফেসবুকের মতো */
+.comments { border-top: 1px solid var(--line); padding: 10px 14px 12px; }
+.comment { display: flex; gap: 8px; margin-bottom: 10px; }
+.comment-avatar {
+  width: 30px; height: 30px; border-radius: 50%; flex: none;
+  background: var(--pink-soft); color: var(--rose-deep);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: .85rem;
+}
+.comment-body { flex: 1; min-width: 0; }
+.comment-bubble { background: var(--surface-soft); border-radius: 14px; padding: 7px 11px; }
+.comment-name { font-weight: 700; font-size: .85rem; line-height: 1.4; }
+.comment-text { font-size: .9rem; line-height: 1.6; }
+.comment-time { font-size: .72rem; color: var(--muted); }
+.comment-tools { display: flex; gap: 14px; padding: 3px 0 0 11px; font-size: .78rem; color: var(--muted); }
+.comment-tools button { border: 0; background: none; color: var(--muted); padding: 0; font-size: .78rem; }
+.comment-tools button.on { color: var(--rose); font-weight: 700; }
+.comment-replies { margin: 8px 0 0 38px; }
+.comment-box { display: flex; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+.comment-box input {
+  flex: 1 1 120px; border: 1px solid var(--line); border-radius: 999px;
+  padding: 8px 14px; font-family: inherit; font-size: .9rem;
+  background: var(--surface); color: var(--ink); outline: none; min-width: 0;
+}
+.comment-box input:focus { border-color: var(--rose-deep); }
+.comment-box button {
+  border: 0; background: var(--rose-grad); color: #fff;
+  border-radius: 999px; padding: 8px 16px; font-size: .9rem;
+}
+.comment-empty { font-size: .85rem; color: var(--muted); margin: 0 0 8px; }
+.show-all-comments {
+  border: 0; background: none; color: var(--rose-deep);
+  font-size: .85rem; font-weight: 700; padding: 2px 0 8px; display: block;
+}
+.loading-more { text-align: center; color: var(--muted); font-size: .9rem; }
+.sentinel { height: 1px; }
+
+/* ---------- বিজ্ঞাপন — ব্যানার ---------- */
+.ad-banner {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px; overflow: hidden;
+  box-shadow: 0 2px 10px rgba(142, 42, 70, .06);
+}
+.ad-media { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: #f6dfe4; }
+.ad-media-fallback {
+  width: 100%; aspect-ratio: 16 / 9;
+  background: linear-gradient(135deg, #b23a5e 0%, #8e2a46 55%, #5f1a30 100%);
+  display: flex; align-items: center; justify-content: center;
+  color: #fff;
+}
+.ad-media-fallback svg { width: 64px; height: 64px; opacity: .9; }
+.ad-body { padding: 12px 14px 14px; }
+.ad-label { font-size: .72rem; color: var(--muted); letter-spacing: 1px; }
+.ad-title { margin: 2px 0; font-size: 1.05rem; font-weight: 700; color: var(--rose-deep); }
+.ad-text { margin: 0 0 10px; font-size: .92rem; }
+.ad-cta {
+  display: inline-block; background: var(--rose-grad); color: #fff;
+  border-radius: 999px; padding: 8px 20px; font-size: .92rem; font-weight: 700;
+}
+
+/* ---------- তাক ---------- */
+.shelf-heading { text-align: center; font-size: 1.5rem; color: var(--rose-deep); margin: 18px 0 20px; }
+
+/* ---------- ভাসমান পিল নেভিগেশন ---------- */
+.pill-nav {
+  position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex; gap: 4px;
+  background: rgba(255, 255, 255, .92);
+  border: 1px solid var(--line); border-radius: 999px;
+  padding: 5px; box-shadow: 0 6px 24px rgba(142, 42, 70, .16);
+  z-index: 40;
+  backdrop-filter: blur(8px);
+}
+@media (prefers-color-scheme: dark) {
+  .pill-nav { background: rgba(42, 26, 36, .92); }
+}
+.pill-btn {
+  border: 0; background: none; color: var(--ink);
+  border-radius: 999px; padding: 8px 18px; font-size: .95rem;
+}
+.pill-btn.active { background: var(--rose-grad); color: #fff; font-weight: 700; }
+
+/* ---------- পাঠক ---------- */
+.reader {
+  position: fixed; inset: 0; z-index: 60;
+  background: var(--bg); overflow-y: auto;
+}
+.reader-top {
+  position: sticky; top: 0; display: flex; align-items: center; gap: 10px;
+  background: var(--bg); border-bottom: 1px solid var(--line);
+  padding: 12px 16px;
+}
+.reader-back { border: 0; background: none; color: var(--rose-deep); font-size: .95rem; font-weight: 700; padding: 4px 0; }
+.reader-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: .95rem; }
+.reader-tools { display: flex; gap: 4px; align-items: center; }
+.font-btn, .reader-share {
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  border-radius: 999px; width: 34px; height: 34px; font-size: .95rem;
+}
+.reader-progress { height: 3px; background: var(--pink-soft); position: sticky; top: 59px; z-index: 1; }
+.reader-progress-bar { height: 100%; width: 0; background: var(--rose-grad); }
+.reader-body { max-width: 640px; margin: 0 auto; padding: 20px 18px 60px; }
+.reader-body h2 { color: var(--rose-deep); font-size: 1.4rem; margin: 0 0 4px; text-align: center; }
+.reader-episode { text-align: center; color: var(--gold); font-weight: 700; margin: 0 0 4px; }
+.reader-ornament { text-align: center; color: var(--gold); margin: 6px 0; }
+.reader-body .chapter-text { white-space: pre-line; }
+.reader-body .chapter-text::first-letter {
+  font-size: 2.2em; font-weight: 700; color: var(--rose-deep);
+  float: left; line-height: 1; padding-right: 6px;
+}
+.reader-nav { display: flex; gap: 10px; margin-top: 24px; }
+.reader-nav button {
+  flex: 1; border-radius: 999px; padding: 10px 12px; font-size: .95rem;
+}
+.reader-next { border: 0; background: var(--rose-grad); color: #fff; font-weight: 700; }
+.reader-prev { border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.reader-end { text-align: center; color: var(--muted); margin-top: 26px; }
+.reader-end button {
+  border: 0; background: none; color: var(--rose-deep); font-weight: 700; font-size: .95rem;
+}
+.reader-share-dashed {
+  display: block; width: 100%; margin-top: 20px;
+  border: 1px dashed var(--rose-deep); background: none; color: var(--rose-deep);
+  border-radius: 999px; padding: 10px; font-size: .95rem;
+}
+.chapter-link {
+  display: block; width: 100%; text-align: left;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  padding: 10px 14px; margin-bottom: 8px; font-size: .98rem; color: var(--ink);
+}
+
+/* ---------- শেয়ার শিট / মোডাল ---------- */
+.sheet-backdrop, .modal-backdrop {
+  position: fixed; inset: 0; background: rgba(46, 27, 38, .45); z-index: 70;
+}
+.share-sheet, .write-modal {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  background: var(--surface); z-index: 71;
+  border-radius: 20px 20px 0 0; padding: 10px 18px 26px;
+  width: 100%; max-width: 560px; bottom: 0;
+  box-shadow: 0 -8px 30px rgba(46, 27, 38, .2);
+}
+.write-modal { border-radius: 20px; bottom: 50%; transform: translate(-50%, 50%); text-align: center; }
+.sheet-handle { width: 44px; height: 4px; border-radius: 999px; background: var(--line); margin: 4px auto 12px; }
+.sheet-title { font-weight: 700; color: var(--rose-deep); margin: 10px 0 8px; text-align: center; }
+.share-preview {
+  display: flex; gap: 10px; align-items: center;
+  background: var(--surface-soft); border-radius: 14px; padding: 10px 12px;
+}
+.share-preview img { width: 64px; height: 48px; object-fit: cover; border-radius: 8px; flex: none; }
+.share-preview .sp-title { font-weight: 700; font-size: .92rem; line-height: 1.5; }
+.share-preview .sp-text { font-size: .8rem; color: var(--muted); line-height: 1.5; }
+.share-apps { display: flex; gap: 8px; margin: 12px 0; }
+.share-app {
+  flex: 1; text-align: center; padding: 9px 4px; border-radius: 999px;
+  font-size: .85rem; font-weight: 700; color: #fff;
+}
+.share-app.fb { background: #1877f2; }
+.share-app.wa { background: #25d366; }
+.share-app.tg { background: #229ed9; }
+.share-app.x { background: #111; }
+.copy-box { display: flex; gap: 8px; }
+.copy-input {
+  flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 999px;
+  padding: 8px 14px; font-family: inherit; font-size: .82rem; color: var(--muted);
+  background: var(--surface); outline: none;
+}
+.copy-btn { border: 0; background: var(--rose-grad); color: #fff; border-radius: 999px; padding: 8px 18px; }
+.copy-done { color: var(--green); font-weight: 700; text-align: center; margin: 8px 0 0; }
+.native-share-btn {
+  display: block; width: 100%; margin-top: 12px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  border-radius: 999px; padding: 10px; font-size: .92rem;
+}
+.sheet-close {
+  display: block; margin: 14px auto 0; border: 0; background: none;
+  color: var(--muted); font-size: .92rem; padding: 6px 12px;
+}
+.write-ornament { margin: 6px 0 0; }
+.write-modal h3 { color: var(--rose-deep); margin: 4px 0 6px; }
+.write-modal p { font-size: .95rem; margin: 0 0 14px; }
+.write-cta {
+  display: inline-block; background: var(--rose-grad); color: #fff;
+  border-radius: 999px; padding: 10px 24px; font-weight: 700;
+}
+
+/* ---------- টোস্ট ---------- */
+.toast {
+  position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%);
+  background: var(--rose-deep); color: #fff; z-index: 90;
+  border-radius: 999px; padding: 9px 20px; font-size: .9rem;
+  box-shadow: 0 6px 20px rgba(142, 42, 70, .3);
+  max-width: 90vw; text-align: center;
+}
+
+/* ---------- বড় পর্দা ---------- */
+@media (min-width: 700px) {
+  .masthead-title { font-size: 2.4rem; }
+  .share-sheet { border-radius: 20px; bottom: 50%; transform: translate(-50%, 50%); }
+}
