@@ -87,7 +87,11 @@ function fetchAds() {
       paidAds = (data && data.ads) || [];
     })
     .catch(function () { paidAds = []; /* নীরবে হাউস স্লট */ })
-    .finally(function () { clearTimeout(timer); });
+    .finally(function () {
+      clearTimeout(timer);
+      /* ফিড খালি থাকলে পেইড বিজ্ঞাপন এলে হাউস স্লটের বদলে সেটাই দেখাও */
+      if (!STORIES.length) renderEmptyFeed();
+    });
 }
 function nextAd() {
   if (!paidAds.length) return null;
@@ -124,6 +128,23 @@ function megaphoneSVG() {
   return '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<path d="M3 11v3a1 1 0 0 0 1 1h2l4 4V6L6 10H4a1 1 0 0 0-1 1z" fill="#fff" stroke="none"/>' +
     '<path d="M14 9a4 4 0 0 1 0 6"/><path d="M17 6.5a8 8 0 0 1 0 11"/></svg>';
+}
+function bookSVG() {
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="#8e2a46" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M12 6.5C10.5 5 8.5 4.5 5 4.5c-1 0-2 .1-2.5.2v13.1c.5-.1 1.5-.2 2.5-.2 3.5 0 5.5.5 7 2 1.5-1.5 3.5-2 7-2 1 0 2 .1 2.5.2V4.7c-.5-.1-1.5-.2-2.5-.2-3.5 0-5.5.5-7 2z"/>' +
+    '<path d="M12 6.5v13.1"/></svg>';
+}
+function heartSVG() {
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="#8e2a46" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6 3.5 7 5.5 5 8 5c1.6 0 3.1.8 4 2.1C12.9 5.8 14.4 5 16 5c2.5 0 4.5 2 4.5 4.6 0 3.7-3.5 6.9-8.5 10.9z"/></svg>';
+}
+/* ফিড একদম খালি হলে: বিজ্ঞাপন (পেইড থাকলে সেটা, নইলে হাউস স্লট)
+   সবার আগে, তার নিচে একটাই নরম ভিজ্যুয়াল আর এক লাইন। */
+function renderEmptyFeed() {
+  feedEl.innerHTML = adCardHTML(nextAd()) +
+    '<div class="empty-state"><div class="empty-visual">' + bookSVG() + '</div>' +
+    '<p class="empty-line">প্রথম গল্প শীঘ্রই আসছে</p></div>';
+  loadingMoreEl.hidden = true;
 }
 /* বিজ্ঞাপনের ছবি না খুললে গোলাপি গ্রেডিয়েন্ট ফলব্যাক */
 window.__adFallback = function (img) {
@@ -176,6 +197,24 @@ function applyFilters() {
   renderMore();
 }
 function renderMore() {
+  if (!filteredStories.length) {
+    loadingMoreEl.hidden = true;
+    if (searchText || activeGenre !== 'all') {
+      /* খোঁজা/ধরন ছাঁকার ফল শূন্য হলে বার্তা দেখায় */
+      feedEl.innerHTML = '<p class="comment-empty" style="text-align:center;padding:24px 8px;">' +
+        (searchText ? 'এই খোঁজে কোনো গল্প মেলেনি' : 'এই ধরনে এখনো গল্প নেই') +
+        '</p><p style="text-align:center"><button class="chip" id="resetFilters" type="button">সব গল্প দেখুন</button></p>';
+      var reset = document.getElementById('resetFilters');
+      if (reset) reset.addEventListener('click', function () {
+        searchText = ''; document.getElementById('searchBox').value = '';
+        activeGenre = 'all'; renderChips(); applyFilters();
+      });
+    } else {
+      /* একদম খালি ফিড: বিজ্ঞাপন সবার আগে, তার নিচে খালি অবস্থা */
+      renderEmptyFeed();
+    }
+    return;
+  }
   var slice = filteredStories.slice(renderedCount, renderedCount + LAZY_STEP);
   var html = '';
   slice.forEach(function (story, i) {
@@ -186,18 +225,6 @@ function renderMore() {
   feedEl.insertAdjacentHTML('beforeend', html);
   renderedCount += slice.length;
   loadingMoreEl.hidden = renderedCount >= filteredStories.length;
-  if (!filteredStories.length && (searchText || activeGenre !== 'all')) {
-    /* গল্প না থাকলে v13-এর মতো হোম একদম খালি থাকে; শুধু খোঁজা/
-       ধরন ছাঁকার ফল শূন্য হলে বার্তা দেখায় */
-    feedEl.innerHTML = '<p class="comment-empty" style="text-align:center;padding:24px 8px;">' +
-      (searchText ? 'এই খোঁজে কোনো গল্প মেলেনি' : 'এই ধরনে এখনো গল্প নেই') +
-      '</p><p style="text-align:center"><button class="chip" id="resetFilters" type="button">সব গল্প দেখুন</button></p>';
-    var reset = document.getElementById('resetFilters');
-    if (reset) reset.addEventListener('click', function () {
-      searchText = ''; document.getElementById('searchBox').value = '';
-      activeGenre = 'all'; renderChips(); applyFilters();
-    });
-  }
 }
 function postHTML(story) {
   var eps = (story.chapters || []).length;
@@ -278,6 +305,11 @@ function refreshComments(storyId) {
 /* ---------- তাক ---------- */
 function renderShelf() {
   var saved = STORIES.filter(function (s) { return local.bookmarks[s.id]; });
+  if (!saved.length) {
+    shelfFeedEl.innerHTML = '<div class="empty-state"><div class="empty-visual empty-visual-small">' + heartSVG() + '</div>' +
+      '<p class="empty-line">এখনো কিছু জমা হয়নি</p></div>';
+    return;
+  }
   shelfFeedEl.innerHTML = saved.map(function (s) { return postHTML(s); }).join('');
 }
 
