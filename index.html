@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="শব্দের শহর — নিয়তির কলমে লেখা গল্পের শহর।">
+<title>শব্দের শহর — City of words</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<!-- মাথা — টাইটেলে ২.৫ সেকেন্ডে ৫ বার ট্যাপ করলে লেখার স্টুডিও খুলবে -->
+<header class="masthead">
+  <div class="masthead-ornament" aria-hidden="true"><img src="assets/images/ornament.svg" alt=""></div>
+  <h1 class="masthead-title" id="mastheadTitle" title="শব্দের শহর">শব্দের <span class="title-accent">শহর</span></h1>
+  <p class="masthead-sub">নিয়তির কলমে লেখা নামগুলো একদিন ঠিকই পাশাপাশি এসে দাঁড়ায়।</p>
+</header>
+
+<main class="page">
+
+  <!-- হোম — শুধু ফিড। গল্প না থাকলে v13-এর মতো এখানে আর কিছু দেখায় না। -->
+  <section id="homeView" class="view">
+    <div class="search-wrap" id="searchWrap" hidden>
+      <input class="search-box" id="searchBox" type="search" placeholder="গল্প বা লেখকের নাম খুঁজুন…" aria-label="গল্প খুঁজুন">
+    </div>
+    <div class="genre-chips" id="genreChips" hidden></div>
+
+    <div class="continue-section" id="continueSection" hidden>
+      <h3 class="continue-title">পড়া চালিয়ে যান</h3>
+      <div id="continueList"></div>
+    </div>
+
+    <div id="feed" class="feed" aria-live="polite"></div>
+    <p id="loadingMore" class="loading-more" hidden>আরও গল্প আসছে…</p>
+    <div id="sentinel" class="sentinel" aria-hidden="true"></div>
+  </section>
+
+  <!-- তাক — শুধু মাঝখানে শিরোনাম, তার নিচে সংরক্ষিত গল্প -->
+  <section id="shelfView" class="view" hidden>
+    <h2 class="shelf-heading">আমার তাক</h2>
+    <div id="shelfFeed" class="feed"></div>
+  </section>
+
+</main>
+
+<!-- ভাসমান পিল নেভিগেশন -->
+<nav class="pill-nav" id="pillNav" aria-label="প্রধান নেভিগেশন">
+  <button class="pill-btn active" id="navHome" type="button">⌂ হোম</button>
+  <button class="pill-btn" id="navShelf" type="button">♡ আমার তাক</button>
+</nav>
+
+<!-- পাঠক — গল্প পড়ার পর্দা -->
+<div class="reader" id="reader" hidden role="dialog" aria-label="গল্প পড়ুন">
+  <div class="reader-top">
+    <button class="reader-back" id="readerBack" type="button">← ফিরে যান</button>
+    <span class="reader-title" id="readerTitle"></span>
+    <span class="reader-tools">
+      <button class="font-btn" id="fontMinus" type="button" aria-label="অক্ষর ছোট করুন">অ−</button>
+      <button class="font-btn" id="fontPlus" type="button" aria-label="অক্ষর বড় করুন">অ+</button>
+      <button class="reader-share" id="readerShare" type="button" aria-label="শেয়ার করুন">↗</button>
+    </span>
+  </div>
+  <div class="reader-progress"><div class="reader-progress-bar" id="readerProgress"></div></div>
+  <div class="reader-body" id="readerBody"></div>
+</div>
+
+<!-- শেয়ার — নিচ থেকে ওঠা শিট -->
+<div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+<div class="share-sheet" id="shareSheet" hidden role="dialog" aria-label="শেয়ার করুন">
+  <div class="sheet-handle" aria-hidden="true"></div>
+  <div class="share-preview" id="sharePreview"></div>
+  <p class="sheet-title">শেয়ার করুন</p>
+  <div class="share-apps">
+    <a class="share-app fb" id="shareFb" target="_blank" rel="noopener" href="#">ফেসবুক</a>
+    <a class="share-app wa" id="shareWa" target="_blank" rel="noopener" href="#">হোয়াটসঅ্যাপ</a>
+    <a class="share-app tg" id="shareTg" target="_blank" rel="noopener" href="#">টেলিগ্রাম</a>
+    <a class="share-app x" id="shareX" target="_blank" rel="noopener" href="#">এক্স</a>
+  </div>
+  <div class="copy-box">
+    <input class="copy-input" id="copyInput" type="text" readonly value="" placeholder="লেখাটি কপি করুন">
+    <button class="copy-btn" id="copyBtn" type="button">কপি</button>
+  </div>
+  <p class="copy-done" id="copyDone" hidden>✓ কপি হয়েছে</p>
+  <button class="native-share-btn" id="nativeShareBtn" type="button" hidden>আরও অপশনে শেয়ার করুন</button>
+  <button class="sheet-close" id="shareClose" type="button">বন্ধ করুন</button>
+</div>
+
+<!-- লেখার স্টুডিও — শুধু মালিকের জন্য, টাইটেলে ৫ ট্যাপে খোলে -->
+<div class="modal-backdrop" id="writeBackdrop" hidden></div>
+<div class="write-modal" id="writeModal" hidden role="dialog" aria-label="লেখার স্টুডিও">
+  <p class="write-ornament" aria-hidden="true"><img src="assets/images/ornament.svg" alt=""></p>
+  <h3>লেখার স্টুডিও</h3>
+  <p>এই গেটওয়ে পাতাটা শুধু পড়ার জন্য। গল্প লেখা, পর্ব যোগ করা আর বিজ্ঞাপন — সব ড্যাশবোর্ড থেকে হয়।</p>
+  <a class="write-cta" href="https://shobder-shohor-dashboard.onrender.com" target="_blank" rel="noopener">ড্যাশবোর্ড খুলুন</a>
+  <button class="sheet-close" id="writeClose" type="button">বন্ধ করুন</button>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="assets/js/app.js"></script>
+</body>
+</html>
