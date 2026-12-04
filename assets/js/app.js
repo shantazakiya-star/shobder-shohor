@@ -13,6 +13,7 @@ var ADS_API_URL = 'https://shobder-shohor-dashboard.onrender.com';
 var HEALTH_URL = ADS_API_URL + '/health';
 var ADS_URL = ADS_API_URL + '/api/ads';
 var ADVERTISE_URL = ADS_API_URL + '/advertise';
+var JOIN_URL = ADS_API_URL + '/join';
 var FB_PAGE_URL = 'https://www.facebook.com/61570767668269';
 var DASHBOARD_URL = ADS_API_URL;
 
@@ -169,7 +170,7 @@ function adCardHTML(ad) {
     '<h3 class="ad-title">মাত্র দশ টাকায় বিজ্ঞাপন দিন</h3>' +
     '<p class="ad-text">এখান থেকে বুক করুন</p>' +
     '<div class="ad-cta-row"><a class="ad-cta" href="' + esc(safeAdLink(houseLink)) + '" target="_blank" rel="noopener">বিজ্ঞাপন দিন</a>' +
-    '<a class="ad-cta ad-cta-ghost" href="' + FB_PAGE_URL + '" target="_blank" rel="noopener">লেখক লেখিকা হতে চান</a></div></div></article>';
+    '<a class="ad-cta ad-cta-ghost" href="' + JOIN_URL + '" target="_blank" rel="noopener">লেখক লেখিকা হতে চান</a></div></div></article>';
 }
 function megaphoneSVG() {
   return '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
