@@ -12,6 +12,7 @@
 var ADS_API_URL = 'https://shobder-shohor-dashboard.onrender.com';
 var HEALTH_URL = ADS_API_URL + '/health';
 var ADS_URL = ADS_API_URL + '/api/ads';
+var ADVERTISE_URL = ADS_API_URL + '/advertise';
 var FB_PAGE_URL = 'https://www.facebook.com/61570767668269';
 var DASHBOARD_URL = ADS_API_URL;
 
@@ -158,7 +159,7 @@ function adCardHTML(ad) {
   /* হাউস স্লট — কোনো পেইড বিজ্ঞাপন না থাকলে। অ্যাডমিন নিজের ব্যানার
      বসালে সেটাই দেখাবে; বুকিং বোতাম যায় /advertise ফর্মে। */
   var houseMedia = '<div class="ad-media-fallback">' + megaphoneSVG() + '</div>';
-  var houseLink = (houseBanner && houseBanner.link) || bookUrl || FB_PAGE_URL;
+  var houseLink = (houseBanner && houseBanner.link) || bookUrl || ADVERTISE_URL;
   if (houseBanner && houseBanner.image_url) {
     houseMedia = '<img class="ad-media" src="' + LAZY_PLACEHOLDER + '" data-src="' + esc(thumbURL(houseBanner.image_url, 800)) + '" alt="" loading="lazy" onerror="window.__adFallback && window.__adFallback(this)">';
   }
