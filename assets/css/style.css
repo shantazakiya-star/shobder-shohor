@@ -235,7 +235,7 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
   backdrop-filter: blur(8px);
 }
 .pill-btn {
-  border: 0; background: none; color: var(--ink);
+  border: 0; background: none; color: var(--rose);
   border-radius: 999px; padding: 8px 18px; font-size: .95rem;
 }
 .pill-btn.active { background: var(--rose-grad); color: #fff; font-weight: 700; }
