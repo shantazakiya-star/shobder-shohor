@@ -1,15 +1,15 @@
 /* শব্দের শহর — গেটওয়ে (স্ট্যাটিক)
-   v13-এর আচরণের স্ট্যাটিক রূপ। ড্যাশবোর্ডে গল্পের কোনো পাবলিক API
-   (/api/stories) নেই — শুধু /api/ads আর /health আছে। তাই ফিড আর
-   লেখকদের প্রোফাইল — দুটোই একই STORIES অ্যারে থেকে পড়ে; গল্প এলে
-   STORIES-এ বসবে (পরে ড্যাশবোর্ড থেকে পাবলিক API এলে fetch দিয়ে
-   বদলানো যাবে)। আলাদা গল্পের তালিকার পাতা নেই — ফিডই আছে, আর
+   ড্যাশবোর্ডের পাবলিক /api/stories থেকে গল্প আসে (fetch); ড্যাশবোর্ড
+   না-জাগলে বা নেট না থাকলে ফিড খালি থাকে — পুরনো STORIES অ্যারে
+   শুধু ফলব্যাক। আলাদা গল্পের তালিকার পাতা নেই — ফিডই আছে, আর
    লেখকের প্রোফাইলে তার গল্পগুলো ফিডের মতোই আসে। */
 
 'use strict';
 
 /* ---------- ঠিকানা ---------- */
 var ADS_API_URL = 'https://shobder-shohor-dashboard.onrender.com';
+var STORIES_URL = ADS_API_URL + '/api/stories';
+var LETTERS_URL = ADS_API_URL + '/api/letters';
 var HEALTH_URL = ADS_API_URL + '/health';
 var ADS_URL = ADS_API_URL + '/api/ads';
 var ADVERTISE_URL = ADS_API_URL + '/advertise';
@@ -52,6 +52,7 @@ function persist() {
 /* ---------- বাংলা সংখ্যা ও সময় ---------- */
 var BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
 function toBn(n) { return String(n).replace(/[0-9]/g, function (d) { return BN_DIGITS[+d]; }); }
+function compactBn(n) { n = +n || 0; return n >= 1000 ? toBn(Math.round(n / 1000)) + 'k' : toBn(n); }
 function relTime(ts) {
   var s = Math.max(0, Math.floor((Date.now() - ts) / 1000));
   if (s < 60) return 'এইমাত্র';
@@ -579,6 +580,13 @@ function writerPhoto(name) {
   }
   return '';
 }
+/* লেখক-কার্ডের আইকন — ব্যবহারকারীর ইলাস্ট্রেটর SVG
+   (workspace/user/files/Untitled-1.svg) থেকে নেওয়া আসল path হুবহু;
+   শুধু ব্যাজের #ba497b → সাইটের রোজ #8e2a46। ছবি (embedded <image>)
+   নেওয়া হয়নি — প্রত্যেক কার্ডে লেখকের নিজের ছবি বসে। */
+var WC_BADGE_SVG = '<svg viewBox="0 0 64.41 65.33" aria-hidden="true"><g transform="translate(-1008.99 -1358.48)"><path fill="#8e2a46" d="M1068.69,1382.81l-.96-.46c-3.35-1.6-5.23-5.23-4.6-8.89l.18-1.05c1.15-6.65-5.71-11.81-11.78-8.86l-.96.47c-3.34,1.63-7.35.83-9.81-1.95l-.71-.8c-4.48-5.05-12.79-2.9-14.27,3.69l-.23,1.04c-.81,3.62-3.93,6.26-7.64,6.46l-1.07.06c-6.74.35-10.24,8.19-6.01,13.45l.67.83c2.33,2.89,2.44,6.98.28,10l-.62.87c-3.93,5.49.02,13.12,6.77,13.09h1.07c3.71-.02,6.98,2.44,8,6.01l.29,1.03c1.85,6.49,10.27,8.16,14.45,2.87l.66-.84c2.3-2.91,6.26-3.94,9.69-2.5l.98.41c6.23,2.61,12.78-2.94,11.25-9.51l-.24-1.04c-.84-3.62.83-7.35,4.08-9.13l.94-.51c5.92-3.24,5.67-11.83-.42-14.73Z"/><polyline fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" points="1029.5 1391.15 1037.65 1399.29 1053.45 1383.49"/></g></svg>';
+var WC_STACKS_SVG = '<svg viewBox="0 0 58.12 57.49" aria-hidden="true"><g transform="translate(-804.16 -1562.37)"><path fill="#a3a3a3" d="M852.9,1619.86h-25.27c-5.18,0-9.38-4.21-9.38-9.38v-25.27c0-5.18,4.21-9.38,9.38-9.38h25.27c5.17,0,9.38,4.21,9.38,9.38v25.27c0,5.18-4.21,9.38-9.38,9.38ZM827.63,1581.96c-1.79,0-3.25,1.46-3.25,3.25v25.27c0,1.79,1.46,3.25,3.25,3.25h25.27c1.79,0,3.25-1.46,3.25-3.25v-25.27c0-1.79-1.46-3.25-3.25-3.25h-25.27Z"/><path fill="#a3a3a3" d="M813.19,1606.65c-1.39,0-2.65-.95-2.98-2.36l-5.8-24.59c-.57-2.44-.16-4.96,1.16-7.09s3.39-3.62,5.84-4.19l24.59-5.8c2.44-.57,4.96-.16,7.09,1.16,2.13,1.32,3.62,3.39,4.19,5.83.39,1.65-.63,3.3-2.28,3.69-1.64.39-3.3-.63-3.69-2.28-.41-1.75-2.17-2.84-3.9-2.43l-24.59,5.8c-.85.2-1.57.71-2.03,1.45-.46.74-.6,1.61-.4,2.45l5.8,24.59c.39,1.65-.63,3.3-2.28,3.69-.24.06-.47.08-.71.08Z"/></g></svg>';
+var WC_VIEWS_SVG = '<svg viewBox=\"0 0 52.78 52.78\" aria-hidden=\"true\"><g transform=\"translate(-554.56 -1564.72)\"><path fill=\"#a3a3a3\" d=\"M580.95,1607.79c-9.2,0-16.68-7.48-16.68-16.68s7.48-16.68,16.68-16.68,16.68,7.48,16.68,16.68-7.48,16.68-16.68,16.68ZM580.95,1579.43c-6.44,0-11.68,5.24-11.68,11.68s5.24,11.68,11.68,11.68,11.68-5.24,11.68-11.68-5.24-11.68-11.68-11.68Z\"/><path fill=\"#a3a3a3\" d=\"M593.15,1617.5h-24.4c-7.83,0-14.19-6.37-14.19-14.19v-24.4c0-7.83,6.37-14.19,14.19-14.19h24.4c7.83,0,14.19,6.37,14.19,14.19v24.4c0,7.83-6.37,14.19,14.19,14.19ZM568.75,1569.72c-5.07,0-9.19,4.12-9.19,9.19v24.4c0,5.07,4.12,9.19,9.19,9.19h24.4c5.07,0,9.19-4.12,9.19-9.19v-24.4c0-5.07-4.12-9.19-9.19-9.19h-24.4Z\"/></g></svg>';
 function writerAvatarHTML(name) {
   var initial = esc((name || 'শ')[0]);
   var photo = writerPhoto(name);
@@ -603,38 +611,28 @@ function renderWriters() {
     });
   }
   names.sort(function (a, b) { return writerStats(b).stories - writerStats(a).stories || (a < b ? -1 : 1); });
-  if (!names.length) {
-    var sugW = writersSearch ? writerNames().map(function (a) {
-      return { a: a, d: lev(norm(writersSearch), norm(a)) };
-    }).filter(function (x) { return x.d <= Math.max(3, Math.floor(norm(writersSearch).length / 2)); })
-      .sort(function (a, b) { return a.d - b.d; }).slice(0, 4).map(function (x) { return x.a; }) : [];
-    writersListEl.innerHTML = '<p class="list-empty">' + (STORIES.length ? 'এই খোঁজে কোনো লেখক মেলেনি' : 'এখনো কোনো লেখক নেই') + '</p>' +
-      (sugW.length ? '<p style="text-align:center;color:var(--muted)">আপনি কি এদের খুঁজছিলেন?</p><p style="text-align:center">' +
-        sugW.map(function (a) { return '<button class="chip" type="button" data-writer-suggest="' + esc(a) + '">' + esc(a) + '</button>'; }).join(' ') + '</p>' : '');
-    Array.prototype.forEach.call(writersListEl.querySelectorAll('[data-writer-suggest]'), function (b) {
-      b.addEventListener('click', function () {
-        writersSearch = b.getAttribute('data-writer-suggest');
-        document.getElementById('writersSearchBox').value = writersSearch;
-        renderWriters();
-      });
-    });
-    return;
-  }
   writersListEl.innerHTML = names.map(function (a) {
     var st = writerStats(a);
-    return '<article class="list-row" data-writer-row="' + esc(a) + '">' +
-      writerAvatarHTML(a) +
-      '<span class="lr-body"><span class="lr-title">' + esc(a) + '</span>' +
-      '<span class="lr-meta">' + toBn(st.stories) + ' গল্প · ' + toBn(st.eps) + ' পর্ব · ' + toBn(st.views) + ' ভিউ</span></span></article>';
+    return '<article class="writer-card" data-writer-row="' + esc(a) + '">' +
+      '<span class="wc-photo">' + writerAvatarHTML(a) + '</span>' +
+      '<span class="wc-name-row"><span class="wc-name">' + esc(a) + '</span>' +
+      '<span class="wc-verified" title="ভেরিফায়েড লেখক">' + WC_BADGE_SVG + '</span></span>' +
+      '<span class="wc-stats"><span class="wc-stat">' + WC_VIEWS_SVG + '<b>' + compactBn(st.views) + '</b></span><span class="wc-stat">' + WC_STACKS_SVG + '<b>' + toBn(st.stories) + '</b></span></span></article>';
   }).join('');
   armLazy(writersListEl);
 }
+/* চিঠি — শুধু লেখকের প্রোফাইলে। পাঠক এখান থেকে লেখে, লেখক
+   ড্যাশবোর্ডে গল্পের পাতা থেকে উত্তর দেয়। নেভে চিঠি নেই। */
+var LETTER_ICON_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.2 2.4c.75.04 1.4.7 1.5 1.44l.01 5.98c-.12.91-.71 1.5-1.62 1.62l-7.9.02c-.19-.02-.34.03-.46.13l-3.32 4.41c-.41.41-1.01.31-1.14-.26V3.94c.01-.77.7-1.51 1.48-1.54z"/><path opacity=".55" d="M21.6 8.2l-.01 11.85c-.03.83-.79 1.59-1.64 1.51H8.85c-.91.07-1.56-.7-1.72-1.54l-.01-5.86c.13-.89.68-1.46 1.56-1.65l7.96-.01c.19.02.35-.03.48-.14l3.39-4.48c.37-.33.98-.2 1.06.31z"/></svg>';
+var letterWriter = null, letterStoryId = null;
 function openWriter(name) {
   if (!name) return;
   var st = writerStats(name);
+  var mine0 = STORIES.filter(function (s) { return (s.author || '') === name; });
   writerHeadEl.innerHTML = writerAvatarHTML(name) +
     '<span class="lr-body"><span class="writer-name">' + esc(name) + '</span>' +
-    '<span class="lr-meta">' + toBn(st.stories) + ' গল্প · ' + toBn(st.eps) + ' পর্ব · ' + toBn(st.views) + ' ভিউ</span></span>';
+    '<span class="lr-meta">' + toBn(st.stories) + ' গল্প · ' + toBn(st.eps) + ' পর্ব · ' + toBn(st.views) + ' ভিউ</span>' +
+    (mine0.length ? '<button class="letter-btn" type="button" data-letter-writer="' + esc(name) + '">' + LETTER_ICON_SVG + ' চিঠি পাঠান</button>' : '') + '</span>';
   var mine = STORIES.filter(function (s) { return (s.author || '') === name; });
   mine.sort(function (a, b) { return (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || (b.createdAt - a.createdAt); });
   writerFeedEl.innerHTML = mine.map(postHTML).join('');
@@ -650,8 +648,8 @@ function openWriter(name) {
 function showWritersList() {
   writerProfileWrap.hidden = true;
   writersListWrap.hidden = false;
-  mastheadTitle.innerHTML = 'লেখক <span class="title-accent">লেখিকা</span>';
-  mastheadTitle.setAttribute('title', 'লেখক লেখিকা');
+  document.body.classList.add('writers-open');
+  document.getElementById('writersSearchHead').hidden = false;
   document.title = 'লেখক লেখিকা — শব্দের শহর';
   renderWriters();
   window.scrollTo(0, 0);
@@ -666,9 +664,24 @@ var fontSize = 19;
 var currentStory = null;
 var currentChapter = 0;
 
+/* ভিউ — গল্প খুললে এক সেশনে একবার গোনা হয়। */
+function countView(storyId) {
+  try {
+    var key = 'ss-viewed-' + storyId;
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, '1');
+  } catch (e) {}
+  fetch(STORIES_URL + '/' + storyId + '/view', { method: 'POST', mode: 'cors' })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      var s = STORIES.find(function (x) { return x.id === storyId; });
+      if (s && d && d.views) s.views = d.views;
+    }).catch(function () {});
+}
 function openReader(storyId, chapterIdx) {
   var story = STORIES.find(function (s) { return s.id === storyId; });
   if (!story || !(story.chapters || []).length) return;
+  countView(storyId);
   currentStory = story;
   currentChapter = Math.max(0, Math.min(chapterIdx || 0, story.chapters.length - 1));
   local.progress[story.id] = currentChapter;
@@ -813,6 +826,8 @@ function setActiveNav(btn) {
 }
 function showHome() {
   homeView.hidden = false; shelfView.hidden = true; writersView.hidden = true;
+  document.body.classList.remove('writers-open');
+  document.getElementById('writersSearchHead').hidden = true;
   setActiveNav(navHome);
   mastheadTitle.innerHTML = 'শব্দের <span class="title-accent">শহর</span>';
   mastheadTitle.setAttribute('title', 'শব্দের শহর');
@@ -821,6 +836,8 @@ function showHome() {
 }
 function showShelf() {
   homeView.hidden = true; shelfView.hidden = false; writersView.hidden = true;
+  document.body.classList.remove('writers-open');
+  document.getElementById('writersSearchHead').hidden = true;
   setActiveNav(navShelf);
   mastheadTitle.innerHTML = 'আমার <span class="title-accent">তাক</span>';
   mastheadTitle.setAttribute('title', 'আমার তাক');
@@ -855,7 +872,7 @@ document.addEventListener('click', function (e) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     return;
   }
-  var t = e.target.closest('[data-like],[data-bookmark],[data-share],[data-open-story],[data-open-chapter],[data-focus-comment],[data-send-comment],[data-show-all],[data-like-comment],[data-reply-comment],[data-delete-comment],[data-genre],[data-chapter-nav]');
+  var t = e.target.closest('[data-like],[data-bookmark],[data-share],[data-open-story],[data-open-chapter],[data-focus-comment],[data-send-comment],[data-show-all],[data-like-comment],[data-reply-comment],[data-delete-comment],[data-genre],[data-chapter-nav],[data-letter-writer]');
   if (!t) return;
   var story, id;
   if (t.dataset.like) {
@@ -878,6 +895,16 @@ document.addEventListener('click', function (e) {
   } else if (t.dataset.openChapter) {
     var parts = t.dataset.openChapter.split(':');
     openReader(+parts[0], +parts[1]);
+  } else if (t.dataset.letterWriter) {
+    var wn = t.dataset.letterWriter;
+    var mine = STORIES.filter(function (s) { return (s.author || '') === wn; });
+    if (!mine.length) { toast('এখনো কোনো গল্প নেই'); return; }
+    letterWriter = wn;
+    letterStoryId = mine[0].id;
+    document.getElementById('letterTo').textContent = wn + ' — কে চিঠি';
+    document.getElementById('letterName').value = local.name || '';
+    letterSheet.hidden = false; letterBackdrop.hidden = false;
+    document.getElementById('letterText').focus();
   } else if (t.dataset.focusComment) {
     var box = document.querySelector('[data-comment-input="' + t.dataset.focusComment + '"]');
     if (box) box.focus();
@@ -936,6 +963,44 @@ document.getElementById('searchBox').addEventListener('input', function (e) {
 document.getElementById('writersSearchBox').addEventListener('input', function (e) {
   writersSearch = e.target.value.trim();
   renderWriters();
+  showWritersSug();
+});
+/* লেখক খোঁজায় গুগলের মতো সাজেশন — টাইপ করলেই নিচে নাম আসে, চাপ দিলে খোঁজা হয়। */
+var writersSugEl = document.getElementById('writersSug');
+var writersBoxEl = document.getElementById('writersSearchBox');
+function showWritersSug() {
+  if (!writersSugEl || !writersBoxEl) return;
+  var q = writersBoxEl.value.trim();
+  if (!q) { writersSugEl.hidden = true; writersSugEl.innerHTML = ''; return; }
+  var nq = norm(q);
+  var hits = writerNames().filter(function (a) { return norm(a).indexOf(nq) !== -1; }).slice(0, 5);
+  if (!hits.length) { writersSugEl.hidden = true; writersSugEl.innerHTML = ''; return; }
+  var MAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>';
+  writersSugEl.innerHTML = hits.map(function (a) {
+    var i = a.toLowerCase().indexOf(q.toLowerCase());
+    var label = i >= 0
+      ? esc(a.slice(0, i)) + '<b>' + esc(a.slice(i, i + q.length)) + '</b>' + esc(a.slice(i + q.length))
+      : esc(a);
+    return '<button type="button" data-wsug="' + esc(a) + '">' + MAG + '<span>' + label + '</span></button>';
+  }).join('');
+  writersSugEl.hidden = false;
+}
+writersBoxEl.addEventListener('focus', showWritersSug);
+writersBoxEl.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && writersSugEl) { writersSugEl.hidden = true; writersBoxEl.blur(); }
+});
+writersSugEl.addEventListener('mousedown', function (e) {
+  var b = e.target.closest ? e.target.closest('[data-wsug]') : null;
+  if (!b) return;
+  e.preventDefault();
+  writersBoxEl.value = b.getAttribute('data-wsug');
+  writersSearch = writersBoxEl.value.trim();
+  renderWriters();
+  writersSugEl.hidden = true;
+  writersBoxEl.focus();
+});
+document.addEventListener('click', function (e) {
+  if (writersSugEl && !writersSugEl.hidden && e.target !== writersBoxEl && !writersSugEl.contains(e.target)) writersSugEl.hidden = true;
 });
 
 /* ---------- লেজি স্ক্রল — ৪টি করে ---------- */
@@ -955,6 +1020,73 @@ pingHealth();
 setInterval(pingHealth, 10 * 60 * 1000);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) pingHealth(); });
 window.addEventListener('online', pingHealth);
+
+/* ---------- থিম — একটাই বোতাম (ইউজারের custom-theme.svg) ---------- */
+(function () {
+  var key = 'ss-theme';
+  var root = document.documentElement;
+  try { if (localStorage.getItem(key) === 'dark') root.setAttribute('data-theme', 'dark'); } catch (e) {}
+  var btn = document.getElementById('themeToggle');
+  if (btn) btn.addEventListener('click', function () {
+    var dark = root.getAttribute('data-theme') !== 'dark';
+    if (dark) root.setAttribute('data-theme', 'dark'); else root.removeAttribute('data-theme');
+    try { localStorage.setItem(key, dark ? 'dark' : 'light'); } catch (e) {}
+  });
+})();
+/* ---------- চিঠি পাঠানো ---------- */
+var letterSheet = document.getElementById('letterSheet');
+var letterBackdrop = document.getElementById('letterBackdrop');
+function closeLetter() { letterSheet.hidden = true; letterBackdrop.hidden = true; letterWriter = null; }
+document.getElementById('letterClose').addEventListener('click', closeLetter);
+letterBackdrop.addEventListener('click', closeLetter);
+document.getElementById('letterSend').addEventListener('click', function () {
+  var name = (document.getElementById('letterName').value || '').trim() || (local.name || 'পাঠক');
+  var text = (document.getElementById('letterText').value || '').trim();
+  if (!text) { toast('চিঠি লিখুন'); return; }
+  if (!letterStoryId) { toast('চিঠি পাঠানো যায়নি'); return; }
+  local.name = name; persist();
+  fetch(LETTERS_URL, { method: 'POST', mode: 'cors', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ story_id: letterStoryId, reader_name: name, text: text }) })
+    .then(function (r) { if (!r.ok) throw new Error('bad'); return r.json(); })
+    .then(function () {
+      document.getElementById('letterText').value = '';
+      closeLetter();
+      toast('চিঠি পাঠানো হয়েছে');
+    })
+    .catch(function () { toast('চিঠি পাঠানো যায়নি — আবার চেষ্টা করুন'); });
+});
+/* ---------- ড্যাশবোর্ড থেকে গল্প আনা ---------- */
+var BN_GENRE = { 'রোমান্টিক': 'romantic', 'নাটকীয়': 'drama', 'রহস্য': 'thriller', 'চিঠি': 'letter' };
+function mapStory(a) {
+  var created = Date.parse(a.created || '') || Date.now();
+  var chapters = (a.chapters || []).map(function (c) {
+    return { id: c.id, title: c.title || '', body: c.text || '' };
+  });
+  var first = chapters.length ? (chapters[0].body || '') : '';
+  return {
+    id: a.id, title: a.title || '', author: a.author || 'শব্দের শহর',
+    synopsis: first.length > 120 ? first.slice(0, 120) + '…' : first,
+    genre: BN_GENRE[a.genre] || a.genre || 'romantic',
+    cover: a.cover || '', coverVariant: 1, createdAt: created,
+    status: chapters.length ? 'চলমান' : 'চলমান', featured: !!a.pinned,
+    views: a.views || 0, likes: a.likes || 0,
+    chapters: chapters, comments: []
+  };
+}
+function fetchStories() {
+  fetch(STORIES_URL, { mode: 'cors' })
+    .then(function (r) { if (!r.ok) throw new Error('bad'); return r.json(); })
+    .then(function (d) {
+      var list = (d && d.stories) || [];
+      if (!list.length) return;
+      STORIES = list.map(mapStory);
+      searchWrap.hidden = false;
+      genreChipsEl.hidden = false;
+      renderChips(); renderContinue(); applyFilters();
+    })
+    .catch(function () { /* ড্যাশবোর্ড ঘুমিয়ে থাকলে ফিড খালিই থাকে */ });
+}
+fetchStories();
 
 /* ---------- শুরু ---------- */
 fetchAds();
