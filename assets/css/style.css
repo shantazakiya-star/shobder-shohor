@@ -53,6 +53,7 @@ img { max-width: 100%; display: block; }
   letter-spacing: .5px;
   color: var(--ink);
   user-select: none;
+  cursor: pointer;
 }
 .masthead-title .title-accent { color: var(--rose-deep); }
 /* ---------- পাতা / ফিড ---------- */
