@@ -454,17 +454,26 @@ document.getElementById('nativeShareBtn').addEventListener('click', function () 
   }
 });
 
-/* ---------- লেখার স্টুডিও (টাইটেলে ৫ ট্যাপ) ---------- */
+/* ---------- লেখার স্টুডিও (টাইটেলে ৫ ট্যাপ) + এক ক্লিকে হোম ---------- */
 var tapTimes = [];
+var titleNavTimer = null;
 document.getElementById('mastheadTitle').addEventListener('click', function () {
   var now = Date.now();
   tapTimes = tapTimes.filter(function (t) { return now - t < 2500; });
   tapTimes.push(now);
   if (tapTimes.length >= 5) {
     tapTimes = [];
+    if (titleNavTimer) { clearTimeout(titleNavTimer); titleNavTimer = null; }
     document.getElementById('writeModal').hidden = false;
     document.getElementById('writeBackdrop').hidden = false;
+    return;
   }
+  if (titleNavTimer) clearTimeout(titleNavTimer);
+  titleNavTimer = setTimeout(function () {
+    titleNavTimer = null;
+    tapTimes = [];
+    if (!document.getElementById('shelfView').hidden) showHome();
+  }, 300);
 });
 function closeWrite() {
   document.getElementById('writeModal').hidden = true;
