@@ -168,7 +168,7 @@ function adCardHTML(ad) {
     '<div class="ad-body"><span class="ad-label">বিজ্ঞাপন</span>' +
     '<h3 class="ad-title">মাত্র দশ টাকায় বিজ্ঞাপন দিন</h3>' +
     '<p class="ad-text">এখান থেকে বুক করুন</p>' +
-    '<div class="ad-cta-row"><a class="ad-cta" href="' + esc(safeAdLink(houseLink)) + '" target="_blank" rel="noopener">যোগাযোগ করুন</a>' +
+    '<div class="ad-cta-row"><a class="ad-cta" href="' + esc(safeAdLink(houseLink)) + '" target="_blank" rel="noopener">বিজ্ঞাপন দিন</a>' +
     '<a class="ad-cta ad-cta-ghost" href="' + FB_PAGE_URL + '" target="_blank" rel="noopener">লেখক লেখিকা হতে চান</a></div></div></article>';
 }
 function megaphoneSVG() {
