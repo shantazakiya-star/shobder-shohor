@@ -182,6 +182,32 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
 .loading-more { text-align: center; color: var(--muted); font-size: .9rem; }
 .sentinel { height: 1px; }
 
+/* ---------- লেখক — প্রোফাইলের তালিকা, প্রোফাইলে ফিড ---------- */
+.story-list { display: flex; flex-direction: column; }
+.list-row {
+  display: flex; gap: 12px; align-items: center;
+  border-bottom: 1px solid var(--line); padding: 12px 2px; cursor: pointer;
+}
+.list-row:active { background: var(--surface-soft); }
+.list-row img { width: 64px; height: 48px; object-fit: cover; border-radius: 8px; flex: none; background: #f6dfe4; }
+.lr-body { flex: 1; min-width: 0; }
+.lr-title { display: block; font-weight: 700; font-size: .98rem; line-height: 1.5; }
+.lr-meta { display: block; font-size: .8rem; color: var(--muted); line-height: 1.5; }
+.list-empty { text-align: center; color: var(--muted); padding: 24px 8px; font-size: .92rem; }
+.writer-head { display: flex; gap: 12px; align-items: center; padding: 4px 2px 14px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.writer-avatar {
+  width: 48px; height: 48px; border-radius: 50%; flex: none;
+  background: var(--rose-deep); color: #fdf6f3;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 1.3rem;
+}
+.writer-photo {
+  width: 48px; height: 48px; border-radius: 50%; flex: none;
+  object-fit: cover; background: var(--pink-soft);
+}
+.writer-name { display: block; font-weight: 700; font-size: 1.1rem; line-height: 1.5; }
+.writers-back { border: 0; background: none; color: var(--rose-deep); font-weight: 700; font-size: .92rem; padding: 10px 0 2px; text-align: left; }
+
 /* ---------- বিজ্ঞাপন — ব্যানার ---------- */
 .ad-banner {
   background: var(--surface);
@@ -204,6 +230,14 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
 .ad-cta {
   display: inline-block; background: var(--rose-grad); color: #fff;
   border-radius: 999px; padding: 8px 20px; font-size: .92rem; font-weight: 700;
+}
+.ad-cta-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.ad-cta-ghost {
+  background: transparent; color: var(--rose);
+  border: 1px solid var(--line); box-shadow: none;
+}
+.ad-cta-ghost:hover, .ad-cta-ghost:active {
+  background: var(--purple-grad); color: #fff; border-color: transparent;
 }
 
 /* ---------- খালি অবস্থা — একটাই নরম ভিজ্যুয়াল আর এক লাইন ---------- */
@@ -236,7 +270,7 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
 }
 .pill-btn {
   border: 0; background: none; color: var(--rose);
-  border-radius: 999px; padding: 8px 18px; font-size: .95rem;
+  border-radius: 999px; padding: 8px 13px; font-size: .92rem; white-space: nowrap;
 }
 .pill-btn.active { background: var(--rose-grad); color: #fff; font-weight: 700; }
 .pill-btn:hover, .pill-btn:active { background: var(--purple-grad); color: #fff; }
