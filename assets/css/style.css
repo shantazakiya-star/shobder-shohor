@@ -27,6 +27,41 @@
 }
 
 html { -webkit-text-size-adjust: 100%; }
+/* থিম — একটাই বোতাম (ইউজারের custom-theme.svg: দুই রঙের এক আইকন)।
+   হালকা = আমাদের গোলাপি-ব্লাশ; গাঢ় = চোখের জন্য আরামদায়ক গাঢ়
+   গোলাপি, কালো নয়। */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #241019; --surface: #331a24; --surface-soft: #3a1f2b;
+  --ink: #f6e3e8; --muted: #c9a3ad; --line: #4a2432; --rose: #e0789a;
+}
+html[data-theme="dark"] .masthead { background: linear-gradient(180deg, #3a1f2b 0%, #241019 100%); }
+html[data-theme="dark"] .masthead-search:hover, html[data-theme="dark"] .masthead-search:active,
+html[data-theme="dark"] .masthead-theme:hover, html[data-theme="dark"] .masthead-theme:active { background: #3a1f2b; }
+.masthead-theme {
+  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+  width: 38px; height: 38px; border: 0; border-radius: 50%;
+  background: transparent; color: var(--rose); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.masthead-theme svg { width: 22px; height: 22px; }
+.masthead-theme:hover, .masthead-theme:active { color: var(--purple); background: #f6eef7; }
+/* চিঠির শিট — শেয়ার শিটের মতোই, শুধু লেখার ঘরগুলো */
+.letter-to { text-align: center; color: var(--muted); margin: 0 0 10px; font-size: .95rem; }
+.letter-input {
+  display: block; width: 100%; margin: 0 0 10px; padding: 11px 14px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+  color: var(--ink); font: inherit; font-size: 1rem;
+}
+.letter-input:focus { outline: 2px solid var(--rose); outline-offset: 0; border-color: var(--rose); }
+.letter-text { resize: vertical; min-height: 96px; line-height: 1.7; }
+.letter-btn {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 10px;
+  padding: 8px 16px; border: 1px solid var(--rose); border-radius: 999px;
+  background: transparent; color: var(--rose-deep); font: inherit; font-size: .95rem; font-weight: 600;
+}
+.letter-btn:hover, .letter-btn:active { background: var(--purple); border-color: var(--purple); color: #fff; }
+.letter-btn svg { width: 16px; height: 16px; }
 
 body {
   margin: 0;
@@ -47,6 +82,35 @@ img { max-width: 100%; display: block; }
   text-align: center;
   padding: 26px 16px 18px;
   background: linear-gradient(180deg, #fdeef1 0%, var(--bg) 100%);
+}
+/* লেখক-পাতা: হেডারে শুধু সুন্দর সার্চ বার — টাইটেল/থিম/হোম-খোঁজা লুকায় */
+.writers-search { display: none; }
+body.writers-open .masthead-title,
+body.writers-open .masthead-theme,
+body.writers-open .masthead-search { display: none; }
+body.writers-open .writers-search {
+  display: flex; align-items: center; gap: 10px;
+  max-width: 560px; margin: 0 auto;
+  background: #fffdfc; border: 1px solid var(--line); border-radius: 999px;
+  padding: 4px 18px 4px 16px;
+  box-shadow: 0 6px 24px rgba(142,42,70,.08);
+}
+body.writers-open .writers-search { position: relative; }
+.writers-sug { position: absolute; top: calc(100% + 6px); left: 0; right: 0; background: #fffdfc; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 32px rgba(74,44,53,.16); padding: 6px; z-index: 40; }
+.writers-sug button { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: none; padding: 10px 12px; font-family: 'Noto Serif Bengali', serif; font-size: .95rem; color: var(--ink); cursor: pointer; text-align: left; border-radius: 10px; }
+.writers-sug button:hover, .writers-sug button:active { background: var(--bg); color: var(--rose); }
+.writers-sug button svg { width: 16px; height: 16px; flex: none; color: var(--muted); }
+.writers-sug button b { color: var(--rose); font-weight: 700; }
+body.writers-open .writers-search:focus-within {
+  border-color: var(--rose-deep);
+  box-shadow: 0 6px 24px rgba(142,42,70,.16);
+}
+body.writers-open .writers-search .search-icon {
+  position: static; transform: none; flex: none; color: var(--rose-deep);
+}
+body.writers-open .writers-search .search-icon svg { width: 20px; height: 20px; }
+body.writers-open .writers-search .search-box {
+  border: 0; background: transparent; padding: 10px 0; font-size: 1rem;
 }
 .masthead-search {
   position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
@@ -92,6 +156,8 @@ img { max-width: 100%; display: block; }
   background: var(--surface); color: var(--ink); outline: none;
 }
 .search-box:focus { border-color: var(--rose-deep); }
+.search-wrap .search-box { box-shadow: 0 2px 10px rgba(142,42,70,.07); }
+.search-wrap .search-box:focus { box-shadow: 0 4px 16px rgba(142,42,70,.12); }
 .genre-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .chip {
   border: 1px solid var(--line); background: var(--surface); color: var(--ink);
@@ -229,6 +295,24 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
 }
 .writer-name { display: block; font-weight: 700; font-size: 1.1rem; line-height: 1.5; }
 .writers-back { border: 0; background: none; color: var(--rose-deep); font-weight: 700; font-size: .92rem; padding: 10px 0 2px; text-align: left; }
+
+/* লেখক-কার্ড — ব্যবহারকারীর SVG নকশা (সাদা কার্ড, ১০% গোল ছবি) */
+#writersList.story-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px 18px; }
+@media (max-width: 640px) { #writersList.story-list { grid-template-columns: repeat(2, 1fr); gap: 20px 12px; } }
+.writer-card { min-width: 0; background: var(--surface); border-radius: 28px; padding: 12px 12px 18px; cursor: pointer; }
+.writer-card:active { background: var(--surface-soft); }
+.wc-photo { display: block; aspect-ratio: 1 / 1; border-radius: 10%; overflow: hidden; background: var(--pink-soft); border: 1px solid rgba(142,42,70,.28); }
+.writer-card .writer-photo { width: 100%; height: 100%; border-radius: 0; }
+.writer-card .writer-avatar { width: 100%; height: 100%; border-radius: 0; font-size: 3rem; background: linear-gradient(135deg, #a8435f, #8e2a46); }
+.wc-name-row { display: flex; align-items: center; gap: 8px; margin-top: 18px; min-width: 0; }
+.wc-name { font-weight: 700; color: var(--ink); font-size: 1.02rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wc-verified { width: 20px; height: 20px; flex: none; }
+.wc-verified svg { width: 100%; height: 100%; display: block; }
+.wc-stats { display: flex; gap: 24px; margin-top: 30px; color: var(--muted); font-size: .85rem; }
+.wc-stat { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); }
+.wc-stat svg { width: 17px; height: 17px; display: block; }
+.wc-stat b { font-weight: 400; color: var(--ink); }
+@media (max-width: 640px) { #writersList.story-list { grid-template-columns: repeat(2, 1fr); gap: 20px 12px; } }
 
 /* ---------- বিজ্ঞাপন — ব্যানার ---------- */
 .ad-banner {
