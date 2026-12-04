@@ -23,8 +23,6 @@
   --green: #1e8e4f;
 }
 
-}
-
 html { -webkit-text-size-adjust: 100%; }
 
 body {
@@ -59,7 +57,7 @@ img { max-width: 100%; display: block; }
 /* ---------- পাতা / ফিড ---------- */
 .page { max-width: 52rem; margin: 0 auto; padding: 0 12px 120px; }
 .view { padding-top: 14px; }
-.feed { display: flex; flex-direction: column; gap: 18px; }
+.feed { display: flex; flex-direction: column; gap: 30px; }
 
 /* খোঁজা ও ধরন — গল্প থাকলেই দেখায় */
 .search-wrap { margin-bottom: 12px; }
@@ -78,11 +76,11 @@ img { max-width: 100%; display: block; }
 
 /* পড়া চালিয়ে যান */
 .continue-section { margin-bottom: 18px; }
-.continue-title { color: var(--rose-deep); font-size: 1.05rem; margin: 0 0 8px; }
+.continue-title { color: var(--ink); font-size: 1.05rem; margin: 0 0 8px; }
 .continue-card {
   display: flex; gap: 12px; align-items: center;
-  background: var(--surface); border: 1px solid var(--line);
-  border-radius: 18px; padding: 10px 12px; margin-bottom: 8px;
+  background: none; border: 0; border-bottom: 1px solid var(--line);
+  border-radius: 0; padding: 10px 2px 14px; margin-bottom: 12px;
   width: 100%; text-align: left; color: var(--ink);
 }
 .continue-card img { width: 72px; height: 54px; object-fit: cover; border-radius: 10px; flex: none; }
@@ -91,13 +89,10 @@ img { max-width: 100%; display: block; }
 .progress-track { height: 5px; border-radius: 999px; background: var(--pink-soft); margin-top: 5px; overflow: hidden; }
 .progress-fill { height: 100%; background: var(--rose-grad); border-radius: 999px; }
 
-/* গল্পের পোস্ট — কার্ড গ্রিড নয়, ফেসবুকের মতো ফিড */
+/* গল্পের পোস্ট — বাক্স/কার্ড নয়, একটার নিচে আরেকটা, ১ পিক্সেল চিকন রেখায় আলাদা */
 .post {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  overflow: hidden;
-  box-shadow: 0 2px 10px rgba(142, 42, 70, .06);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 16px;
 }
 .post-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px 10px; }
 .post-avatar {
@@ -120,7 +115,7 @@ img { max-width: 100%; display: block; }
 .post-cover.plain { cursor: default; }
 button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; background: none; }
 .post-body { padding: 12px 14px 6px; }
-.post-title { margin: 0 0 4px; font-size: 1.18rem; font-weight: 700; color: var(--rose-deep); }
+.post-title { margin: 0 0 4px; font-size: 1.18rem; font-weight: 700; color: var(--ink); }
 .post-meta { font-size: .82rem; color: var(--muted); margin: 0 0 6px; }
 .post-text { margin: 0; font-size: .98rem; white-space: pre-line; }
 .post-coming {
@@ -302,7 +297,18 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
   width: 100%; max-width: 560px; bottom: 0;
   box-shadow: 0 -8px 30px rgba(46, 27, 38, .2);
 }
-.write-modal { border-radius: 20px; bottom: 50%; transform: translate(-50%, 50%); text-align: center; }
+.write-modal {
+  width: calc(100% - 32px); max-width: 400px;
+  border-radius: 24px; bottom: 50%; transform: translate(-50%, 50%); text-align: center;
+  padding: 30px 28px 26px;
+  box-shadow: 0 18px 48px rgba(46, 27, 38, .22);
+  animation: modal-in .25s ease;
+}
+@keyframes modal-in {
+  from { opacity: 0; transform: translate(-50%, 53%); }
+  to { opacity: 1; transform: translate(-50%, 50%); }
+}
+.modal-backdrop { backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
 .sheet-handle { width: 44px; height: 4px; border-radius: 999px; background: var(--line); margin: 4px auto 12px; }
 .sheet-title { font-weight: 700; color: var(--rose-deep); margin: 10px 0 8px; text-align: center; }
 .share-preview {
@@ -338,12 +344,24 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
   display: block; margin: 14px auto 0; border: 0; background: none;
   color: var(--muted); font-size: .92rem; padding: 6px 12px;
 }
-.write-modal h3 { color: var(--rose-deep); margin: 4px 0 6px; }
-.write-modal p { font-size: .95rem; margin: 0 0 14px; }
+.write-modal h3 { color: var(--ink); font-size: 1.35rem; font-weight: 700; margin: 0 0 6px; letter-spacing: .2px; }
+.write-modal p { font-size: .92rem; color: var(--muted); line-height: 1.7; margin: 0 0 20px; }
 .write-cta {
-  display: inline-block; background: var(--rose-grad); color: #fff;
-  border-radius: 999px; padding: 10px 24px; font-weight: 700;
+  display: block; background: var(--rose-grad); color: #fff;
+  border-radius: 999px; padding: 13px 24px; font-weight: 700; font-size: 1rem;
+  box-shadow: 0 8px 20px rgba(142, 42, 70, .28);
+  transition: transform .15s ease, box-shadow .15s ease;
 }
+.write-cta:hover { transform: translateY(-1px); box-shadow: 0 12px 24px rgba(142, 42, 70, .32); }
+.write-cta:active { transform: translateY(0); }
+.write-modal .sheet-close {
+  position: absolute; top: 10px; right: 10px;
+  width: 34px; height: 34px; margin: 0; padding: 0;
+  border-radius: 50%; background: var(--surface-soft);
+  color: var(--muted); font-size: 1.25rem; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+}
+.write-modal .sheet-close:hover { color: var(--rose-deep); }
 
 /* ---------- টোস্ট ---------- */
 .toast {
