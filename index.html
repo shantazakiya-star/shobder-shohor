@@ -16,6 +16,12 @@
 <!-- মাথা — টাইটেলে ২.৫ সেকেন্ডে ৫ বার ট্যাপ করলে লেখার স্টুডিও খুলবে -->
 <header class="masthead">
   <h1 class="masthead-title" id="mastheadTitle" title="শব্দের শহর">শব্দের <span class="title-accent">শহর</span></h1>
+  <div class="writers-search" id="writersSearchHead" hidden>
+    <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg></span>
+    <input class="search-box" id="writersSearchBox" type="search" placeholder="" aria-label="লেখক খুঁজুন" autocomplete="off">
+    <div class="writers-sug" id="writersSug" hidden></div>
+  </div>
+  <button class="masthead-theme" id="themeToggle" type="button" aria-label="থিম বদলান" title="থিম বদলান"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.4" fill="#8e2a46"/><g stroke="#8e2a46" stroke-width="1.7" stroke-linecap="round"><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5 5l1.7 1.7M17.3 17.3L19 19M19 5l-1.7 1.7M6.7 17.3L5 19"/></g><path d="M12 7.6a4.4 4.4 0 0 1 0 8.8z" fill="#a8435f"/><path d="M12 7.6a4.4 4.4 0 0 0 0 8.8z" fill="#6e1e35"/></svg></button>
   <button class="masthead-search" id="homeSearchBtn" aria-label="গল্প খুঁজুন" title="গল্প খুঁজুন"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg></button>
 </header>
 
@@ -48,10 +54,6 @@
        গল্পগুলো ফিডের মতো একটার নিচে আরেকটা আসে (ফেসবুক প্রোফাইলের মতো) -->
   <section id="writersView" class="view" hidden>
     <div id="writersListWrap">
-      <div class="search-wrap">
-        <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg></span>
-        <input class="search-box" id="writersSearchBox" type="search" placeholder="লেখকের নাম খুঁজুন…" aria-label="লেখক খুঁজুন">
-      </div>
       <div id="writersList" class="story-list" aria-live="polite"></div>
     </div>
     <div id="writerProfileWrap" hidden>
@@ -111,6 +113,19 @@
   <p class="copy-done" id="copyDone" hidden>✓ কপি হয়েছে</p>
   <button class="native-share-btn" id="nativeShareBtn" type="button" hidden>আরও অপশনে শেয়ার করুন</button>
   <button class="sheet-close" id="shareClose" type="button">বন্ধ করুন</button>
+</div>
+
+<!-- চিঠি — শুধু লেখকের প্রোফাইল থেকে; পাঠক গল্পের লেখককে লেখে,
+     লেখক ড্যাশবোর্ডে গল্পের পাতা থেকেই উত্তর দেয়। নেভে চিঠি নেই। -->
+<div class="sheet-backdrop" id="letterBackdrop" hidden></div>
+<div class="share-sheet letter-sheet" id="letterSheet" hidden role="dialog" aria-label="চিঠি পাঠান">
+  <div class="sheet-handle" aria-hidden="true"></div>
+  <p class="sheet-title">চিঠি পাঠান</p>
+  <p class="letter-to" id="letterTo"></p>
+  <input class="letter-input" id="letterName" type="text" placeholder="আপনার নাম" aria-label="আপনার নাম">
+  <textarea class="letter-input letter-text" id="letterText" rows="4" placeholder="চিঠি লিখুন…" aria-label="চিঠি"></textarea>
+  <button class="native-share-btn" id="letterSend" type="button" style="display:block">পাঠান</button>
+  <button class="sheet-close" id="letterClose" type="button">বন্ধ করুন</button>
 </div>
 
 <!-- লেখার স্টুডিও — শুধু মালিকের জন্য, টাইটেলে ৫ ট্যাপে খোলে -->
