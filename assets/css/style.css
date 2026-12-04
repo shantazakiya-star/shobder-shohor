@@ -18,6 +18,9 @@
   --rose-deep: #8e2a46;
   --rose-dark: #6f1f38;
   --rose-grad: linear-gradient(135deg, #a83256 0%, #8e2a46 55%, #6f1f38 100%);
+  --purple: #7b5ea7;
+  --purple-soft: #9a7fc0;
+  --purple-grad: linear-gradient(135deg, #9a7fc0 0%, #7b5ea7 100%);
   --pink-soft: #f6d7de;
   --gold: #c49a3c;
   --green: #1e8e4f;
@@ -236,6 +239,7 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
   border-radius: 999px; padding: 8px 18px; font-size: .95rem;
 }
 .pill-btn.active { background: var(--rose-grad); color: #fff; font-weight: 700; }
+.pill-btn:hover, .pill-btn:active { background: var(--purple-grad); color: #fff; }
 
 /* ---------- পাঠক ---------- */
 .reader {
