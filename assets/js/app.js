@@ -233,15 +233,92 @@ function getComments(story) {
 function storyLikes(story) {
   return (story.likes || 0) + (local.likes[story.id] ? 1 : 0);
 }
+/* ---------- সার্চ — নাম লিখলেই গল্প চলে আসে, ভুল লিখলেও সাজেশন ----------
+   norm: বাংলা বানানের সাধারণ ভুল সহ্য করে (শ/ষ→স, ণ→ন, য়→য, যতি-চিহ্ন বাদ)
+   — "রক্তজবা" লিখলে রক্তজবা আসেই, "রক্তজোবা" লিখলেও সাজেশনে আসে। */
+function norm(s) {
+  return (s || '').toLowerCase()
+    .replace(/[য়]/g, 'য').replace(/[শষ]/g, 'স').replace(/ণ/g, 'ন')
+    /* স্বরচিহ্ন (া ি ী ু ূ ৃ ে ৈ ো ৌ ্) বাদ — "রাজনিতি" লিখলেও "রাজনীতি" মেলে */
+    .replace(/[\u09BE-\u09CC\u09CD]/g, '')
+    .replace(/[^\u0980-\u09ffa-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function lev(a, b) {
+  var m = a.length, n = b.length;
+  if (!m) return n; if (!n) return m;
+  var d = [], i, j;
+  for (i = 0; i <= m; i++) d[i] = [i];
+  for (j = 0; j <= n; j++) d[0][j] = j;
+  for (i = 1; i <= m; i++) for (j = 1; j <= n; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[m][n];
+}
+/* ---------- হ্যাশট্যাগ — গল্পের ট্যাগ + ধরন; চাপ দিলে ওই ট্যাগের সব গল্প ---------- */
+function storyTags(s) {
+  var tags = ((s.tags || []).slice());
+  if (s.genre && tags.indexOf(s.genre) === -1) tags.push(s.genre);
+  var seen = {}, out = [];
+  tags.forEach(function (t) {
+    t = String(t).trim().replace(/^#+/, '').replace(/\s+/g, '');
+    if (t && !seen[t]) { seen[t] = 1; out.push(t); }
+  });
+  return out.slice(0, 4);
+}
+function storyFields(s) {
+  var ch = (s.chapters || []).map(function (c) { return (c.title || '') + ' ' + (c.body || '').slice(0, 400); }).join(' ');
+  return { title: norm(s.title), author: norm(s.author), genre: norm(s.genre), body: norm(ch), tags: norm(storyTags(s).join(' ')) };
+}
+function scoreStory(s, words) {
+  var f = storyFields(s), score = 0, i, w;
+  for (i = 0; i < words.length; i++) {
+    w = words[i];
+    var inTitle = f.title.indexOf(w) !== -1, inAuthor = f.author.indexOf(w) !== -1;
+    var inGenre = f.genre.indexOf(w) !== -1, inBody = f.body.indexOf(w) !== -1;
+    var inTags = f.tags.indexOf(w) !== -1;
+    if (!inTitle && !inAuthor && !inGenre && !inBody && !inTags) return -1;
+    if (inTitle) score += 10 + (f.title.indexOf(w) === 0 ? 5 : 0);
+    if (inAuthor) score += 6;
+    if (inTags) score += 8;
+    if (inGenre) score += 3;
+    if (inBody) score += 2;
+  }
+  return score;
+}
+/* ভুল খোঁজে সবচেয়ে কাছের গল্পগুলো — সাজেশন হিসেবে (শব্দে শব্দে মিলিয়ে) */
+function suggestStories(q, limit) {
+  var nq = norm(q);
+  if (!nq) return [];
+  var qw = nq.split(' ').filter(Boolean);
+  return STORIES.map(function (s) {
+    var tw = norm(s.title).split(' ').filter(Boolean);
+    var score = 0, firstBest = 99;
+    qw.forEach(function (w, wi) {
+      var best = 99;
+      tw.forEach(function (t) {
+        var d = lev(w, t);
+        if (t.indexOf(w) !== -1 || w.indexOf(t) !== -1) d = Math.min(d, 1);
+        if (d < best) best = d;
+      });
+      if (wi === 0) firstBest = best;
+      score += Math.max(0, 8 - best);
+    });
+    if (norm(s.title).indexOf(nq) !== -1) score += 20;
+    return { s: s, score: score, firstBest: firstBest };
+  }).filter(function (x) { return x.score >= 6 && x.firstBest <= 2; })
+    .sort(function (a, b) { return b.score - a.score; })
+    .slice(0, limit || 4).map(function (x) { return x.s; });
+}
 function applyFilters() {
   var list = STORIES.slice();
-  list.sort(function (a, b) { return (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || (b.createdAt - a.createdAt); });
   if (activeGenre !== 'all') list = list.filter(function (s) { return s.genre === activeGenre; });
   if (searchText) {
-    var q = searchText.toLowerCase();
-    list = list.filter(function (s) {
-      return (s.title + ' ' + (s.author || '')).toLowerCase().indexOf(q) !== -1;
-    });
+    var words = norm(searchText).split(' ').filter(Boolean);
+    list = list.map(function (s) { return { s: s, score: scoreStory(s, words) }; })
+      .filter(function (x) { return x.score >= 0; })
+      .sort(function (a, b) { return b.score - a.score || (b.s.featured ? 1 : 0) - (a.s.featured ? 1 : 0) || (b.s.createdAt - a.s.createdAt); })
+      .map(function (x) { return x.s; });
+  } else {
+    list.sort(function (a, b) { return (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || (b.createdAt - a.createdAt); });
   }
   filteredStories = list;
   renderedCount = 0;
@@ -252,14 +329,24 @@ function renderMore() {
   if (!filteredStories.length) {
     loadingMoreEl.hidden = true;
     if (searchText || activeGenre !== 'all') {
-      /* খোঁজা/ধরন ছাঁকার ফল শূন্য হলে বার্তা দেখায় */
+      /* খোঁজা/ধরন ছাঁকার ফল শূন্য হলে বার্তা দেখায় — ভুল খোঁজেও সাজেশন */
+      var sug = searchText ? suggestStories(searchText, 4) : [];
+      var sugHtml = sug.length ? '<p style="text-align:center;margin:6px 0 2px;color:var(--muted)">আপনি কি এগুলো খুঁজছিলেন?</p><p style="text-align:center">' +
+        sug.map(function (s) { return '<button class="chip" type="button" data-suggest="' + esc(s.title) + '">' + esc(s.title) + '</button>'; }).join(' ') + '</p>' : '';
       feedEl.innerHTML = '<p class="comment-empty" style="text-align:center;padding:24px 8px;">' +
         (searchText ? 'এই খোঁজে কোনো গল্প মেলেনি' : 'এই ধরনে এখনো গল্প নেই') +
-        '</p><p style="text-align:center"><button class="chip" id="resetFilters" type="button">সব গল্প দেখুন</button></p>';
+        '</p>' + sugHtml + '<p style="text-align:center"><button class="chip" id="resetFilters" type="button">সব গল্প দেখুন</button></p>';
       var reset = document.getElementById('resetFilters');
       if (reset) reset.addEventListener('click', function () {
         searchText = ''; document.getElementById('searchBox').value = '';
         activeGenre = 'all'; renderChips(); applyFilters();
+      });
+      Array.prototype.forEach.call(feedEl.querySelectorAll('[data-suggest]'), function (b) {
+        b.addEventListener('click', function () {
+          searchText = b.getAttribute('data-suggest');
+          document.getElementById('searchBox').value = searchText;
+          applyFilters();
+        });
       });
     } else {
       /* একদম খালি ফিড: বিজ্ঞাপন সবার আগে, তার নিচে খালি অবস্থা */
@@ -290,9 +377,11 @@ function postHTML(story) {
     : '<button class="post-cover-btn" type="button" data-open-story="' + story.id + '">' + cover + '</button>';
   var pinned = story.featured ? '<span class="post-pinned">★ আজকের গল্প</span>' : '';
   var meta = (GENRE_LABEL[story.genre] || '') + ' · ' + toBn(eps) + ' পর্ব · ' + (story.status || 'চলমান');
+  var tags = storyTags(story);
   var body = '<div class="post-body"><h3 class="post-title">' + esc(story.title) + '</h3>' +
     '<p class="post-meta">' + esc(story.author || '') + ' · ' + esc(meta) + '</p>' +
-    '<p class="post-text">' + esc(story.synopsis || '') + '</p>';
+    '<p class="post-text">' + esc(story.synopsis || '') + '</p>' +
+    (tags.length ? '<p class="post-tags">' + tags.map(function (t) { return '<button class="tag" type="button" data-tag="' + esc(t) + '">#' + esc(t) + '</button>'; }).join(' ') + '</p>' : '');
   if (eps === 0) body += '<p class="post-coming">প্রথম পর্ব শীঘ্রই আসছে</p>';
   body += '</div>';
   return '<article class="post" data-story="' + story.id + '">' +
@@ -455,12 +544,28 @@ window.__avatarFallback = function (img) {
 function renderWriters() {
   var names = writerNames();
   if (writersSearch) {
-    var q = writersSearch.toLowerCase();
-    names = names.filter(function (a) { return a.toLowerCase().indexOf(q) !== -1; });
+    var words = norm(writersSearch).split(' ').filter(Boolean);
+    names = names.filter(function (a) {
+      var na = norm(a);
+      return words.every(function (w) { return na.indexOf(w) !== -1; });
+    });
   }
   names.sort(function (a, b) { return writerStats(b).stories - writerStats(a).stories || (a < b ? -1 : 1); });
   if (!names.length) {
-    writersListEl.innerHTML = '<p class="list-empty">' + (STORIES.length ? 'এই খোঁজে কোনো লেখক মেলেনি' : 'এখনো কোনো লেখক নেই') + '</p>';
+    var sugW = writersSearch ? writerNames().map(function (a) {
+      return { a: a, d: lev(norm(writersSearch), norm(a)) };
+    }).filter(function (x) { return x.d <= Math.max(3, Math.floor(norm(writersSearch).length / 2)); })
+      .sort(function (a, b) { return a.d - b.d; }).slice(0, 4).map(function (x) { return x.a; }) : [];
+    writersListEl.innerHTML = '<p class="list-empty">' + (STORIES.length ? 'এই খোঁজে কোনো লেখক মেলেনি' : 'এখনো কোনো লেখক নেই') + '</p>' +
+      (sugW.length ? '<p style="text-align:center;color:var(--muted)">আপনি কি এদের খুঁজছিলেন?</p><p style="text-align:center">' +
+        sugW.map(function (a) { return '<button class="chip" type="button" data-writer-suggest="' + esc(a) + '">' + esc(a) + '</button>'; }).join(' ') + '</p>' : '');
+    Array.prototype.forEach.call(writersListEl.querySelectorAll('[data-writer-suggest]'), function (b) {
+      b.addEventListener('click', function () {
+        writersSearch = b.getAttribute('data-writer-suggest');
+        document.getElementById('writersSearchBox').value = writersSearch;
+        renderWriters();
+      });
+    });
     return;
   }
   writersListEl.innerHTML = names.map(function (a) {
@@ -688,6 +793,16 @@ document.addEventListener('click', function (e) {
   /* প্রোফাইল থেকে সব লেখকের তালিকায় ফেরা */
   var wb = e.target.closest('[data-writers-back]');
   if (wb) { showWritersList(); return; }
+  /* হ্যাশট্যাগে চাপ — ওই ট্যাগের সব গল্প খুঁজে দেখায় */
+  var tg = e.target.closest('[data-tag]');
+  if (tg) {
+    searchText = '#' + tg.getAttribute('data-tag');
+    document.getElementById('searchBox').value = searchText;
+    searchWrap.hidden = false;
+    showHome(); applyFilters();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
   var t = e.target.closest('[data-like],[data-bookmark],[data-share],[data-open-story],[data-open-chapter],[data-focus-comment],[data-send-comment],[data-show-all],[data-like-comment],[data-reply-comment],[data-delete-comment],[data-genre],[data-chapter-nav]');
   if (!t) return;
   var story, id;
@@ -791,6 +906,12 @@ window.addEventListener('online', pingHealth);
 
 /* ---------- শুরু ---------- */
 fetchAds();
+/* হোমের সার্চ বাটন — চাপ দিলে খোঁজার বাক্স খুলে, আবার চাপ দিলে বন্ধ হয় */
+document.getElementById('homeSearchBtn').addEventListener('click', function () {
+  showHome();
+  searchWrap.hidden = !searchWrap.hidden;
+  if (!searchWrap.hidden) document.getElementById('searchBox').focus();
+});
 if (STORIES.length) {
   searchWrap.hidden = false;
   genreChipsEl.hidden = false;
