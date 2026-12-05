@@ -254,7 +254,7 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
 /* গল্পের তথ্য-মেটা (লেখা / পর্ব / কপি-নিষেধ) — গল্পের মুখে নয়, ওপরে ছোট ম্লান করে */
 .story-byline { font-size: .8rem; color: var(--muted); margin: 0 0 8px; line-height: 1.6; }
 /* গল্পের লেখা — ফেসবুকের মতো ভেসে চলে, লাইন ভরাট হয়ে পরের লাইনে যায় */
-.post-text { margin: 0; font-size: .98rem; line-height: 1.9; font-family: 'Noto Serif Bengali', Georgia, serif; }
+.post-text { margin: 0; font-size: .98rem; line-height: 1.9; font-family: 'Noto Serif Bengali', Georgia, serif; overflow-wrap: normal; word-break: normal; }
 .post-text + .post-text { margin-top: 10px; }
 .post-text[data-open-story] { cursor: pointer; }
 /* আরও পড়ুন — শুধু লেখা, ফেসবুকের মতো; বাটনের মতো কিছু নয় — পোস্টের
