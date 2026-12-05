@@ -850,24 +850,12 @@ function renderShelf() {
   armLazy(shelfFeedEl);
 }
 
-/* ---------- পড়া চালিয়ে যান ---------- */
+/* ---------- পড়া চালিয়ে যান — আপাতত বাদ (ব্যবহারকারীর নির্দেশ, ২০২৬-১২-০৬) ---------- */
 function renderContinue() {
   var section = document.getElementById('continueSection');
+  if (section) section.hidden = true;
   var list = document.getElementById('continueList');
-  var items = STORIES.filter(function (s) { return local.progress[s.id] != null && (s.chapters || []).length; });
-  if (!items.length) { section.hidden = true; list.innerHTML = ''; return; }
-  section.hidden = false;
-  list.innerHTML = items.map(function (s) {
-    var last = local.progress[s.id];
-    var total = s.chapters.length;
-    var pct = Math.round(((last + 1) / total) * 100);
-    return '<button class="continue-card" type="button" data-open-chapter="' + s.id + ':' + last + '">' +
-      lazyImgHTML(coverURL(s, 200), '') +
-      '<span style="flex:1;min-width:0"><span class="cc-title">' + esc(s.title) + '</span><br>' +
-      '<span class="cc-meta">পর্ব ' + toBn(last + 1) + ' / ' + toBn(total) + '</span>' +
-      '<span class="progress-track" style="display:block"><span class="progress-fill" style="display:block;width:' + pct + '%"></span></span></span></button>';
-  }).join('');
-  armLazy(list);
+  if (list) list.innerHTML = '';
 }
 
 /* ---------- ধরনের চিপ — বারের নিচে নয়, খোঁজার সাজেশনে ----------
