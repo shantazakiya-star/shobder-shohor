@@ -40,11 +40,19 @@ var GENRE_LABEL = { romantic: 'রোমান্টিক', drama: 'নাট�
 
 /* ---------- স্থানীয় অবস্থা (শুধু এই ডিভাইসে থাকে) ---------- */
 var LS_KEY = 'shobder-shohor-local-v1';
-var local = { likes: {}, bookmarks: {}, comments: {}, commentLikes: {}, progress: {}, name: '' };
+var local = { reactions: {}, bookmarks: {}, comments: {}, commentLikes: {}, progress: {}, name: '' };
 try {
   var saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
   if (saved) local = saved;
 } catch (e) {}
+/* পুরনো একটিমাত্র লাইক (boolean) থাকলে সেটাই 'like' রিঅ্যাকশন হয়ে যায় */
+if (local.likes && !local.reactions) {
+  local.reactions = {};
+  Object.keys(local.likes).forEach(function (id) { if (local.likes[id]) local.reactions[id] = 'like'; });
+  delete local.likes;
+  persist();
+}
+if (!local.reactions) local.reactions = {};
 function persist() {
   try { localStorage.setItem(LS_KEY, JSON.stringify(local)); } catch (e) {}
 }
@@ -187,6 +195,108 @@ function heartSVG() {
   return '<svg viewBox="0 0 24 24" fill="none" stroke="#8e2a46" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6 3.5 7 5.5 5 8 5c1.6 0 3.1.8 4 2.1C12.9 5.8 14.4 5 16 5c2.5 0 4.5 2 4.5 4.6 0 3.7-3.5 6.9-8.5 10.9z"/></svg>';
 }
+/* ---------- রিঅ্যাকশন — ফেসবুকের হুবহু আকৃতি, আমাদের গোলাপি রঙে ----------
+   Like = থাম্বস-আপ, Love = হার্ট, Care = হার্ট জড়িয়ে ধরা মুখ।
+   রং এক নয় — তিনটে আলাদা গোলাপি: Like ঝাপসা, Love গাঢ় মূল রোজ,
+   Care নরম ব্লাশ। আইকন সুন্দর হওয়া খুব জরুরি — তাই Facebook-এর
+   আসল আকৃতি পরিষ্কার SVG-তে আঁকা, কোনো ইমোজি নয়। */
+var REACTS = {
+  like: { label: 'লাইক', color: '#b0788c', fill: '#c9a0ad' },
+  love: { label: 'লাভ', color: '#8e2a46', fill: '#8e2a46' },
+  care: { label: 'কেয়ার', color: '#a8435f', fill: '#d98aa0' }
+};
+var THUMB_UP_PATH = 'M313.4 32.9c26 5.2 42.9 30.5 37.7 56.5l-2.3 11.4c-5.3 26.7-15.1 52.1-28.8 75.2H464c26.5 0 48 21.5 48 48c0 18.5-10.5 34.4-25.9 42.6C497 275.4 504 288.9 504 304c0 23.4-16.8 42.9-38.9 47.1c4.4 7.3 6.9 15.8 6.9 24.9c0 21.3-13.9 39.4-33.1 45.6c.7 3.3 1.1 6.8 1.1 10.4c0 26.5-21.5 48-48 48H294.5c-19 0-37.5-5.6-53.3-16.1l-38.5-25.7C176 420.4 160 390.4 160 358.3V320 272 247.1c0-29.2 13.3-56.7 36-75l7.4-5.9c26.5-21.2 44.6-51 51.2-84.2l2.3-11.4c5.2-26 30.5-42.9 56.5-37.7zM32 192H96c17.7 0 32 14.3 32 32V448c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32V224c0-17.7 14.3-32 32-32z';
+var HEART_PATH = 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z';
+function reactIconSVG(kind, size) {
+  var s = size || 20;
+  if (kind === 'like') {
+    return '<svg viewBox="0 0 64 64" width="' + s + '" height="' + s + '" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="' + REACTS.like.fill + '"/><g transform="translate(14,14) scale(0.0703125)"><path fill="#fff" d="' + THUMB_UP_PATH + '"/></g></svg>';
+  }
+  if (kind === 'love') {
+    return '<svg viewBox="0 0 64 64" width="' + s + '" height="' + s + '" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="' + REACTS.love.fill + '"/><g transform="translate(14,14) scale(1.5)"><path fill="#fff" d="' + HEART_PATH + '"/></g></svg>';
+  }
+  if (kind === 'care') {
+    return '<svg viewBox="0 0 64 64" width="' + s + '" height="' + s + '" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#f2c4cf"/><path d="M19 28q4.5-5 9 0M36 28q4.5-5 9 0" fill="none" stroke="#8e2a46" stroke-width="2.6" stroke-linecap="round"/><g transform="translate(21,33) scale(0.9167)"><path fill="#8e2a46" d="' + HEART_PATH + '"/></g><path d="M7 41q9 11 20 9M57 41q-9 11-20 9" fill="none" stroke="#a8435f" stroke-width="4" stroke-linecap="round"/></svg>';
+  }
+  /* কিছু না দিলে — ফাঁকা থাম্বস-আপ (Facebook-এর ধূসর Like) */
+  return '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" fill="none" stroke="#8a6b7a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>';
+}
+function reactButtonHTML(story) {
+  var react = local.reactions[story.id] || '';
+  var label = react ? REACTS[react].label : 'লাইক';
+  var cls = react ? ' on react-' + react : '';
+  var picker = ['like', 'love', 'care'].map(function (k) {
+    return '<button type="button" class="react-pick" data-react-pick="' + story.id + ':' + k + '" aria-label="' + REACTS[k].label + '">' + reactIconSVG(k, 34) + '<span>' + REACTS[k].label + '</span></button>';
+  }).join('');
+  return '<div class="react-wrap">' +
+    '<button class="action-btn react-btn' + cls + '" type="button" data-react="' + story.id + '" aria-label="রিঅ্যাকশন দিন">' + reactIconSVG(react, 20) + '<span class="react-label">' + label + '</span> <span class="count">' + toBn(storyLikes(story)) + '</span></button>' +
+    '<div class="react-picker">' + picker + '</div>' +
+    '</div>';
+}
+function reactSummaryHTML(story) {
+  var total = storyLikes(story);
+  var comments = getComments(story).length;
+  if (!total && !comments) return '';
+  var react = local.reactions[story.id] || '';
+  var icons = '';
+  if (react) icons += '<span class="rs-ic">' + reactIconSVG(react, 18) + '</span>';
+  if (total - (react ? 1 : 0) > 0) icons += '<span class="rs-ic">' + reactIconSVG('like', 18) + '</span>';
+  return '<div class="react-summary" data-react-summary="' + story.id + '">' +
+    '<span class="rs-left">' + icons + (total ? '<span class="rs-count">' + toBn(total) + '</span>' : '') + '</span>' +
+    (comments ? '<button type="button" class="rs-comments" data-toggle-comments="' + story.id + '">' + toBn(comments) + 'টি মন্তব্য</button>' : '') +
+    '</div>';
+}
+function updateReactUI(storyId) {
+  var story = STORIES.find(function (s) { return s.id === storyId; });
+  if (!story) return;
+  var post = document.querySelector('.post[data-story="' + storyId + '"]');
+  if (!post) return;
+  var btn = post.querySelector('[data-react]');
+  if (btn) {
+    var react = local.reactions[storyId] || '';
+    btn.className = 'action-btn react-btn' + (react ? ' on react-' + react : '');
+    btn.innerHTML = reactIconSVG(react, 20) + '<span class="react-label">' + (react ? REACTS[react].label : 'লাইক') + '</span> <span class="count">' + toBn(storyLikes(story)) + '</span>';
+  }
+  var sum = post.querySelector('[data-react-summary]');
+  var freshHtml = reactSummaryHTML(story);
+  if (sum) {
+    if (freshHtml) {
+      var tmp = document.createElement('div');
+      tmp.innerHTML = freshHtml;
+      if (tmp.firstChild) sum.replaceWith(tmp.firstChild);
+    } else {
+      sum.remove();
+    }
+  } else if (freshHtml) {
+    var actions = post.querySelector('.post-actions');
+    if (actions) actions.insertAdjacentHTML('beforebegin', freshHtml);
+  }
+  var cbtn = post.querySelector('[data-toggle-comments] .count');
+  if (cbtn) cbtn.textContent = toBn(getComments(story).length);
+}
+/* ---------- পাঠকের পরিচয় — নাম ঐচ্ছিক, ছবি নেই, বেনামে সুন্দর ----------
+   নাম দিলে: মানুষের সিলুয়েট (গোলাপি) + নাম। নাম না দিলে: একই
+   সিলুয়েট + মুখের জায়গায় প্রশ্নবোধক চিহ্ন = বেনামে। দুটো একই
+   জোড়া — দেখেই বোঝা যায় কে নাম দিয়েছে, কে বেনামে। */
+function personIconSVG(size) {
+  var s = size || 20;
+  return '<svg viewBox="0 0 48 48" width="' + s + '" height="' + s + '" aria-hidden="true"><circle cx="24" cy="17" r="11" fill="#8e2a46"/><path d="M6 44c0-10 8-16 18-16s18 6 18 16z" fill="#8e2a46"/></svg>';
+}
+function anonIconSVG(size) {
+  var s = size || 20;
+  return '<svg viewBox="0 0 48 48" width="' + s + '" height="' + s + '" aria-hidden="true"><circle cx="24" cy="17" r="11" fill="#c9a0ad"/><path d="M6 44c0-10 8-16 18-16s18 6 18 16z" fill="#c9a0ad"/><text x="24" y="24" text-anchor="middle" font-size="16" font-weight="700" fill="#fff" font-family="Georgia, serif">?</text></svg>';
+}
+function displayName(name) {
+  var n = (name || '').trim();
+  return (n && n !== 'পাঠক') ? n : 'বেনামে';
+}
+function isAnonName(name) {
+  var n = (name || '').trim();
+  return !n || n === 'পাঠক';
+}
+function readerIdentityIconHTML(size) {
+  return isAnonName(local.name) ? anonIconSVG(size || 22) : personIconSVG(size || 22);
+}
 /* ফিড একদম খালি হলে: বিজ্ঞাপন (পেইড থাকলে সেটা, নইলে হাউস স্লট)
    সবার আগে, তার নিচে একটাই নরম ভিজ্যুয়াল আর এক লাইন। */
 function renderEmptyFeed() {
@@ -284,14 +394,14 @@ function getComments(story) {
   return base.concat(extra);
 }
 function storyLikes(story) {
-  return (story.likes || 0) + (local.likes[story.id] ? 1 : 0);
+  return (story.likes || 0) + (local.reactions[story.id] ? 1 : 0);
 }
 /* ---------- সার্চ — নাম লিখলেই গল্প চলে আসে, ভুল লিখলেও সাজেশন ----------
    norm: বাংলা বানানের সাধারণ ভুল সহ্য করে (শ/ষ→স, ণ→ন, য়→য, যতি-চিহ্ন বাদ)
    — "রক্তজবা" লিখলে রক্তজবা আসেই, "রক্তজোবা" লিখলেও সাজেশনে আসে। */
 function norm(s) {
   return (s || '').toLowerCase()
-    .replace(/[য়]/g, 'য').replace(/[শষ]/g, 'স').replace(/ণ/g, 'ন')
+    .replace(/[য়]/g, 'য').replace(/[শষ]/g, 'স').replace(/ণ/g, 'ন')
     /* স্বরচিহ্ন (া ি ী ু ূ ৃ ে ৈ ো ৌ ্) বাদ — "রাজনিতি" লিখলেও "রাজনীতি" মেলে */
     .replace(/[\u09BE-\u09CC\u09CD]/g, '')
     .replace(/[^\u0980-\u09ffa-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -421,13 +531,17 @@ function renderMore() {
 }
 function postHTML(story) {
   var eps = (story.chapters || []).length;
-  var liked = !!local.likes[story.id];
   var saved = !!local.bookmarks[story.id];
   var comments = getComments(story);
-  var cover = lazyImgHTML(coverURL(story), 'post-cover' + (eps === 0 ? ' plain' : ''));
-  var coverHTML = eps === 0
-    ? cover
-    : '<button class="post-cover-btn" type="button" data-open-story="' + story.id + '">' + cover + '</button>';
+  /* ছবি না থাকলে ছবির ঘর একদম নেই — শুধু লেখা, ফেসবুকের মতো।
+     আসল কভার থাকলেই ছবি আসে, লেজি-লোডসহ। */
+  var coverHTML = '';
+  if ((story.cover || '').trim()) {
+    var cover = lazyImgHTML(coverURL(story), 'post-cover' + (eps === 0 ? ' plain' : ''));
+    coverHTML = eps === 0
+      ? cover
+      : '<button class="post-cover-btn" type="button" data-open-story="' + story.id + '">' + cover + '</button>';
+  }
   var pinned = story.featured ? '<span class="post-pinned">★ আজকের গল্প</span>' : '';
   var meta = (GENRE_LABEL[story.genre] || '') + ' · ' + toBn(eps) + ' পর্ব · ' + (story.status || 'চলমান');
   var tags = storyTags(story);
@@ -441,9 +555,10 @@ function postHTML(story) {
     '<div class="post-head"><div class="post-avatar">শ</div>' +
     '<div><div class="post-name">শব্দের শহর</div><div class="post-time">' + relTime(story.createdAt) + '</div></div>' + pinned + '</div>' +
     coverHTML + body +
+    reactSummaryHTML(story) +
     '<div class="post-actions">' +
-      '<button class="action-btn' + (liked ? ' on' : '') + '" type="button" data-like="' + story.id + '" aria-label="পছন্দ করুন">♥ <span class="count">' + toBn(storyLikes(story)) + '</span></button>' +
-      '<button class="action-btn" type="button" data-focus-comment="' + story.id + '" aria-label="মন্তব্য করুন">💬 <span class="count">' + toBn(comments.length) + '</span></button>' +
+      reactButtonHTML(story) +
+      '<button class="action-btn comment-btn" type="button" data-toggle-comments="' + story.id + '" aria-expanded="false" aria-label="মন্তব্য দেখুন"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> <span class="count">' + toBn(comments.length) + '</span></button>' +
       '<button class="action-btn' + (saved ? ' on' : '') + '" type="button" data-bookmark="' + story.id + '" aria-label="বুকমার্ক করুন">' + (saved ? '★' : '☆') + '</button>' +
       '<button class="action-btn share" type="button" data-share="' + story.id + '" aria-label="শেয়ার করুন">↗</button>' +
     '</div>' +
@@ -451,7 +566,12 @@ function postHTML(story) {
     '</article>';
 }
 
-/* ---------- মন্তব্য ---------- */
+/* ---------- মন্তব্য — ফেসবুকের মতো: একটাই লেখার ঘর, নামের ঘর নেই ----------
+   মন্তব্যের বাক্সে নাম লেখা ঝামেলা — তাই নামের ঘর নেই। পরিচয়
+   (নাম, ঐচ্ছিক) একবার ঠিক হয় অবতারের চাপে; না দিলে বেনামে।
+   মন্তব্যের সেকশন বন্ধ থাকে — মন্তব্য বোতামে চাপ দিলে খোলে। */
+var SEND_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>';
+var activeReply = null; /* { storyId, commentId, name } — কোন মন্তব্যের উত্তর লেখা হচ্ছে */
 function commentsHTML(story, showAll) {
   var comments = getComments(story).slice().sort(function (a, b) { return b.createdAt - a.createdAt; });
   var html = '';
@@ -464,19 +584,23 @@ function commentsHTML(story, showAll) {
       html += '<button class="show-all-comments" type="button" data-show-all="' + story.id + '">সব মন্তব্য দেখুন · ' + toBn(comments.length) + 'টি</button>';
     }
   }
+  if (activeReply && activeReply.storyId === story.id) {
+    html += '<div class="reply-chip"><span>' + esc(activeReply.name) + ' — কে উত্তর দিচ্ছেন</span><button type="button" data-reply-cancel="' + story.id + '" aria-label="উত্তর বাতিল">✕</button></div>';
+  }
   html += '<div class="comment-box">' +
-    '<input type="text" placeholder="আপনার নাম" data-name-input="' + story.id + '" value="' + esc(local.name || '') + '">' +
+    '<button type="button" class="reader-avatar-btn" data-identity="' + story.id + '" aria-label="আপনার পরিচয়">' + readerIdentityIconHTML(22) + '</button>' +
     '<input type="text" placeholder="মন্তব্য লিখুন…" data-comment-input="' + story.id + '">' +
-    '<button type="button" data-send-comment="' + story.id + '">মন্তব্য করুন</button></div>';
+    '<button type="button" class="comment-send" data-send-comment="' + story.id + '" aria-label="মন্তব্য পাঠান">' + SEND_SVG + '</button></div>';
   return html;
 }
 function commentHTML(story, c, isReply) {
   var liked = !!local.commentLikes[c.id];
   var count = (c.likes || 0) + (liked ? 1 : 0);
-  var mine = (local.name && c.name === local.name);
-  var html = '<div class="comment"><div class="comment-avatar">' + esc((c.name || 'প')[0]) + '</div>' +
+  var mine = !!c.mine || (local.name && c.name === local.name);
+  var anon = isAnonName(c.name);
+  var html = '<div class="comment"><div class="comment-avatar' + (anon ? ' anon' : '') + '">' + (anon ? anonIconSVG(20) : personIconSVG(20)) + '</div>' +
     '<div class="comment-body"><div class="comment-bubble">' +
-    '<div class="comment-name">' + esc(c.name || 'পাঠক') + '</div>' +
+    '<div class="comment-name">' + esc(displayName(c.name)) + '</div>' +
     '<div class="comment-text">' + esc(c.text) + '</div></div>' +
     '<div class="comment-tools"><span class="comment-time">' + relTime(c.createdAt) + '</span>' +
     '<button type="button" class="' + (liked ? 'on' : '') + '" data-like-comment="' + c.id + '">পছন্দ · ' + toBn(count) + '</button>' +
@@ -495,6 +619,68 @@ function refreshComments(storyId) {
   var story = STORIES.find(function (s) { return s.id === storyId; });
   var box = document.querySelector('[data-comments="' + storyId + '"]');
   if (story && box) box.innerHTML = commentsHTML(story, box.dataset.showAll === '1');
+}
+/* ---------- পাঠকের পরিচয় — নাম একবার, ঐচ্ছিক, ছবি নেই ----------
+   মন্তব্যের বাক্সে নামের ঘর নেই — নাম লেখা ঝামেলা। পরিচয় ঠিক হয়
+   একবার, এখানে: নাম দিলে নামে, না দিলে বেনামে। ব্রাউজারে থাকে
+   (localStorage), অ্যাকাউন্ট/ইমেইল/পাসওয়ার্ড কিছু লাগে না। */
+var identitySheet = null, identityBackdrop = null;
+function buildIdentitySheet() {
+  identityBackdrop = document.createElement('div');
+  identityBackdrop.className = 'sheet-backdrop';
+  identityBackdrop.id = 'identityBackdrop';
+  identityBackdrop.hidden = true;
+  identitySheet = document.createElement('div');
+  identitySheet.className = 'share-sheet identity-sheet';
+  identitySheet.id = 'identitySheet';
+  identitySheet.hidden = true;
+  identitySheet.setAttribute('role', 'dialog');
+  identitySheet.setAttribute('aria-label', 'আপনার পরিচয়');
+  identitySheet.innerHTML =
+    '<div class="sheet-handle"></div>' +
+    '<h3 class="sheet-title">আপনার নাম</h3>' +
+    '<p class="identity-note">ঐচ্ছিক — না দিলে বেনামে দেখাবে</p>' +
+    '<input class="letter-input" id="identityName" type="text" placeholder="নাম লিখুন" maxlength="40" autocomplete="name">' +
+    '<button class="write-cta" id="identitySave" type="button">সংরক্ষণ করুন</button>' +
+    '<button class="sheet-close" id="identityAnon" type="button">বেনামে থাকুন</button>' +
+    '<button class="sheet-close" id="identityClose" type="button">বন্ধ করুন</button>';
+  document.body.appendChild(identityBackdrop);
+  document.body.appendChild(identitySheet);
+  identityBackdrop.addEventListener('click', closeIdentitySheet);
+  identitySheet.querySelector('#identityClose').addEventListener('click', closeIdentitySheet);
+  identitySheet.querySelector('#identityName').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); identitySheet.querySelector('#identitySave').click(); }
+  });
+  identitySheet.querySelector('#identitySave').addEventListener('click', function () {
+    var v = (identitySheet.querySelector('#identityName').value || '').trim().slice(0, 40);
+    local.name = v; persist();
+    closeIdentitySheet();
+    renderReaderAvatars();
+    toast(v ? 'পরিচয় সংরক্ষণ হয়েছে' : 'বেনামে থাকছেন');
+  });
+  identitySheet.querySelector('#identityAnon').addEventListener('click', function () {
+    local.name = ''; persist();
+    closeIdentitySheet();
+    renderReaderAvatars();
+    toast('বেনামে থাকছেন');
+  });
+}
+function openIdentitySheet() {
+  if (!identitySheet) buildIdentitySheet();
+  var input = identitySheet.querySelector('#identityName');
+  input.value = local.name || '';
+  identitySheet.hidden = false;
+  identityBackdrop.hidden = false;
+  setTimeout(function () { input.focus(); }, 60);
+}
+function closeIdentitySheet() {
+  if (!identitySheet) return;
+  identitySheet.hidden = true;
+  identityBackdrop.hidden = true;
+}
+function renderReaderAvatars() {
+  var btns = document.querySelectorAll('[data-identity]');
+  for (var i = 0; i < btns.length; i++) btns[i].innerHTML = readerIdentityIconHTML(22);
 }
 
 /* ---------- তাক ---------- */
@@ -629,10 +815,12 @@ function openWriter(name) {
   if (!name) return;
   var st = writerStats(name);
   var mine0 = STORIES.filter(function (s) { return (s.author || '') === name; });
-  writerHeadEl.innerHTML = writerAvatarHTML(name) +
-    '<span class="lr-body"><span class="writer-name">' + esc(name) + '</span>' +
-    '<span class="lr-meta">' + toBn(st.stories) + ' গল্প · ' + toBn(st.eps) + ' পর্ব · ' + toBn(st.views) + ' ভিউ</span>' +
-    (mine0.length ? '<button class="letter-btn" type="button" data-letter-writer="' + esc(name) + '">' + LETTER_ICON_SVG + ' চিঠি পাঠান</button>' : '') + '</span>';
+  writerHeadEl.innerHTML =
+    '<span class="wc-photo">' + writerAvatarHTML(name) + '</span>' +
+    '<span class="wc-name-row"><span class="wc-name">' + esc(name) + '</span>' +
+    '<span class="wc-verified" title="ভেরিফায়েড লেখক">' + WC_BADGE_SVG + '</span></span>' +
+    '<span class="wc-stats"><span class="wc-stat">' + WC_VIEWS_SVG + '<b>' + compactBn(st.views) + '</b></span><span class="wc-stat">' + WC_STACKS_SVG + '<b>' + toBn(st.stories) + '</b></span></span>' +
+    (mine0.length ? '<button class="letter-btn" type="button" data-letter-writer="' + esc(name) + '">' + LETTER_ICON_SVG + ' চিঠি পাঠান</button>' : '');
   var mine = STORIES.filter(function (s) { return (s.author || '') === name; });
   mine.sort(function (a, b) { return (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || (b.createdAt - a.createdAt); });
   writerFeedEl.innerHTML = mine.map(postHTML).join('');
@@ -855,7 +1043,13 @@ navWriters.addEventListener('click', showWriters);
 navShelf.addEventListener('click', showShelf);
 
 /* ---------- ক্লিক হ্যান্ডলিং (ইভেন্ট ডেলিগেশন) ---------- */
+var suppressReactClick = false;
 document.addEventListener('click', function (e) {
+  /* রিঅ্যাকশন পিকার — বাইরে চাপ দিলে বন্ধ */
+  if (!e.target.closest('.react-wrap')) {
+    var openPickers = document.querySelectorAll('.react-wrap.picker-open');
+    for (var pi = 0; pi < openPickers.length; pi++) openPickers[pi].classList.remove('picker-open');
+  }
   /* লেখকের প্রোফাইলে চাপ — তার গল্পের ফিড খোলে */
   var w = e.target.closest('[data-writer-row]');
   if (w) { openWriter(w.dataset.writerRow); return; }
@@ -872,15 +1066,40 @@ document.addEventListener('click', function (e) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     return;
   }
-  var t = e.target.closest('[data-like],[data-bookmark],[data-share],[data-open-story],[data-open-chapter],[data-focus-comment],[data-send-comment],[data-show-all],[data-like-comment],[data-reply-comment],[data-delete-comment],[data-genre],[data-chapter-nav],[data-letter-writer]');
+  var t = e.target.closest('[data-react],[data-react-pick],[data-toggle-comments],[data-bookmark],[data-share],[data-open-story],[data-open-chapter],[data-send-comment],[data-show-all],[data-like-comment],[data-reply-comment],[data-reply-cancel],[data-delete-comment],[data-genre],[data-chapter-nav],[data-letter-writer],[data-identity]');
   if (!t) return;
   var story, id;
-  if (t.dataset.like) {
-    id = +t.dataset.like;
-    local.likes[id] = !local.likes[id]; persist();
-    story = STORIES.find(function (s) { return s.id === id; });
-    t.classList.toggle('on', !!local.likes[id]);
-    t.querySelector('.count').textContent = toBn(storyLikes(story));
+  if (t.dataset.react) {
+    /* এক চাপে Like — লং-প্রেসের পরের চাপ নয় */
+    if (suppressReactClick) { suppressReactClick = false; return; }
+    id = +t.dataset.react;
+    if (local.reactions[id] === 'like') delete local.reactions[id];
+    else local.reactions[id] = 'like';
+    persist();
+    updateReactUI(id);
+  } else if (t.dataset.reactPick) {
+    var rpk = t.dataset.reactPick.split(':');
+    id = +rpk[0];
+    var kind = rpk[1];
+    if (local.reactions[id] === kind) delete local.reactions[id];
+    else local.reactions[id] = kind;
+    persist();
+    var wrap = t.closest('.react-wrap');
+    if (wrap) wrap.classList.remove('picker-open');
+    updateReactUI(id);
+  } else if (t.dataset.toggleComments) {
+    /* মন্তব্য বোতাম — সেকশন খোলে/বন্ধ হয়, ফেসবুকের মতো */
+    id = +t.dataset.toggleComments;
+    var post = t.closest('.post');
+    if (post) {
+      var open = post.classList.toggle('comments-open');
+      t.classList.toggle('on', open);
+      t.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        var ci = post.querySelector('[data-comment-input="' + id + '"]');
+        if (ci) setTimeout(function () { ci.focus(); }, 60);
+      }
+    }
   } else if (t.dataset.bookmark) {
     id = +t.dataset.bookmark;
     local.bookmarks[id] = !local.bookmarks[id]; persist();
@@ -905,27 +1124,32 @@ document.addEventListener('click', function (e) {
     document.getElementById('letterName').value = local.name || '';
     letterSheet.hidden = false; letterBackdrop.hidden = false;
     document.getElementById('letterText').focus();
-  } else if (t.dataset.focusComment) {
-    var box = document.querySelector('[data-comment-input="' + t.dataset.focusComment + '"]');
-    if (box) box.focus();
   } else if (t.dataset.sendComment) {
+    /* নামের ঘর নেই — পরিচয় (ঐচ্ছিক নাম) ব্রাউজার থেকে আসে, না দিলে বেনামে */
     id = +t.dataset.sendComment;
     story = STORIES.find(function (s) { return s.id === id; });
-    var nameInput = document.querySelector('[data-name-input="' + id + '"]');
     var textInput = document.querySelector('[data-comment-input="' + id + '"]');
-    var name = (nameInput.value || '').trim() || 'পাঠক';
     var text = (textInput.value || '').trim();
     if (!text) { toast('মন্তব্য লিখুন'); return; }
-    local.name = name;
-    (local.comments[id] = local.comments[id] || []).push({
-      id: 'c' + Date.now(), name: name, text: text, createdAt: Date.now(), likes: 0, replies: []
-    });
+    var cmt = {
+      id: 'c' + Date.now(), name: (local.name || '').trim(), text: text,
+      createdAt: Date.now(), likes: 0, replies: [], mine: true
+    };
+    if (activeReply && activeReply.storyId === id) {
+      var rlist = local.comments[id] || [];
+      var target = null;
+      rlist.forEach(function (x) { if (x.id === activeReply.commentId) target = x; });
+      if (target) { (target.replies = target.replies || []).push(cmt); }
+      else { rlist.push(cmt); }
+      local.comments[id] = rlist;
+      activeReply = null;
+    } else {
+      (local.comments[id] = local.comments[id] || []).push(cmt);
+    }
     persist();
     textInput.value = '';
     refreshComments(id);
-    var postEl = document.querySelector('.post[data-story="' + id + '"]');
-    var countEl = postEl && postEl.querySelector('[data-focus-comment] .count');
-    if (countEl) countEl.textContent = toBn(getComments(story).length);
+    updateReactUI(id);
   } else if (t.dataset.showAll) {
     var cbox = document.querySelector('[data-comments="' + t.dataset.showAll + '"]');
     if (cbox) { cbox.dataset.showAll = '1'; refreshComments(+t.dataset.showAll); }
@@ -935,16 +1159,41 @@ document.addEventListener('click', function (e) {
     var cwrap = t.closest('[data-comments]');
     if (cwrap) refreshComments(+cwrap.dataset.comments);
   } else if (t.dataset.replyComment) {
+    /* উত্তর — একটাই লেখার ঘরে উত্তর লেখা হয়, চিপে দেখায় কাকে উত্তর দিচ্ছেন */
     var rp = t.dataset.replyComment.split(':');
-    var input = document.querySelector('[data-comment-input="' + rp[0] + '"]');
-    if (input) { input.focus(); input.placeholder = 'উত্তর লিখুন…'; }
+    var rid = +rp[0], rcid = rp[1];
+    var rstory = STORIES.find(function (s) { return s.id === rid; });
+    var rc = getComments(rstory).filter(function (x) { return x.id === rcid; })[0];
+    activeReply = { storyId: rid, commentId: rcid, name: rc ? displayName(rc.name) : 'বেনামে' };
+    refreshComments(rid);
+    var rpost = document.querySelector('.post[data-story="' + rid + '"]');
+    if (rpost) {
+      rpost.classList.add('comments-open');
+      var rbtn = rpost.querySelector('[data-toggle-comments]');
+      if (rbtn) { rbtn.classList.add('on'); rbtn.setAttribute('aria-expanded', 'true'); }
+      var rinput = rpost.querySelector('[data-comment-input="' + rid + '"]');
+      if (rinput) setTimeout(function () { rinput.focus(); }, 60);
+    }
+  } else if (t.dataset.replyCancel) {
+    activeReply = null;
+    refreshComments(+t.dataset.replyCancel);
+    var cpost = document.querySelector('.post[data-story="' + t.dataset.replyCancel + '"]');
+    var cinput = cpost && cpost.querySelector('[data-comment-input="' + t.dataset.replyCancel + '"]');
+    if (cinput) cinput.focus();
   } else if (t.dataset.deleteComment) {
     var dp = t.dataset.deleteComment.split(':');
     if (confirm('মুছুন নিশ্চিত?')) {
-      var list = local.comments[+dp[0]] || [];
-      local.comments[+dp[0]] = list.filter(function (c) { return c.id !== dp[1]; });
+      var dlist = (local.comments[+dp[0]] || []).filter(function (c) {
+        if (c.id === dp[1]) return false;
+        if (c.replies) c.replies = c.replies.filter(function (r) { return r.id !== dp[1]; });
+        return true;
+      });
+      local.comments[+dp[0]] = dlist;
       persist(); refreshComments(+dp[0]);
+      updateReactUI(+dp[0]);
     }
+  } else if (t.dataset.identity !== undefined) {
+    openIdentitySheet();
   } else if (t.dataset.genre) {
     activeGenre = t.dataset.genre; renderChips(); applyFilters();
   } else if (t.dataset.chapterNav) {
@@ -953,6 +1202,38 @@ document.addEventListener('click', function (e) {
     renderReader();
     readerEl.scrollTop = 0;
   }
+});
+/* ---------- লং-প্রেসে রিঅ্যাকশন পিকার (টাচ) — ডেস্কটপে হোভারেই খোলে (CSS) ---------- */
+var lpTimer = null, lpWrap = null, lpFired = false;
+document.addEventListener('touchstart', function (e) {
+  var b = e.target.closest ? e.target.closest('[data-react]') : null;
+  if (!b) return;
+  lpWrap = b.closest('.react-wrap');
+  lpFired = false;
+  lpTimer = setTimeout(function () {
+    lpFired = true;
+    if (lpWrap) lpWrap.classList.add('picker-open');
+  }, 500);
+}, { passive: true });
+function clearLp() {
+  if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; }
+  if (lpFired) { suppressReactClick = true; setTimeout(function () { suppressReactClick = false; }, 350); }
+  lpFired = false; lpWrap = null;
+}
+document.addEventListener('touchend', clearLp);
+document.addEventListener('touchmove', function () {
+  if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; }
+  lpWrap = null;
+});
+/* মন্তব্যের ঘরে Enter চাপলেই পাঠানো যায় — ফেসবুকের মতো */
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Enter') return;
+  var inp = e.target && e.target.closest ? e.target.closest('[data-comment-input]') : null;
+  if (!inp) return;
+  e.preventDefault();
+  var sid = inp.getAttribute('data-comment-input');
+  var sendBtn = document.querySelector('[data-send-comment="' + sid + '"]');
+  if (sendBtn) sendBtn.click();
 });
 /* ---------- খোঁজা ---------- */
 document.getElementById('searchBox').addEventListener('input', function (e) {
@@ -1040,7 +1321,7 @@ function closeLetter() { letterSheet.hidden = true; letterBackdrop.hidden = true
 document.getElementById('letterClose').addEventListener('click', closeLetter);
 letterBackdrop.addEventListener('click', closeLetter);
 document.getElementById('letterSend').addEventListener('click', function () {
-  var name = (document.getElementById('letterName').value || '').trim() || (local.name || 'পাঠক');
+  var name = (document.getElementById('letterName').value || '').trim() || (local.name || 'বেনামে');
   var text = (document.getElementById('letterText').value || '').trim();
   if (!text) { toast('চিঠি লিখুন'); return; }
   if (!letterStoryId) { toast('চিঠি পাঠানো যায়নি'); return; }
