@@ -21,6 +21,7 @@
   --purple: #fd358a;
   --purple-soft: #f14194;
   --purple-grad: linear-gradient(135deg, #fd358a 0%, #c11397 100%);
+  --her-pink: #c11397;
   --pink-soft: #f6d7de;
   --gold: #c49a3c;
   --green: #1e8e4f;
@@ -37,6 +38,7 @@ html[data-theme="dark"] {
   --ink: #f6e3e8; --muted: #c9a3ad; --line: #2e1a22; --rose: #e0789a;
   /* গাঢ়ে গোলাপি লেখা/আইকন ফুটে ওঠে — হালকার গাঢ় #8e2a46 এখানে ডুবে যেত */
   --rose-deep: #f28bab;
+  --her-pink: #f28bab;
   --rose-grad: linear-gradient(135deg, #fd358a 0%, #c11397 100%);
   --pink-soft: #2e1a22;
 }
@@ -67,7 +69,7 @@ html[data-theme="dark"] #gwNavGrad stop:nth-child(3) { stop-color: #8e2a46; }
 .masthead-theme {
   position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
   width: 38px; height: 38px; border: 0; border-radius: 50%;
-  background: transparent; color: var(--rose); cursor: pointer;
+  background: transparent; color: var(--her-pink); cursor: pointer;
   display: flex; align-items: center; justify-content: center;
 }
 .masthead-theme svg { width: 22px; height: 22px; }
@@ -83,8 +85,8 @@ html[data-theme="dark"] #gwNavGrad stop:nth-child(3) { stop-color: #8e2a46; }
 .letter-text { resize: vertical; min-height: 96px; line-height: 1.7; }
 .letter-btn {
   display: inline-flex; align-items: center; gap: 6px; margin-top: 10px;
-  padding: 8px 16px; border: 1px solid var(--rose-deep); border-radius: 999px;
-  background: var(--surface); color: var(--rose-deep); font: inherit; font-size: .95rem; font-weight: 600;
+  padding: 8px 16px; border: 1px solid var(--her-pink); border-radius: 999px;
+  background: var(--surface); color: var(--her-pink); font: inherit; font-size: .95rem; font-weight: 600;
 }
 .letter-btn:hover, .letter-btn:active { background: var(--purple); border-color: var(--purple); color: #fff; }
 .letter-btn svg { width: 16px; height: 16px; }
@@ -141,7 +143,7 @@ body.writers-open .writers-search .search-box {
 .masthead-search {
   position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
   width: 38px; height: 38px; border: 0; border-radius: 50%;
-  background: transparent; color: var(--rose); cursor: pointer;
+  background: transparent; color: var(--her-pink); cursor: pointer;
   display: flex; align-items: center; justify-content: center;
 }
 .masthead-search svg { width: 22px; height: 22px; }
@@ -278,12 +280,12 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
 }
 .post-actions .action-btn, .post-actions .react-wrap { flex: 1; min-width: 0; }
 .action-btn {
-  border: 0; background: none; color: var(--rose);
+  border: 0; background: none; color: var(--her-pink);
   font-size: 1.15rem; line-height: 1;
   padding: 8px 10px; border-radius: 999px;
   display: inline-flex; align-items: center; justify-content: center; gap: 5px;
 }
-.action-btn .count { font-size: .82rem; color: var(--rose); }
+.action-btn .count { font-size: .82rem; color: var(--her-pink); }
 .action-btn.on { color: var(--rose-deep); }
 .action-btn.on .count { color: var(--rose-deep); }
 .action-btn.share { color: var(--rose); }
@@ -292,14 +294,14 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
 /* রিঅ্যাকশনের সারাংশ — ফেসবুকের মতো: আইকন + সংখ্যা, ডানে মন্তব্যের সংখ্যা */
 .react-summary {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 8px 14px 0; font-size: .85rem; color: var(--rose);
+  padding: 8px 14px 0; font-size: .85rem; color: var(--her-pink);
 }
 .rs-left { display: inline-flex; align-items: center; min-width: 0; }
 .rs-ic { display: inline-flex; margin-right: -4px; }
 .rs-ic svg { display: block; border: 2px solid var(--surface); border-radius: 50%; }
-.rs-count { margin-left: 8px; color: var(--rose); }
-.rs-comments { border: 0; background: none; color: var(--rose); font-size: .85rem; padding: 0; }
-.rs-comments:hover, .rs-comments:active { color: var(--rose-deep); }
+.rs-count { margin-left: 8px; color: var(--her-pink); }
+.rs-comments { border: 0; background: none; color: var(--her-pink); font-size: .85rem; padding: 0; }
+.rs-comments:hover, .rs-comments:active { color: var(--her-pink); }
 
 /* রিঅ্যাকশন পিকার — হোভারে (ডেস্কটপ) বা লং-প্রেসে (ফোন) খোলে, ফেসবুকের মতো */
 .react-wrap { position: relative; display: flex; }
@@ -434,11 +436,12 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
 .writers-back {
   display: inline-flex; align-items: center; gap: 6px;
   margin: 12px 0 0 12px; padding: 8px 16px;
-  border: 1px solid var(--rose-deep); border-radius: 999px;
-  background: var(--surface); color: var(--rose-deep);
+  border: 1px solid var(--her-pink); border-radius: 999px;
+  background: var(--surface); color: var(--her-pink);
   font: inherit; font-size: .95rem; font-weight: 600; cursor: pointer;
 }
 .writers-back:hover, .writers-back:active { background: var(--purple-grad); border-color: transparent; color: #fff; }
+.writers-back:hover svg path, .writers-back:active svg path { fill: #fff; }
 .writers-back svg { width: 23px; height: 16px; flex: none; }
 /* প্রোফাইলের মাথায় ফেরার বোতাম — মাথার ওপরে বাঁয়ে */
 .writer-head .writers-back { align-self: flex-start; margin: 0 0 4px; }
@@ -526,7 +529,7 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
   backdrop-filter: blur(8px);
 }
 .pill-btn {
-  border: 0; background: none; color: var(--rose-deep);
+  border: 0; background: none; color: var(--her-pink);
   border-radius: 999px; padding: 8px 13px; font-size: .92rem; white-space: nowrap;
 }
 /* আনসিলেক্ট আইকন — গাঢ় গোলাপি গ্রেডিয়েন্ট + উপরে গ্লসি আলো; সিলেক্ট হলে সাদা */
@@ -549,12 +552,14 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
   background: var(--bg); border-bottom: 1px solid var(--line);
   padding: 12px 16px;
 }
-.reader-back { border: 0; background: none; color: var(--rose-deep); font-size: .95rem; font-weight: 700; padding: 4px 0; display: inline-flex; align-items: center; gap: 6px; }
+.reader-back { border: 0; background: none; color: var(--her-pink); font-size: .95rem; font-weight: 700; padding: 4px 12px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; }
+.reader-back:hover, .reader-back:active { background: var(--purple-grad); color: #fff; }
+.reader-back:hover svg path, .reader-back:active svg path { fill: #fff; }
 .reader-back svg { width: 24px; height: 17px; flex: none; }
 .reader-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: .95rem; }
 .reader-tools { display: flex; gap: 4px; align-items: center; }
 .font-btn, .reader-share {
-  border: 1px solid #d9a7b5; background: var(--surface); color: var(--rose);
+  border: 1px solid #d9a7b5; background: var(--surface); color: var(--her-pink);
   border-radius: 999px; width: 34px; height: 34px; font-size: .95rem;
 }
 .reader-progress { height: 3px; background: var(--pink-soft); position: sticky; top: 59px; z-index: 1; }
@@ -636,7 +641,7 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
 .copy-done { color: var(--green); font-weight: 700; text-align: center; margin: 8px 0 0; }
 .native-share-btn {
   display: block; width: 100%; margin-top: 12px;
-  border: 1px solid #d9a7b5; background: var(--surface); color: var(--rose);
+  border: 1px solid #d9a7b5; background: var(--surface); color: var(--her-pink);
   border-radius: 999px; padding: 10px; font-size: .92rem;
 }
 .sheet-close {
