@@ -17,10 +17,10 @@
   --rose: #c2456d;
   --rose-deep: #8e2a46;
   --rose-dark: #6f1f38;
-  --rose-grad: linear-gradient(135deg, #8e2a46 0%, #6e1e35 100%);
-  --purple: #7b5ea7;
-  --purple-soft: #9a7fc0;
-  --purple-grad: linear-gradient(135deg, #7b5ea7 0%, #654a8f 100%);
+  --rose-grad: linear-gradient(135deg, #fd358a 0%, #c11397 100%);
+  --purple: #fd358a;
+  --purple-soft: #f14194;
+  --purple-grad: linear-gradient(135deg, #fd358a 0%, #c11397 100%);
   --pink-soft: #f6d7de;
   --gold: #c49a3c;
   --green: #1e8e4f;
@@ -37,7 +37,7 @@ html[data-theme="dark"] {
   --ink: #f6e3e8; --muted: #c9a3ad; --line: #2e1a22; --rose: #e0789a;
   /* গাঢ়ে গোলাপি লেখা/আইকন ফুটে ওঠে — হালকার গাঢ় #8e2a46 এখানে ডুবে যেত */
   --rose-deep: #f28bab;
-  --rose-grad: linear-gradient(135deg, #d6457a 0%, #8e2a46 100%);
+  --rose-grad: linear-gradient(135deg, #fd358a 0%, #c11397 100%);
   --pink-soft: #2e1a22;
 }
 html[data-theme="dark"] .masthead { background: linear-gradient(180deg, #171014 0%, #0b0708 100%); }
@@ -55,8 +55,6 @@ html[data-theme="dark"] .post-cover, html[data-theme="dark"] .list-row img,
 html[data-theme="dark"] .ad-media, html[data-theme="dark"] .share-preview img { background: #1a1216; }
 html[data-theme="dark"] .empty-visual { background: linear-gradient(135deg, #2e1a22 0%, #241019 55%, #1a1216 100%); }
 html[data-theme="dark"] .empty-visual svg { stroke: #f28bab; }
-/* কেয়ার — গাঢ়ে নরম গোলাপি, যাতে হালকা আর গাঢ় দুই থিমেই সুন্দর দেখায় */
-html[data-theme="dark"] .react-btn.react-care, html[data-theme="dark"] .react-btn.react-care .count { color: #f2a7bd; }
 /* ডার্ক মোডে নেভ আইকন — আরও উজ্জ্বল/উজ্জ্বলতর গোলাপি, যাতে গাঢ় পটভূমিতে
    স্পষ্ট ও জোরদার দেখায় (CSS stop-color প্রেজেন্টেশন অ্যাট্রিবিউটকে ওভাররাইড করে) */
 html[data-theme="dark"] #gwIconGrad stop:nth-child(1) { stop-color: #f77da6; }
@@ -312,16 +310,19 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
 .react-btn.react-like .count { color: var(--rose-deep); }
 .react-btn.react-love { color: var(--rose-deep); }
 .react-btn.react-love .count { color: var(--rose-deep); }
-.react-btn.react-care { color: #a8435f; }
-.react-btn.react-care .count { color: #a8435f; }
+.react-btn.react-sad { color: #a8435f; }
+.react-btn.react-sad .count { color: #a8435f; }
+.react-btn.react-haha { color: var(--rose-deep); }
+.react-btn.react-haha .count { color: var(--rose-deep); }
 .react-picker {
-  position: absolute; left: 0; bottom: 100%; z-index: 30;
+  position: absolute; left: 0; bottom: calc(100% - 2px); z-index: 30;
   display: flex; gap: 2px; align-items: flex-end;
   padding: 2px 4px;
   opacity: 0; visibility: hidden; transform: translateY(6px) scale(.94);
   transition: opacity .15s ease, transform .15s ease, visibility 0s linear .15s;
   pointer-events: none;
 }
+.react-picker::before { content: ""; position: absolute; left: -6px; right: -6px; top: 100%; height: 14px; }
 /* পিকার খোলে JS-এ (ডেস্কটপে হোভারে লেগে থাকে, টাচে লং-প্রেসে) —
    শুধু :hover-এ খুললে বোতাম থেকে ওপরে উঠতেই হারিয়ে যেত। */
 .react-wrap.picker-open .react-picker {
@@ -438,7 +439,7 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
   font: inherit; font-size: .95rem; font-weight: 600; cursor: pointer;
 }
 .writers-back:hover, .writers-back:active { background: var(--purple-grad); border-color: transparent; color: #fff; }
-.writers-back svg { width: 16px; height: 16px; flex: none; }
+.writers-back svg { width: 23px; height: 16px; flex: none; }
 /* প্রোফাইলের মাথায় ফেরার বোতাম — মাথার ওপরে বাঁয়ে */
 .writer-head .writers-back { align-self: flex-start; margin: 0 0 4px; }
 
@@ -548,7 +549,8 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
   background: var(--bg); border-bottom: 1px solid var(--line);
   padding: 12px 16px;
 }
-.reader-back { border: 0; background: none; color: var(--rose-deep); font-size: .95rem; font-weight: 700; padding: 4px 0; }
+.reader-back { border: 0; background: none; color: var(--rose-deep); font-size: .95rem; font-weight: 700; padding: 4px 0; display: inline-flex; align-items: center; gap: 6px; }
+.reader-back svg { width: 24px; height: 17px; flex: none; }
 .reader-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: .95rem; }
 .reader-tools { display: flex; gap: 4px; align-items: center; }
 .font-btn, .reader-share {
