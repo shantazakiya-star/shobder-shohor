@@ -17,20 +17,19 @@
 <header class="masthead">
   <h1 class="masthead-title" id="mastheadTitle" title="শব্দের শহর">শব্দের <span class="title-accent">শহর</span></h1>
   <div class="writers-search" id="writersSearchHead" hidden>
-    <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg></span>
     <input class="search-box" id="writersSearchBox" type="search" placeholder="" aria-label="লেখক খুঁজুন" autocomplete="off">
     <div class="writers-sug" id="writersSug" hidden></div>
   </div>
   <button class="masthead-theme" id="themeToggle" type="button" aria-label="থিম বদলান" title="থিম বদলান"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.4" fill="#8e2a46"/><g stroke="#8e2a46" stroke-width="1.7" stroke-linecap="round"><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5 5l1.7 1.7M17.3 17.3L19 19M19 5l-1.7 1.7M6.7 17.3L5 19"/></g><path d="M12 7.6a4.4 4.4 0 0 1 0 8.8z" fill="#a8435f"/><path d="M12 7.6a4.4 4.4 0 0 0 0 8.8z" fill="#6e1e35"/></svg></button>
-  <button class="masthead-search" id="homeSearchBtn" aria-label="গল্প খুঁজুন" title="গল্প খুঁজুন"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg></button>
 </header>
 
 <main class="page">
 
   <!-- হোম — শুধু ফিড। গল্প না থাকলে v13-এর মতো এখানে আর কিছু দেখায় না। -->
   <section id="homeView" class="view">
-    <div class="search-wrap" id="searchWrap" hidden>
-      <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg></span>
+    <div class="search-wrap" id="searchWrap">
+      <svg class="search-bar-art" viewBox="41.75 1097.43 1115.37 68.32" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="searchBarGrad" x1="947.4" y1="1131.59" x2="1157.13" y2="1131.59" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fd358a"/><stop offset="1" stop-color="#c11397"/></linearGradient></defs><rect x="41.75" y="1097.43" width="1115.37" height="68.32" rx="34.16" ry="34.16" fill="#fff"/><path d="M1122.97,1166.3H75.92c-9.27,0-17.99-3.61-24.54-10.17-6.56-6.56-10.17-15.27-10.17-24.54s3.61-17.99,10.17-24.54c6.56-6.56,15.27-10.17,24.54-10.17h1047.05c9.27,0,17.99,3.61,24.54,10.17,6.56,6.56,10.17,15.27,10.17,24.54s-3.61,17.99-10.17,24.54c-6.56,6.56-15.27,10.17-24.54,10.17ZM75.92,1097.98c-18.53,0-33.61,15.08-33.61,33.61s15.08,33.61,33.61,33.61h1047.05c18.53,0,33.61-15.08,33.61-33.61s-15.08-33.61-33.61-33.61H75.92Z" fill="#dd2391"/><path d="M947.4,1097.43h175.57c18.85,0,34.16,15.31,34.16,34.16h0c0,18.85-15.31,34.16-34.16,34.16h-175.57v-68.32h0Z" fill="url(#searchBarGrad)"/></svg>
+      <svg class="search-bar-mag" viewBox="1035 1114 39 39" aria-hidden="true"><path d="M1073.29,1149.22c1.09,1.09.62,2.8-.21,3.53-1.11.98-2.6.8-3.63-.23l-11.31-11.31c-7.44,5.39-17.68,3.99-23.48-2.91-5.84-6.94-5.31-17.24,1.13-23.56,6.51-6.39,16.88-6.66,23.7-.62,6.75,5.98,7.87,16.24,2.29,23.56l11.52,11.53ZM1060.29,1127.14c0-6.8-5.51-12.32-12.32-12.32s-12.32,5.51-12.32,12.32,5.51,12.32,12.32,12.32,12.32-5.51,12.32-12.32Z" fill="#fff"/></svg>
       <input class="search-box" id="searchBox" type="search" placeholder="গল্প বা লেখকের নাম খুঁজুন…" aria-label="গল্প খুঁজুন">
       <div class="search-sug" id="searchSug" hidden></div>
     </div>
