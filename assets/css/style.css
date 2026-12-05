@@ -38,6 +38,15 @@ html[data-theme="dark"] {
 html[data-theme="dark"] .masthead { background: linear-gradient(180deg, #3a1f2b 0%, #241019 100%); }
 html[data-theme="dark"] .masthead-search:hover, html[data-theme="dark"] .masthead-search:active,
 html[data-theme="dark"] .masthead-theme:hover, html[data-theme="dark"] .masthead-theme:active { background: #3a1f2b; }
+/* ডার্ক মোডে নেভ আইকন — আরও উজ্জ্বল/উজ্জ্বলতর গোলাপি, যাতে গাঢ় পটভূমিতে
+   স্পষ্ট ও জোরদার দেখায় (CSS stop-color প্রেজেন্টেশন অ্যাট্রিবিউটকে ওভাররাইড করে) */
+html[data-theme="dark"] #gwIconGrad stop:nth-child(1) { stop-color: #f77da6; }
+html[data-theme="dark"] #gwIconGrad stop:nth-child(2) { stop-color: #e0528a; }
+html[data-theme="dark"] #gwIconGrad stop:nth-child(3) { stop-color: #c22a58; }
+html[data-theme="dark"] #gwIconGrad stop:nth-child(4) { stop-color: #8e2a46; }
+html[data-theme="dark"] #gwNavGrad stop:nth-child(1) { stop-color: #d6457a; }
+html[data-theme="dark"] #gwNavGrad stop:nth-child(2) { stop-color: #b03a5e; }
+html[data-theme="dark"] #gwNavGrad stop:nth-child(3) { stop-color: #8e2a46; }
 .masthead-theme {
   position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
   width: 38px; height: 38px; border: 0; border-radius: 50%;
@@ -207,8 +216,7 @@ body.writers-open .writers-search .search-box {
   border: 1px solid #ecd9a8; background: #fdf8ea;
   padding: 2px 8px; border-radius: 999px; white-space: nowrap;
 }
-.post-cover { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #f6dfe4; }
-@media (min-width: 700px) { .post-cover { aspect-ratio: 16 / 10; } }
+.post-cover { width: 100%; aspect-ratio: 1200 / 628; object-fit: cover; background: #f6dfe4; }
 .post-cover.plain { cursor: default; }
 button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; background: none; }
 .post-body { padding: 12px 14px 6px; }
