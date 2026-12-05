@@ -43,7 +43,6 @@ html[data-theme="dark"] {
   --pink-soft: #2e1a22;
 }
 html[data-theme="dark"] .masthead { background: linear-gradient(180deg, #171014 0%, #0b0708 100%); }
-html[data-theme="dark"] .masthead-search:hover, html[data-theme="dark"] .masthead-search:active,
 html[data-theme="dark"] .masthead-theme:hover, html[data-theme="dark"] .masthead-theme:active { background: #1a1216; }
 html[data-theme="dark"] .pill-nav { background: rgba(20, 16, 20, .92); }
 /* সাদা লেখা বসে যেসব জায়গায় — সেখানে গাঢ় গোলাপিই থাকে (উজ্জ্বল করলে লেখা ডুবে যায়) */
@@ -67,7 +66,7 @@ html[data-theme="dark"] #gwNavGrad stop:nth-child(1) { stop-color: #d6457a; }
 html[data-theme="dark"] #gwNavGrad stop:nth-child(2) { stop-color: #b03a5e; }
 html[data-theme="dark"] #gwNavGrad stop:nth-child(3) { stop-color: #8e2a46; }
 .masthead-theme {
-  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+  position: absolute; left: max(14px, calc(50% - 26rem)); top: 50%; transform: translateY(-50%);
   width: 38px; height: 38px; border: 0; border-radius: 50%;
   background: transparent; color: var(--her-pink); cursor: pointer;
   display: flex; align-items: center; justify-content: center;
@@ -113,8 +112,7 @@ img { max-width: 100%; display: block; }
 }
 /* লেখক-পাতা: শিরোনামে "লেখক লেখিকা", নিচে সুন্দর সার্চ বার — থিম/হোম-খোঁজা লুকায় */
 .writers-search { display: none; }
-body.writers-open .masthead-theme,
-body.writers-open .masthead-search { display: none; }
+body.writers-open .masthead-theme { display: none; }
 body.writers-open .writers-search {
   display: flex; align-items: center; gap: 10px;
   max-width: 560px; margin: 0 auto;
@@ -132,21 +130,9 @@ body.writers-open .writers-search:focus-within {
   border-color: var(--rose-deep);
   box-shadow: 0 6px 24px rgba(142,42,70,.16);
 }
-body.writers-open .writers-search .search-icon {
-  position: static; transform: none; flex: none; color: var(--rose-deep);
-  border-right: 1px solid var(--line); padding-right: 10px;
-}
-body.writers-open .writers-search .search-icon svg { width: 20px; height: 20px; }
 body.writers-open .writers-search .search-box {
   border: 0; background: transparent; padding: 7px 0; font-size: 1rem;
 }
-.masthead-search {
-  position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
-  width: 38px; height: 38px; border: 0; border-radius: 50%;
-  background: transparent; color: var(--her-pink); cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
-}
-.masthead-search svg { width: 22px; height: 22px; }
 /* হ্যাশট্যাগ */
 .post-tags { margin: 2px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .tag {
@@ -155,7 +141,6 @@ body.writers-open .writers-search .search-box {
   padding: 3px 10px; border-radius: 999px;
 }
 .tag:hover, .tag:active { background: var(--purple-grad); color: #fff; }
-.masthead-search:hover, .masthead-search:active { color: var(--purple); background: #f6eef7; }
 .masthead-title {
   margin: 2px 0 0;
   font-size: 2rem;
@@ -172,25 +157,19 @@ body.writers-open .writers-search .search-box {
 .feed { display: flex; flex-direction: column; gap: 30px; }
 
 /* খোঁজা ও ধরন — গল্প থাকলেই দেখায় */
-.search-wrap { position: relative; margin-bottom: 12px; }
-.search-icon {
-  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
-  color: var(--rose); pointer-events: none; display: flex;
-}
-.search-icon svg { width: 18px; height: 18px; }
+.search-wrap { position: relative; margin-bottom: 12px; height: 48px; }
 /* ম্যাগনিফায়ারের পর চিকন দাগ — আইকন আর লেখার মাঝখানে, গুগলের মতো */
-.search-wrap .search-icon::after {
-  content: ''; position: absolute; left: calc(100% + 6px); top: 50%; transform: translateY(-50%);
-  width: 1px; height: 22px; background: var(--line); pointer-events: none;
-}
 .search-box {
   width: 100%; border: 1px solid var(--line); border-radius: 999px;
   padding: 7px 18px 7px 42px; font-family: inherit; font-size: .95rem; line-height: 1.4;
   background: var(--surface); color: var(--ink); outline: none;
 }
 .search-box:focus { border-color: var(--rose-deep); }
-.search-wrap .search-box { box-shadow: 0 2px 10px rgba(142,42,70,.07); }
-.search-wrap .search-box:focus { box-shadow: 0 4px 16px rgba(142,42,70,.12); }
+.search-wrap .search-box { box-shadow: none; border: 0; background: transparent; height: 100%; padding: 0 24% 0 18px; position: relative; z-index: 1; }
+.search-wrap:focus-within { filter: drop-shadow(0 4px 14px rgba(142,42,70,.14)); }
+.search-bar-art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.search-bar-mag { position: absolute; top: 50%; right: 9.8%; transform: translate(50%, -50%); width: 20px; height: 20px; pointer-events: none; }
+.search-wrap .search-box:focus { box-shadow: none; }
 /* খোঁজার সাজেশন — বারের নিচে ভেসে ওঠা প্যানেল: নিজের আগের খোঁজ, ধরন, মিলে যাওয়া গল্প */
 .search-sug {
   position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 40;
@@ -306,7 +285,7 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
 /* রিঅ্যাকশন পিকার — হোভারে (ডেস্কটপ) বা লং-প্রেসে (ফোন) খোলে, ফেসবুকের মতো */
 .react-wrap { position: relative; display: flex; }
 .react-btn { flex: 1; justify-content: center; }
-.react-btn svg { display: block; }
+.react-btn svg { display: block; flex: none; }
 .react-btn .react-label { font-size: .92rem; font-weight: 600; }
 .react-btn.react-like { color: var(--rose-deep); }
 .react-btn.react-like .count { color: var(--rose-deep); }
@@ -681,3 +660,5 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
   .masthead-title { font-size: 2.4rem; }
   .share-sheet { border-radius: 20px; bottom: 50%; transform: translate(-50%, 50%); }
 }
+
+.post-avatar, .post-name { cursor: pointer; }
