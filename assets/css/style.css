@@ -17,10 +17,10 @@
   --rose: #c2456d;
   --rose-deep: #8e2a46;
   --rose-dark: #6f1f38;
-  --rose-grad: linear-gradient(135deg, #a83256 0%, #8e2a46 55%, #6f1f38 100%);
+  --rose-grad: linear-gradient(135deg, #8e2a46 0%, #6e1e35 100%);
   --purple: #7b5ea7;
   --purple-soft: #9a7fc0;
-  --purple-grad: linear-gradient(135deg, #9a7fc0 0%, #7b5ea7 100%);
+  --purple-grad: linear-gradient(135deg, #7b5ea7 0%, #654a8f 100%);
   --pink-soft: #f6d7de;
   --gold: #c49a3c;
   --green: #1e8e4f;
@@ -57,8 +57,8 @@ html[data-theme="dark"] .masthead-theme:hover, html[data-theme="dark"] .masthead
 .letter-text { resize: vertical; min-height: 96px; line-height: 1.7; }
 .letter-btn {
   display: inline-flex; align-items: center; gap: 6px; margin-top: 10px;
-  padding: 8px 16px; border: 1px solid var(--rose); border-radius: 999px;
-  background: transparent; color: var(--rose-deep); font: inherit; font-size: .95rem; font-weight: 600;
+  padding: 8px 16px; border: 1px solid var(--rose-deep); border-radius: 999px;
+  background: var(--surface); color: var(--rose-deep); font: inherit; font-size: .95rem; font-weight: 600;
 }
 .letter-btn:hover, .letter-btn:active { background: var(--purple); border-color: var(--purple); color: #fff; }
 .letter-btn svg { width: 16px; height: 16px; }
@@ -92,7 +92,7 @@ body.writers-open .writers-search {
   display: flex; align-items: center; gap: 10px;
   max-width: 560px; margin: 0 auto;
   background: #fffdfc; border: 1px solid var(--line); border-radius: 999px;
-  padding: 4px 18px 4px 16px;
+  padding: 2px 18px 2px 16px;
   box-shadow: 0 6px 24px rgba(142,42,70,.08);
 }
 body.writers-open .writers-search { position: relative; }
@@ -107,10 +107,11 @@ body.writers-open .writers-search:focus-within {
 }
 body.writers-open .writers-search .search-icon {
   position: static; transform: none; flex: none; color: var(--rose-deep);
+  border-right: 1px solid var(--line); padding-right: 10px;
 }
 body.writers-open .writers-search .search-icon svg { width: 20px; height: 20px; }
 body.writers-open .writers-search .search-box {
-  border: 0; background: transparent; padding: 10px 0; font-size: 1rem;
+  border: 0; background: transparent; padding: 7px 0; font-size: 1rem;
 }
 .masthead-search {
   position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
@@ -122,7 +123,7 @@ body.writers-open .writers-search .search-box {
 /* হ্যাশট্যাগ */
 .post-tags { margin: 2px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .tag {
-  border: 0; background: #fbe9ee; color: var(--rose); cursor: pointer;
+  border: 0; background: var(--pink-soft); color: var(--rose); cursor: pointer;
   font-family: inherit; font-size: .82rem; font-weight: 600;
   padding: 3px 10px; border-radius: 999px;
 }
@@ -150,9 +151,14 @@ body.writers-open .writers-search .search-box {
   color: var(--rose); pointer-events: none; display: flex;
 }
 .search-icon svg { width: 18px; height: 18px; }
+/* ম্যাগনিফায়ারের পর চিকন দাগ — আইকন আর লেখার মাঝখানে, গুগলের মতো */
+.search-wrap .search-icon::after {
+  content: ''; position: absolute; left: calc(100% + 6px); top: 50%; transform: translateY(-50%);
+  width: 1px; height: 22px; background: var(--line); pointer-events: none;
+}
 .search-box {
   width: 100%; border: 1px solid var(--line); border-radius: 999px;
-  padding: 10px 18px 10px 42px; font-family: inherit; font-size: .95rem;
+  padding: 7px 18px 7px 42px; font-family: inherit; font-size: .95rem; line-height: 1.4;
   background: var(--surface); color: var(--ink); outline: none;
 }
 .search-box:focus { border-color: var(--rose-deep); }
@@ -160,7 +166,7 @@ body.writers-open .writers-search .search-box {
 .search-wrap .search-box:focus { box-shadow: 0 4px 16px rgba(142,42,70,.12); }
 .genre-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .chip {
-  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  border: 1px solid #e0b3bf; background: var(--surface); color: var(--ink);
   border-radius: 999px; padding: 6px 16px; font-size: .88rem;
 }
 .chip.active { background: var(--rose-grad); color: #fff; border-color: transparent; font-weight: 700; }
@@ -214,24 +220,79 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
   border-top: 1px dashed var(--line); padding-top: 8px;
 }
 
-/* লাইক-মন্তব্য-সংরক্ষণ-শেয়ার সারি — বোতামে বাড়তি লেখা নয় */
+/* লাইক-মন্তব্য-সংরক্ষণ-শেয়ার সারি — বোতামে বাড়তি লেখা নয়, ফেসবুকের মতো সমান ভাগ */
 .post-actions {
   display: flex; align-items: center; gap: 4px;
   padding: 6px 10px 10px;
   border-top: 1px solid var(--line);
   margin-top: 10px;
 }
+.post-actions .action-btn, .post-actions .react-wrap { flex: 1; min-width: 0; }
 .action-btn {
   border: 0; background: none; color: var(--ink);
   font-size: 1.15rem; line-height: 1;
   padding: 8px 10px; border-radius: 999px;
-  display: inline-flex; align-items: center; gap: 5px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
 }
 .action-btn .count { font-size: .82rem; color: var(--muted); }
-.action-btn.on { color: var(--rose); }
-.action-btn.on .count { color: var(--rose); }
-.action-btn.share { color: var(--rose); margin-left: auto; }
+.action-btn.on { color: var(--rose-deep); }
+.action-btn.on .count { color: var(--rose-deep); }
+.action-btn.share { color: var(--rose); }
 .action-btn:active { background: var(--pink-soft); }
+
+/* রিঅ্যাকশনের সারাংশ — ফেসবুকের মতো: আইকন + সংখ্যা, ডানে মন্তব্যের সংখ্যা */
+.react-summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 14px 0; font-size: .85rem; color: var(--muted);
+}
+.rs-left { display: inline-flex; align-items: center; min-width: 0; }
+.rs-ic { display: inline-flex; margin-right: -4px; }
+.rs-ic svg { display: block; border: 2px solid var(--surface); border-radius: 50%; }
+.rs-count { margin-left: 8px; color: var(--muted); }
+.rs-comments { border: 0; background: none; color: var(--muted); font-size: .85rem; padding: 0; }
+.rs-comments:hover, .rs-comments:active { color: var(--rose-deep); }
+
+/* রিঅ্যাকশন পিকার — হোভারে (ডেস্কটপ) বা লং-প্রেসে (ফোন) খোলে, ফেসবুকের মতো */
+.react-wrap { position: relative; display: flex; }
+.react-btn { flex: 1; justify-content: center; }
+.react-btn svg { display: block; }
+.react-btn .react-label { font-size: .92rem; font-weight: 600; }
+.react-btn.react-like { color: #b0788c; }
+.react-btn.react-like .count { color: #b0788c; }
+.react-btn.react-love { color: var(--rose-deep); }
+.react-btn.react-love .count { color: var(--rose-deep); }
+.react-btn.react-care { color: #a8435f; }
+.react-btn.react-care .count { color: #a8435f; }
+.react-picker {
+  position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 30;
+  display: flex; gap: 2px; align-items: flex-end;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+  padding: 6px 8px; box-shadow: 0 10px 28px rgba(74, 44, 53, .22);
+  opacity: 0; visibility: hidden; transform: translateY(6px) scale(.94);
+  transition: opacity .15s ease, transform .15s ease, visibility 0s linear .15s;
+  pointer-events: none;
+}
+.react-wrap:hover .react-picker {
+  opacity: 1; visibility: visible; transform: none; pointer-events: auto;
+  transition: opacity .18s ease .35s, transform .18s ease .35s, visibility 0s linear .35s;
+}
+.react-wrap.picker-open .react-picker {
+  opacity: 1; visibility: visible; transform: none; pointer-events: auto;
+  transition: opacity .15s ease, transform .15s ease, visibility 0s;
+}
+.react-pick {
+  border: 0; background: none; padding: 3px 4px 2px; border-radius: 12px;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.react-pick span { font-size: .68rem; color: var(--muted); line-height: 1; }
+.react-pick:hover, .react-pick:active { background: var(--surface-soft); }
+.react-pick svg { display: block; }
+
+/* মন্তব্য — ফেসবুকের মতো: মন্তব্য বোতামে চাপ দিলে সেকশন খোলে */
+.post .comments { display: none; }
+.post.comments-open .comments { display: block; }
+.comment-btn.on { color: var(--rose-deep); }
+.comment-btn.on .count { color: var(--rose-deep); }
 
 /* মন্তব্য — ফেসবুকের মতো */
 .comments { border-top: 1px solid var(--line); padding: 10px 14px 12px; }
@@ -240,8 +301,9 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
   width: 30px; height: 30px; border-radius: 50%; flex: none;
   background: var(--pink-soft); color: var(--rose-deep);
   display: flex; align-items: center; justify-content: center;
-  font-weight: 700; font-size: .85rem;
+  overflow: hidden;
 }
+.comment-avatar svg { width: 20px; height: 20px; display: block; }
 .comment-body { flex: 1; min-width: 0; }
 .comment-bubble { background: var(--surface-soft); border-radius: 14px; padding: 7px 11px; }
 .comment-name { font-weight: 700; font-size: .85rem; line-height: 1.4; }
@@ -249,19 +311,37 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
 .comment-time { font-size: .72rem; color: var(--muted); }
 .comment-tools { display: flex; gap: 14px; padding: 3px 0 0 11px; font-size: .78rem; color: var(--muted); }
 .comment-tools button { border: 0; background: none; color: var(--muted); padding: 0; font-size: .78rem; }
-.comment-tools button.on { color: var(--rose); font-weight: 700; }
+.comment-tools button.on { color: var(--rose-deep); font-weight: 700; }
 .comment-replies { margin: 8px 0 0 38px; }
-.comment-box { display: flex; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+/* উত্তর দেওয়ার চিপ — কাকে উত্তর দিচ্ছেন, বাতিলের বোতামসহ */
+.reply-chip {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: var(--surface-soft); border-radius: 999px;
+  padding: 5px 6px 5px 12px; margin: 0 0 8px; font-size: .82rem; color: var(--rose-deep);
+}
+.reply-chip button { border: 0; background: none; color: var(--muted); font-size: .85rem; padding: 2px 8px; }
+/* মন্তব্যের বাক্স — অবতার + একটাই লেখার ঘর + পাঠানোর বোতাম, ফেসবুকের মতো */
+.comment-box { display: flex; gap: 8px; margin-top: 4px; align-items: center; }
 .comment-box input {
-  flex: 1 1 120px; border: 1px solid var(--line); border-radius: 999px;
+  flex: 1 1 auto; border: 1px solid var(--line); border-radius: 999px;
   padding: 8px 14px; font-family: inherit; font-size: .9rem;
   background: var(--surface); color: var(--ink); outline: none; min-width: 0;
 }
 .comment-box input:focus { border-color: var(--rose-deep); }
-.comment-box button {
-  border: 0; background: var(--rose-grad); color: #fff;
-  border-radius: 999px; padding: 8px 16px; font-size: .9rem;
+.reader-avatar-btn {
+  width: 32px; height: 32px; border-radius: 50%; flex: none;
+  border: 0; background: var(--surface-soft); padding: 0;
+  display: flex; align-items: center; justify-content: center;
 }
+.reader-avatar-btn svg { width: 22px; height: 22px; display: block; }
+.reader-avatar-btn:active { background: var(--pink-soft); }
+.comment-send {
+  width: 36px; height: 36px; border-radius: 50%; flex: none;
+  border: 0; background: var(--rose-grad); color: #fff; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.comment-send svg { width: 18px; height: 18px; display: block; }
+.comment-send:active { background: var(--purple-grad); }
 .comment-empty { font-size: .85rem; color: var(--muted); margin: 0 0 8px; }
 .show-all-comments {
   border: 0; background: none; color: var(--rose-deep);
@@ -282,7 +362,13 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
 .lr-title { display: block; font-weight: 700; font-size: .98rem; line-height: 1.5; }
 .lr-meta { display: block; font-size: .8rem; color: var(--muted); line-height: 1.5; }
 .list-empty { text-align: center; color: var(--muted); padding: 24px 8px; font-size: .92rem; }
-.writer-head { display: flex; gap: 12px; align-items: center; padding: 4px 2px 14px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.writer-head { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 20px 12px 16px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.writer-head .wc-photo { width: 100%; max-width: 320px; }
+.writer-head .writer-photo { width: 100%; height: 100%; border-radius: 0; }
+.writer-head .writer-avatar { width: 100%; height: 100%; border-radius: 0; font-size: 3rem; background: linear-gradient(135deg, #a8435f, #8e2a46); }
+.writer-head .wc-name-row { justify-content: center; margin-top: 16px; }
+.writer-head .wc-stats { justify-content: center; margin-top: 16px; }
+.writer-head .letter-btn { margin-top: 16px; }
 .writer-avatar {
   width: 48px; height: 48px; border-radius: 50%; flex: none;
   background: var(--rose-deep); color: #fdf6f3;
@@ -294,7 +380,16 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
   object-fit: cover; background: var(--pink-soft);
 }
 .writer-name { display: block; font-weight: 700; font-size: 1.1rem; line-height: 1.5; }
-.writers-back { border: 0; background: none; color: var(--rose-deep); font-weight: 700; font-size: .92rem; padding: 10px 0 2px; text-align: left; }
+/* প্রোফাইল থেকে সব লেখকের তালিকায় ফেরা — ছোট গোলাপি পিল বোতাম, হোভার/ট্যাপে বেগুনি */
+.writers-back {
+  display: inline-flex; align-items: center; gap: 6px;
+  margin: 12px 0 0 12px; padding: 8px 16px;
+  border: 1px solid var(--rose-deep); border-radius: 999px;
+  background: var(--surface); color: var(--rose-deep);
+  font: inherit; font-size: .95rem; font-weight: 600; cursor: pointer;
+}
+.writers-back:hover, .writers-back:active { background: var(--purple-grad); border-color: transparent; color: #fff; }
+.writers-back svg { width: 16px; height: 16px; flex: none; }
 
 /* লেখক-কার্ড — ব্যবহারকারীর SVG নকশা (সাদা কার্ড, ১০% গোল ছবি) */
 #writersList.story-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px 18px; }
@@ -339,12 +434,16 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
 }
 .ad-cta-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .ad-cta-ghost {
-  background: transparent; color: var(--rose);
-  border: 1px solid var(--line); box-shadow: none;
+  background: transparent; color: var(--rose-deep);
+  border: 1px solid #d9a7b5; box-shadow: none;
 }
 .ad-cta-ghost:hover, .ad-cta-ghost:active {
   background: var(--purple-grad); color: #fff; border-color: transparent;
 }
+
+/* ---------- পরিচয়ের শিট ---------- */
+.identity-note { text-align: center; color: var(--muted); font-size: .88rem; margin: 0 0 12px; }
+.identity-sheet .write-cta { margin-bottom: 4px; }
 
 /* ---------- খালি অবস্থা — একটাই নরম ভিজ্যুয়াল আর এক লাইন ---------- */
 .empty-state { text-align: center; padding: 6px 4px 2px; }
@@ -402,7 +501,7 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
 .reader-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: .95rem; }
 .reader-tools { display: flex; gap: 4px; align-items: center; }
 .font-btn, .reader-share {
-  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  border: 1px solid #d9a7b5; background: var(--surface); color: var(--ink);
   border-radius: 999px; width: 34px; height: 34px; font-size: .95rem;
 }
 .reader-progress { height: 3px; background: var(--pink-soft); position: sticky; top: 59px; z-index: 1; }
@@ -421,7 +520,7 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
   flex: 1; border-radius: 999px; padding: 10px 12px; font-size: .95rem;
 }
 .reader-next { border: 0; background: var(--rose-grad); color: #fff; font-weight: 700; }
-.reader-prev { border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.reader-prev { border: 1px solid #d9a7b5; background: var(--surface); color: var(--ink); }
 .reader-end { text-align: center; color: var(--muted); margin-top: 26px; }
 .reader-end button {
   border: 0; background: none; color: var(--rose-deep); font-weight: 700; font-size: .95rem;
@@ -433,7 +532,7 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
 }
 .chapter-link {
   display: block; width: 100%; text-align: left;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface); border: 1px solid #d9a7b5; border-radius: 12px;
   padding: 10px 14px; margin-bottom: 8px; font-size: .98rem; color: var(--ink);
 }
 
@@ -488,7 +587,7 @@ button.post-cover-btn { padding: 0; border: 0; width: 100%; display: block; back
 .copy-done { color: var(--green); font-weight: 700; text-align: center; margin: 8px 0 0; }
 .native-share-btn {
   display: block; width: 100%; margin-top: 12px;
-  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  border: 1px solid #d9a7b5; background: var(--surface); color: var(--ink);
   border-radius: 999px; padding: 10px; font-size: .92rem;
 }
 .sheet-close {
