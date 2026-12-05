@@ -143,51 +143,161 @@ function storyFirstLines(raw, n) {
 function storyExcerpt(raw) {
   return storyFirstLines(raw, 2).lines.join('\n');
 }
-/* ঝলকের লাইন-নিয়ম — প্রতি লাইনে ~৩৯ বাংলা অক্ষর (অক্ষরই শুধু:
-   স্পেস, আকার-রসিকার আর বিরামচিহ্ন গোনায় ধরে না)। প্রথম লাইন
-   ৩৯ অক্ষরে ভরে, দ্বিতীয় লাইন ~দুই শব্দের ফাঁকা + "আরও পড়ুন"-এর
-   জায়গা রেখে ভরে। লেখকের অনুচ্ছেদ-ভাঙন (ফাঁকা লাইন) থাকে। */
-var PREVIEW_LINE_LETTERS = 39;
-var PREVIEW_MORE_RESERVE = 15; /* ২য় লাইনে দুই শব্দের ফাঁকা + আরও পড়ুন */
-function bnLetters(s) {
-  return String(s || '').replace(/[\s\u0964\u0965,.;:!?'"\u201c\u201d\u2018\u2019\u2014\u2013\-()\[\]{}]/g, '').replace(/[\u09be-\u09cc\u0981-\u0983\u09bc\u09cd\u200c\u200d]/g, '').length;
+/* ঝলকের লাইন-নিয়ম — ছবিটাই সেফ মার্জিন (2026-12-06, বাধ্যতামূলক):
+   লেখা ছবির শুরু থেকে শুরু, ছবির শেষ মাথায় গিয়ে শেষ; লাইন পুরো
+   ভরার আগে পরের লাইনে যায় না; বড় শব্দ আস্তটাই নিচে নামে (মাঝখানে
+   ভাঙে না, ছবির বাইরে যায় না)। প্রতি লাইনে ~১৮ শব্দ লক্ষ্য — শব্দ
+   বড় হলে কম শব্দও চলবে, কারণ মাপটাই ঠিক করে কতটা ধরবে। দুই লাইন;
+   দ্বিতীয় লাইনের শেষে দুই শব্দের মতো ফাঁকা রেখে সেখানেই "আরও পড়ুন"
+   বসে। চাপলে পোস্টটা একই পাতায় ফেসবুকের মতো বড় হয়ে খোলে ("কম পড়ুন"
+   চাপলে আবার দুই লাইনে ফেরে); অন্য কোনো পাতায় যায় না। */
+var PREVIEW_TARGET_WORDS = 18;
+var PREVIEW_MORE_RESERVE_WORDS = 2; /* ২য় লাইনে দুই শব্দের ফাঁকা */
+var _pvSizer = null, _pvSpan = null, _pvMoreW = 60;
+function previewSizer() {
+  if (_pvSizer) return _pvSizer;
+  var d = document.createElement('div');
+  d.setAttribute('aria-hidden', 'true');
+  d.style.cssText = 'position:absolute;left:-99999px;top:0;visibility:hidden;pointer-events:none;margin:0;padding:0;';
+  var sp = document.createElement('span');
+  sp.style.cssText = 'font-family:\'Noto Serif Bengali\',Georgia,serif;font-size:.98rem;line-height:1.9;white-space:normal;word-break:normal;overflow-wrap:normal;';
+  var mo = document.createElement('span');
+  mo.style.cssText = 'font-family:\'Noto Serif Bengali\',Georgia,serif;font-size:.8rem;line-height:1.5;white-space:nowrap;';
+  mo.textContent = 'আরও পড়ুন';
+  d.appendChild(sp); d.appendChild(mo);
+  document.body.appendChild(d);
+  _pvMoreW = mo.offsetWidth || 60;
+  mo.style.display = 'none';
+  _pvSizer = d; _pvSpan = sp;
+  return d;
 }
-function twoLinePreview(raw) {
-  var paras = formatStoryText(raw).paras;
-  var lines = [], cur = '', curLetters = 0, more = false;
-  function target(idx) { return idx === 0 ? PREVIEW_LINE_LETTERS : PREVIEW_LINE_LETTERS - PREVIEW_MORE_RESERVE; }
+function previewTextWidth() {
+  var el = document.querySelector('.post-text') || document.querySelector('.post') || document.querySelector('.feed');
+  if (el && el.clientWidth) return el.clientWidth;
+  return (document.documentElement.clientWidth || 360);
+}
+function twoLinePreviewWords(paras) {
+  var lines = [], cur = [], more = false;
+  function target(idx) { return idx === 0 ? PREVIEW_TARGET_WORDS : PREVIEW_TARGET_WORDS - PREVIEW_MORE_RESERVE_WORDS - 3; }
   for (var pi = 0; pi < paras.length && !more; pi++) {
     var words = paras[pi].split(/\s+/).filter(Boolean);
     for (var wi = 0; wi < words.length; wi++) {
-      var w = words[wi], wl = bnLetters(w);
-      if (cur && curLetters + wl > target(lines.length)) {
-        lines.push(cur); cur = ''; curLetters = 0;
+      if (cur.length >= target(lines.length)) {
+        lines.push(cur); cur = [];
         if (lines.length === 2) { more = true; break; }
       }
-      cur = cur ? cur + ' ' + w : w;
-      curLetters += wl;
+      cur.push(words[wi]);
     }
     if (more) break;
-    if (pi < paras.length - 1 && cur) {
-      lines.push(cur); cur = ''; curLetters = 0;
+    if (pi < paras.length - 1 && cur.length) {
+      lines.push(cur); cur = [];
       if (lines.length === 2) { more = true; break; }
     }
   }
-  if (cur) lines.push(cur);
-  return { lines: lines.slice(0, 2), hasMore: more };
+  if (cur.length) lines.push(cur);
+  return { lines: lines.slice(0, 2).map(function (l) { return l.join(' '); }), hasMore: more };
+}
+function twoLinePreview(raw) {
+  var paras = formatStoryText(raw).paras;
+  if (!paras.length) return { lines: [], hasMore: false };
+  if (!document.body) return twoLinePreviewWords(paras);
+  var sizer = previewSizer();
+  var w = previewTextWidth();
+  sizer.style.width = w + 'px';
+  _pvSpan.textContent = 'অ';
+  var lineH = sizer.offsetHeight || 30;
+  var lines = [], cur = [], avgW = 40, used = 0, total = 0;
+  paras.forEach(function (p) { total += p.split(/\s+/).filter(Boolean).length; });
+  function text(ws) { return ws.join(' '); }
+  function fits(ws) { _pvSpan.textContent = text(ws); return sizer.offsetHeight <= lineH; }
+  function spanW(ws) { _pvSpan.textContent = text(ws); return _pvSpan.offsetWidth || 0; }
+  function pushLine() {
+    if (!cur.length) return;
+    if (lines.length === 0) avgW = (spanW(cur) / cur.length) || 40;
+    lines.push(cur); cur = [];
+  }
+  for (var pi = 0; pi < paras.length && lines.length < 2; pi++) {
+    var words = paras[pi].split(/\s+/).filter(Boolean);
+    for (var wi = 0; wi < words.length; wi++) {
+      var word = words[wi];
+      if (!cur.length) { cur.push(word); used++; continue; }
+      var test = cur.concat([word]);
+      if (lines.length === 0) {
+        if (!fits(test)) { pushLine(); cur = [word]; used++; }
+        else { cur = test; used++; }
+      } else {
+        var reserve = _pvMoreW + PREVIEW_MORE_RESERVE_WORDS * avgW;
+        if (!fits(test) || (spanW(test) + reserve > w)) {
+          pushLine();
+          return { lines: lines.slice(0, 2).map(text), hasMore: used < total };
+        }
+        cur = test; used++;
+      }
+    }
+    if (lines.length < 2 && cur.length) pushLine();
+  }
+  if (cur.length && lines.length < 2) pushLine();
+  return { lines: lines.slice(0, 2).map(text), hasMore: used < total };
 }
 /* ফিডের ঝলকের HTML — বহমান লেখা থেকে দুই লাইন (ছবির শুরু থেকে
    শেষ মাথা পর্যন্ত ভরে); "আরও পড়ুন" লেখাটাই দুই লাইনের শেষ মাথায়
    বসে (বাটনের আকার নয়) — শুধু দুই লাইন পূর্ণ হলে আর আরও লেখা
-   থাকলে; দুই লাইন না ভরলে আরও পড়ুন থাকে না। চাপ দিলে পুরো গল্প খোলে। */
+   থাকলে; দুই লাইন না ভরলে আরও পড়ুন থাকে না। চাপলে একই পাতায়
+   পোস্টটা বড় হয়ে খোলে (পাঠক পাতায় যায় না)। */
 function storyExcerptHTML(raw, storyId) {
   var pv = twoLinePreview(raw);
   if (!pv.lines.length) return '';
-  var html = '<p class="post-text" data-open-story="' + storyId + '">' +
+  var html = '<p class="post-text" data-open-story="' + storyId + '" data-preview="' + storyId + '">' +
     pv.lines.map(function (l) { return esc(l); }).join('<br>');
-  if (pv.hasMore) html += ' <button type="button" class="see-more" data-open-story="' + storyId + '">আরও পড়ুন</button>';
+  if (pv.hasMore) html += ' <button type="button" class="see-more" data-expand="' + storyId + '">আরও পড়ুন</button>';
   return html + '</p>';
 }
+/* আরও পড়ুন — একই পাতায় পোস্টটা বড় করে খোলে (ফেসবুকের মতো) */
+function expandPost(storyId) {
+  var story = STORIES.find(function (s) { return s.id === storyId; });
+  var post = document.querySelector('.post[data-story="' + storyId + '"]');
+  if (!story || !post) return;
+  var p = post.querySelector('.post-text[data-preview]');
+  if (!p) return;
+  var firstBody = ((story.chapters || [])[0] || {}).body || '';
+  var tmp = document.createElement('div');
+  tmp.innerHTML = storyTextHTML(firstBody, 'post-text');
+  var paras = tmp.querySelectorAll('.post-text');
+  if (!paras.length) return;
+  paras.forEach(function (el) { el.classList.add('expanded'); });
+  var last = paras[paras.length - 1];
+  last.insertAdjacentHTML('beforeend', ' <button type="button" class="see-more" data-collapse="' + storyId + '">কম পড়ুন</button>');
+  p.outerHTML = tmp.innerHTML;
+}
+/* কম পড়ুন — আবার দুই লাইনের ঝলকে ফেরে */
+function collapsePost(storyId) {
+  var story = STORIES.find(function (s) { return s.id === storyId; });
+  var post = document.querySelector('.post[data-story="' + storyId + '"]');
+  if (!story || !post) return;
+  var firstBody = ((story.chapters || [])[0] || {}).body || '';
+  var expanded = post.querySelectorAll('.post-text.expanded');
+  if (!expanded.length) return;
+  var html = storyExcerptHTML(firstBody, storyId);
+  expanded[0].outerHTML = html;
+  for (var i = 1; i < expanded.length; i++) expanded[i].remove();
+}
+/* ফন্ট/আকার বদলালে ঝলক আবার মেপে নিই — ছবির মার্জিন বদলালে লাইনও বদলায় */
+function refitPreviews() {
+  if (!window.STORIES || !document.body) return;
+  document.querySelectorAll('.post-text[data-preview]').forEach(function (p) {
+    var id = +p.getAttribute('data-preview');
+    var story = STORIES.find(function (s) { return s.id === id; });
+    if (!story) return;
+    var firstBody = ((story.chapters || [])[0] || {}).body || '';
+    var html = storyExcerptHTML(firstBody, id);
+    if (html) p.outerHTML = html;
+  });
+}
+var _refitT = null;
+function scheduleRefit() { clearTimeout(_refitT); _refitT = setTimeout(refitPreviews, 200); }
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { refitPreviews(); });
+window.addEventListener('load', function () { setTimeout(refitPreviews, 300); });
+window.addEventListener('resize', scheduleRefit);
 /* গল্পের লেখা HTML-এ: তথ্য-মেটা + প্রতি অনুচ্ছেদ আলাদা <p> */
 function storyTextHTML(raw, paraClass, paraAttr) {
   var f = formatStoryText(raw);
@@ -1254,7 +1364,7 @@ document.addEventListener('click', function (e) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     return;
   }
-  var t = e.target.closest('[data-react],[data-react-pick],[data-toggle-comments],[data-bookmark],[data-share],[data-open-story],[data-open-chapter],[data-send-comment],[data-show-all],[data-like-comment],[data-reply-comment],[data-reply-cancel],[data-delete-comment],[data-genre],[data-sug-recent],[data-sug-story],[data-chapter-nav],[data-letter-writer],[data-identity]');
+  var t = e.target.closest('[data-react],[data-react-pick],[data-toggle-comments],[data-bookmark],[data-share],[data-expand],[data-collapse],[data-open-story],[data-open-chapter],[data-send-comment],[data-show-all],[data-like-comment],[data-reply-comment],[data-reply-cancel],[data-delete-comment],[data-genre],[data-sug-recent],[data-sug-story],[data-chapter-nav],[data-letter-writer],[data-identity]');
   if (!t) return;
   var story, id;
   if (t.dataset.react) {
@@ -1300,6 +1410,10 @@ document.addEventListener('click', function (e) {
   } else if (t.dataset.share) {
     story = STORIES.find(function (s) { return s.id === +t.dataset.share; });
     if (story) openShare(story);
+  } else if (t.dataset.expand) {
+    expandPost(+t.dataset.expand);
+  } else if (t.dataset.collapse) {
+    collapsePost(+t.dataset.collapse);
   } else if (t.dataset.openStory) {
     /* লেখা টেনে নির্বাচন করলে (সিলেক্ট) পাঠক খোলে না — শুধু চাপে খোলে */
     if (window.getSelection && !window.getSelection().isCollapsed) return;
