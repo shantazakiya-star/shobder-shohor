@@ -463,13 +463,12 @@ function reactIconSVG(kind, size) {
 }
 function reactButtonHTML(story) {
   var react = REACTS[local.reactions[story.id]] ? local.reactions[story.id] : '';
-  var label = react ? REACTS[react].label : 'লাইক';
   var cls = react ? ' on react-' + react : '';
   var picker = ['love', 'like', 'sad', 'haha'].map(function (k) {
     return '<button type="button" class="react-pick" data-react-pick="' + story.id + ':' + k + '" aria-label="' + REACTS[k].label + '">' + reactIconSVG(k, 34) + '<span>' + REACTS[k].label + '</span></button>';
   }).join('');
   return '<div class="react-wrap">' +
-    '<button class="action-btn react-btn' + cls + '" type="button" data-react="' + story.id + '" aria-label="রিঅ্যাকশন দিন">' + reactIconSVG(react, 20) + '<span class="react-label">' + label + '</span> <span class="count">' + toBn(storyLikes(story)) + '</span></button>' +
+    '<button class="action-btn react-btn' + cls + '" type="button" data-react="' + story.id + '" aria-label="রিঅ্যাকশন দিন">' + reactIconSVG(react, 20) + '<span class="count">' + toBn(storyLikes(story)) + '</span></button>' +
     '<div class="react-picker">' + picker + '</div>' +
     '</div>';
 }
@@ -495,7 +494,7 @@ function updateReactUI(storyId) {
   if (btn) {
     var react = REACTS[local.reactions[storyId]] ? local.reactions[storyId] : '';
     btn.className = 'action-btn react-btn' + (react ? ' on react-' + react : '');
-    btn.innerHTML = reactIconSVG(react, 20) + '<span class="react-label">' + (react ? REACTS[react].label : 'লাইক') + '</span> <span class="count">' + toBn(storyLikes(story)) + '</span>';
+    btn.innerHTML = reactIconSVG(react, 20) + '<span class="count">' + toBn(storyLikes(story)) + '</span>';
   }
   var sum = post.querySelector('[data-react-summary]');
   var freshHtml = reactSummaryHTML(story);
@@ -1348,6 +1347,9 @@ document.addEventListener('click', function (e) {
   /* লেখকের প্রোফাইলে চাপ — তার গল্পের ফিড খোলে */
   var w = e.target.closest('[data-writer-row]');
   if (w) { openWriter(w.dataset.writerRow); return; }
+  /* লেখকের ছবি বা নামে চাপ — তার প্রোফাইল খোলে */
+  var ph = e.target.closest('.post-head');
+  if (ph) { var pa = ph.closest('[data-story]'); if (pa) { var ps = STORIES.find(function (s) { return s.id === +pa.dataset.story; }); if (ps && (ps.author || '').trim()) { openWriter(ps.author.trim()); return; } } }
   /* প্রোফাইল থেকে সব লেখকের তালিকায় ফেরা */
   var wb = e.target.closest('[data-writers-back]');
   if (wb) { showWritersList(); return; }
@@ -1715,12 +1717,6 @@ fetchStories();
 
 /* ---------- শুরু ---------- */
 fetchAds();
-/* হোমের সার্চ বাটন — চাপ দিলে খোঁজার বাক্স খুলে, আবার চাপ দিলে বন্ধ হয় */
-document.getElementById('homeSearchBtn').addEventListener('click', function () {
-  showHome();
-  searchWrap.hidden = !searchWrap.hidden;
-  if (!searchWrap.hidden) document.getElementById('searchBox').focus();
-});
 if (STORIES.length) {
   searchWrap.hidden = false;
 }
