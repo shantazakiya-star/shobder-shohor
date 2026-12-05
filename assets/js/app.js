@@ -78,6 +78,94 @@ function esc(s) {
   });
 }
 
+/* ---------- গল্পের লেখা — ফেসবুকের মতো ভেসে চলা অনুচ্ছেদ ----------
+   BEGIN STORY TEXT
+   জমা লেখায় প্রতিটা বাক্য আলাদা লাইনে থাকে, আর প্রতিটা পর্বের গোড়ায়
+   তথ্যের তিন লাইন থাকে (লেখা / পর্ব / কপি-নিষেধ)। দেখানোর সময়:
+   তথ্যের লাইনগুলো গল্পের মুখ থেকে সরিয়ে ছোট ম্লান মেটা হিসেবে ওপরে
+   রাখা হয়; একটানা লাইনগুলো জোড়া লেগে অনুচ্ছেদ হয় (ফাঁকা লাইন =
+   নতুন অনুচ্ছেদ)। জমা লেখা একটুও বদলায় না — শুধু দেখানোটা বদলায়। */
+function isBylineLine(line) {
+  if (/^লেখা\s*:/.test(line)) return true;
+  if (/^পর্ব[-\s]*[০-৯0-9]+/.test(line)) return true;
+  if (line.indexOf('কপি করা') !== -1 || line.indexOf('নিষিদ্ধ') !== -1) return true;
+  if (/^#/.test(line)) return true;
+  return false;
+}
+function formatStoryText(raw) {
+  var lines = String(raw || '').split(/\r?\n/);
+  var byline = [];
+  var i = 0;
+  /* গোড়ার তথ্য-ব্লক: ফাঁকা লাইন পেরিয়ে শুধু তথ্যের লাইন নেওয়া */
+  while (i < lines.length) {
+    var t = lines[i].trim();
+    if (!t) { i++; continue; }
+    if (isBylineLine(t)) { byline.push(t); i++; continue; }
+    break;
+  }
+  /* বাকি লেখা: একটানা লাইন জোড়া লেগে অনুচ্ছেদ; ফাঁকা লাইন ভাঙে */
+  var paras = [];
+  var buf = [];
+  for (; i < lines.length; i++) {
+    var l = lines[i].trim();
+    if (!l) {
+      if (buf.length) { paras.push(buf.join(' ')); buf = []; }
+      continue;
+    }
+    buf.push(l);
+  }
+  if (buf.length) paras.push(buf.join(' '));
+  return { byline: byline.join(' · '), paras: paras };
+}
+/* ফিডের ঝলক — লেখকের লেখা প্রথম দুই লাইন (এন্টারে ভাঙা লাইনই লাইন)।
+   তথ্যের লাইন বাদ; লেখকের এন্টারের ভাঙন থাকে — জোড়া লাগে না। */
+function storyFirstLines(raw, n) {
+  var lines = String(raw || '').split(/\r?\n/);
+  var i = 0;
+  /* গোড়ার তথ্য-ব্লক বাদ — formatStoryText-এর মতোই */
+  while (i < lines.length) {
+    var t = lines[i].trim();
+    if (!t) { i++; continue; }
+    if (isBylineLine(t)) { i++; continue; }
+    break;
+  }
+  var out = [];
+  var more = false;
+  for (; i < lines.length; i++) {
+    var l = lines[i].trim();
+    if (!l) continue;
+    if (out.length < n) { out.push(l); continue; }
+    more = true;
+    break;
+  }
+  return { lines: out, hasMore: more };
+}
+function storyExcerpt(raw) {
+  return storyFirstLines(raw, 2).lines.join('\n');
+}
+/* ফিডের ঝলকের HTML — দুই লাইন, এন্টারের ভাঙন <br> দিয়ে;
+   "আরও পড়ুন" লেখাটাই দুই লাইনের শেষ মাথায় বসে (বাটনের আকার নয়),
+   চাপ দিলে পুরো গল্প খোলে। */
+function storyExcerptHTML(raw, storyId, hasMore) {
+  var lines = String(raw || '').split('\n').filter(function (l) { return l.trim(); });
+  if (!lines.length) return '';
+  var html = '<p class="post-text" data-open-story="' + storyId + '">' +
+    lines.map(function (l) { return esc(l); }).join('<br>');
+  if (hasMore) html += ' <button type="button" class="see-more" data-open-story="' + storyId + '">আরও পড়ুন</button>';
+  return html + '</p>';
+}
+/* গল্পের লেখা HTML-এ: তথ্য-মেটা + প্রতি অনুচ্ছেদ আলাদা <p> */
+function storyTextHTML(raw, paraClass, paraAttr) {
+  var f = formatStoryText(raw);
+  var html = '';
+  if (f.byline) html += '<div class="story-byline">' + esc(f.byline) + '</div>';
+  html += f.paras.map(function (p, idx) {
+    return '<p class="' + paraClass + (idx === 0 ? ' first' : '') + '"' + (paraAttr || '') + '>' + esc(p) + '</p>';
+  }).join('');
+  return html;
+}
+/* END STORY TEXT */
+
 /* ---------- টোস্ট ---------- */
 var toastEl = document.getElementById('toast');
 var toastTimer = null;
@@ -198,16 +286,21 @@ function heartSVG() {
 }
 /* ---------- রিঅ্যাকশন — ফেসবুকের হুবহু আকৃতি, আমাদের গোলাপি রঙে ----------
    Like = থাম্বস-আপ, Love = হার্ট, Care = হার্ট জড়িয়ে ধরা মুখ।
-   রং এক নয় — তিনটে আলাদা গোলাপি: Like ঝাপসা, Love গাঢ় মূল রোজ,
-   Care নরম ব্লাশ। আইকন সুন্দর হওয়া খুব জরুরি — তাই Facebook-এর
-   আসল আকৃতি পরিষ্কার SVG-তে আঁকা, কোনো ইমোজি নয়। */
+   রং এক নয় — তিনটে আলাদা গোলাপি: Like গাঢ় রোজ বৃত্তে সাদা থাম্বস-আপ,
+   Love গাঢ় মূল রোজ, Care নরম ব্লাশ। আইকন সুন্দর হওয়া খুব জরুরি — তাই
+   Facebook-এর আসল আকৃতি পরিষ্কার SVG-তে আঁকা, কোনো ইমোজি নয়। */
 var REACTS = {
-  like: { label: 'লাইক', color: '#b0788c', fill: '#c9a0ad' },
+  like: { label: 'লাইক', color: '#8e2a46', fill: '#8e2a46' },
   love: { label: 'লাভ', color: '#8e2a46', fill: '#8e2a46' },
   care: { label: 'কেয়ার', color: '#a8435f', fill: '#d98aa0' }
 };
 var THUMB_UP_PATH = 'M313.4 32.9c26 5.2 42.9 30.5 37.7 56.5l-2.3 11.4c-5.3 26.7-15.1 52.1-28.8 75.2H464c26.5 0 48 21.5 48 48c0 18.5-10.5 34.4-25.9 42.6C497 275.4 504 288.9 504 304c0 23.4-16.8 42.9-38.9 47.1c4.4 7.3 6.9 15.8 6.9 24.9c0 21.3-13.9 39.4-33.1 45.6c.7 3.3 1.1 6.8 1.1 10.4c0 26.5-21.5 48-48 48H294.5c-19 0-37.5-5.6-53.3-16.1l-38.5-25.7C176 420.4 160 390.4 160 358.3V320 272 247.1c0-29.2 13.3-56.7 36-75l7.4-5.9c26.5-21.2 44.6-51 51.2-84.2l2.3-11.4c5.2-26 30.5-42.9 56.5-37.7zM32 192H96c17.7 0 32 14.3 32 32V448c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32V224c0-17.7 14.3-32 32-32z';
 var HEART_PATH = 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z';
+/* ---------- মন্তব্য / শেয়ার / বুকমার্ক আইকন — তার নিজের SVG, শুধু রং আমাদের গোলাপি ---------- */
+var COMMENT_SVG = '<svg viewBox="0 0 512 512" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M123.6 391.3c12.9-9.4 29.6-11.8 44.6-6.4c26.5 9.6 56.2 15.1 87.8 15.1c124.7 0 208-80.5 208-160S380.7 80 256 80S48 160.5 48 240c0 32 12.4 62.8 35.7 89.2c8.6 9.7 12.8 22.5 11.8 35.5c-1.4 18.1-5.7 34.7-11.3 49.4c17-7.9 31.1-16.7 39.4-22.7zM21.2 431.9q2.7-4.05 5.1-8.1c10-16.6 19.5-38.4 21.4-62.9C17.7 326.8 0 285.1 0 240C0 125.1 114.6 32 256 32s256 93.1 256 208s-114.6 208-256 208c-37.1 0-72.3-6.4-104.1-17.9c-11.9 8.7-31.3 20.6-54.3 30.6c-15.1 6.6-32.3 12.6-50.1 16.1c-.8.2-1.6.3-2.4.5c-4.4.8-8.7 1.5-13.2 1.9c-.2 0-.5.1-.7.1c-5.1.5-10.2.8-15.3.8c-6.5 0-12.3-3.9-14.8-9.9S0 457.4 4.5 452.8c4.1-4.2 7.8-8.7 11.3-13.5q2.55-3.45 4.8-6.9l.3-.5z"/></svg>';
+var SHARE_SVG = '<svg viewBox="6333.42 1151.87 512.02 511.99" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M6835.17,1162.13c-8.94-8.93-21.56-12.31-33.76-9.04l-439.33,117.72c-13.49,3.61-23.7,13.82-27.31,27.31-3.62,13.49.12,27.44,10,37.31l113.89,113.89c4.13,4.13,9.61,6.41,15.42,6.41,4.62,0,9.05-1.44,12.82-4.17l213.63-154.79-154.79,213.63c-6.33,8.73-5.39,20.61,2.24,28.23l113.89,113.89c5.79,5.79,13.04,9.52,20.87,10.82v.52h6.3c3.4,0,6.82-.45,10.14-1.35,13.49-3.61,23.7-13.82,27.32-27.31l117.72-439.33c3.27-12.2-.11-24.82-9.04-33.76v.02h-.01ZM6677.56,1636.86l-113.68-113.68,167.65-231.37c5.49-7.58,4.7-17.49-1.91-24.1-3.56-3.56-8.22-5.52-13.13-5.52h0c-3.92,0-7.71,1.25-10.97,3.61l-231.37,167.65-113.68-113.68c-4.21-4.21-5.8-10.15-4.26-15.89,1.54-5.75,5.89-10.1,11.63-11.63l439.33-117.72c4.46-1.19,9.07.04,12.33,3.31,3.26,3.27,4.5,7.88,3.31,12.33l-117.72,439.33c-1.54,5.74-5.89,10.09-11.63,11.63-5.75,1.54-11.69-.05-15.89-4.26h0Z"/></svg>';
+var STAR_OUTLINE_SVG = '<svg viewBox="79.54 33.46 56.92 54.96" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M95.5,88.42c-1.74,0-3.41-.55-4.84-1.59-2.66-1.94-3.9-5.14-3.22-8.37l1.9-9.06c.05-.25-.04-.52-.22-.69l-6.86-6.21c-2.44-2.21-3.33-5.53-2.31-8.66,1.02-3.13,3.68-5.3,6.96-5.65l9.2-.99c.25-.03.48-.19.58-.42l3.79-8.45c1.35-3,4.23-4.87,7.52-4.87s6.18,1.87,7.52,4.87l3.79,8.45c.1.23.33.4.58.42l9.2.99c3.27.35,5.94,2.52,6.96,5.65s.13,6.45-2.31,8.66l-6.86,6.21c-.19.17-.27.44-.22.69l1.9,9.06c.68,3.22-.56,6.43-3.22,8.37-1.43,1.04-3.1,1.59-4.84,1.59-1.43,0-2.85-.38-4.11-1.11l-8.03-4.61c-.11-.06-.23-.09-.36-.09s-.25.03-.36.09l-8.03,4.61c-1.26.72-2.68,1.11-4.11,1.11ZM108,75.09c1.44,0,2.86.38,4.1,1.09l8.03,4.61c.13.07.25.11.37.11.14,0,.28-.05.42-.15.26-.19.35-.43.28-.74l-1.9-9.06c-.6-2.86.37-5.85,2.54-7.81l6.86-6.21c.23-.21.3-.46.2-.76s-.3-.46-.61-.5l-9.2-.99c-2.9-.31-5.45-2.16-6.64-4.82l-3.79-8.45c-.13-.29-.35-.43-.66-.43s-.53.14-.66.43l-3.79,8.45c-1.19,2.66-3.74,4.51-6.64,4.82l-9.2.99c-.31.03-.51.2-.61.5-.1.3-.03.55.2.76l6.86,6.21c2.16,1.96,3.14,4.95,2.54,7.81l-1.9,9.06c-.06.31.03.55.28.74.14.1.28.15.42.15h0c.12,0,.24-.04.37-.11l8.03-4.61c1.24-.71,2.66-1.09,4.1-1.09Z"/></svg>';
+var STAR_FILLED_SVG = '<svg viewBox="159.13 33.46 56.92 54.96" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M175.09,88.42c-1.74,0-3.41-.55-4.84-1.59-2.66-1.94-3.9-5.14-3.22-8.37l1.9-9.06c.05-.25-.04-.52-.22-.69l-6.86-6.21c-2.44-2.21-3.33-5.53-2.31-8.66,1.02-3.13,3.68-5.3,6.96-5.65l9.2-.99c.25-.03.48-.19.58-.42l3.79-8.45c1.35-3,4.23-4.87,7.52-4.87s6.18,1.87,7.52,4.87l3.79,8.45c.1.23.33.4.58.42l9.2.99c3.27.35,5.94,2.52,6.96,5.65s.13,6.45-2.31,8.66l-6.86,6.21c-.19.17-.27.44-.22.69l1.9,9.06c.68,3.22-.56,6.43-3.22,8.37-1.43,1.04-3.1,1.59-4.84,1.59-1.43,0-2.85-.38-4.11-1.11l-8.03-4.61c-.11-.06-.23-.09-.36-.09s-.25.03-.36.09l-8.03,4.61c-1.26.72-2.68,1.11-4.11,1.11Z"/></svg>';
 function reactIconSVG(kind, size) {
   var s = size || 20;
   if (kind === 'like') {
@@ -219,8 +312,8 @@ function reactIconSVG(kind, size) {
   if (kind === 'care') {
     return '<svg viewBox="0 0 64 64" width="' + s + '" height="' + s + '" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#f2c4cf"/><path d="M19 28q4.5-5 9 0M36 28q4.5-5 9 0" fill="none" stroke="#8e2a46" stroke-width="2.6" stroke-linecap="round"/><g transform="translate(21,33) scale(0.9167)"><path fill="#8e2a46" d="' + HEART_PATH + '"/></g><path d="M7 41q9 11 20 9M57 41q-9 11-20 9" fill="none" stroke="#a8435f" stroke-width="4" stroke-linecap="round"/></svg>';
   }
-  /* কিছু না দিলে — ফাঁকা থাম্বস-আপ (Facebook-এর ধূসর Like) */
-  return '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" fill="none" stroke="#8a6b7a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>';
+  /* কিছু না দিলে — ফাঁকা থাম্বস-আপ; বোতামের গোলাপি রঙেই আঁকে (দুই থিমেই) */
+  return '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>';
 }
 function reactButtonHTML(story) {
   var react = local.reactions[story.id] || '';
@@ -377,10 +470,29 @@ function coverURL(story, w) {
 }
 
 /* ---------- ফিড ---------- */
+/* পোস্টের মাথা — লেখকের ছবি + নাম, পাতার নয়। ছবি থাকলে ছোট
+   Cloudinary থাম্বনেইল (w_200), লেজি-লোড; ছবি না থাকলে বা খুলতে
+   না পারলে নামের প্রথম অক্ষরের গোলাপি বৃত্ত। লেখক না থাকলে শুধু
+   তখনই পাতার নাম (শব্দের শহর) আর "শ" অবতার। */
+function postAvatarHTML(story) {
+  var name = (story.author || '').trim();
+  var photo = (story.author_photo || story.authorPhoto || '').trim();
+  if (!name) return '<div class="post-avatar">শ</div>';
+  var initial = esc(name[0]);
+  if (photo) {
+    /* সরাসরি src — লেজি নয়: অবতার ছোট আর পাতার ওপরেই থাকে */
+    return '<div class="post-avatar"><img src="' + esc(thumbURL(photo, 200)) + '" data-initial="' + initial + '" alt="" onerror="window.__postAvatarFallback && window.__postAvatarFallback(this)"></div>';
+  }
+  return '<div class="post-avatar">' + initial + '</div>';
+}
+window.__postAvatarFallback = function (img) {
+  var box = img.parentElement;
+  if (box) box.textContent = img.dataset.initial || 'শ';
+};
 var feedEl = document.getElementById('feed');
 var shelfFeedEl = document.getElementById('shelfFeed');
 var searchWrap = document.getElementById('searchWrap');
-var genreChipsEl = document.getElementById('genreChips');
+var searchSugEl = document.getElementById('searchSug');
 var loadingMoreEl = document.getElementById('loadingMore');
 var sentinelEl = document.getElementById('sentinel');
 
@@ -509,6 +621,7 @@ function renderMore() {
         b.addEventListener('click', function () {
           searchText = b.getAttribute('data-suggest');
           document.getElementById('searchBox').value = searchText;
+          saveSearch(searchText);
           applyFilters();
         });
       });
@@ -544,24 +657,29 @@ function postHTML(story) {
       : '<button class="post-cover-btn" type="button" data-open-story="' + story.id + '">' + cover + '</button>';
   }
   var pinned = story.featured ? '<span class="post-pinned">★ আজকের গল্প</span>' : '';
-  var meta = (GENRE_LABEL[story.genre] || '') + ' · ' + toBn(eps) + ' পর্ব · ' + (story.status || 'চলমান');
+  var meta = [(GENRE_LABEL[story.genre] || ''), toBn(eps) + ' পর্ব', (story.status || 'চলমান')].filter(Boolean).join(' · ');
   var tags = storyTags(story);
+  /* ঝলকের চেয়ে আরও লেখা থাকলে (প্রথম পর্বে আরও লাইন, বা আরও পর্ব)
+     দুই লাইনের শেষ মাথায় "আরও পড়ুন" লেখাটা বসে; ঝলকের লেখাটা
+     নিজেও চাপা যায় (কভারের মতো পাঠক খোলে) */
+  var firstFull = eps ? formatStoryText((story.chapters[0] || {}).body || '').paras.join(' ') : '';
+  var hasMore = eps > 1 || firstFull.length > (story.synopsis || '').length;
   var body = '<div class="post-body"><h3 class="post-title">' + esc(story.title) + '</h3>' +
-    '<p class="post-meta">' + esc(story.author || '') + ' · ' + esc(meta) + '</p>' +
-    '<p class="post-text">' + esc(story.synopsis || '') + '</p>' +
+    '<p class="post-meta">' + esc(meta) + '</p>' +
+    storyExcerptHTML(story.synopsis || '', story.id, hasMore) +
     (tags.length ? '<p class="post-tags">' + tags.map(function (t) { return '<button class="tag" type="button" data-tag="' + esc(t) + '">#' + esc(t) + '</button>'; }).join(' ') + '</p>' : '');
   if (eps === 0) body += '<p class="post-coming">প্রথম পর্ব শীঘ্রই আসছে</p>';
   body += '</div>';
   return '<article class="post" data-story="' + story.id + '">' +
-    '<div class="post-head"><div class="post-avatar">শ</div>' +
-    '<div><div class="post-name">শব্দের শহর</div><div class="post-time">' + relTime(story.createdAt) + '</div></div>' + pinned + '</div>' +
+    '<div class="post-head">' + postAvatarHTML(story) +
+    '<div><div class="post-name">' + esc((story.author || '').trim() || 'শব্দের শহর') + '<span class="post-verified" title="ভেরিফায়েড লেখক">' + WC_BADGE_SVG + '</span></div><div class="post-time">' + relTime(story.createdAt) + '</div></div>' + pinned + '</div>' +
     coverHTML + body +
     reactSummaryHTML(story) +
     '<div class="post-actions">' +
       reactButtonHTML(story) +
-      '<button class="action-btn comment-btn" type="button" data-toggle-comments="' + story.id + '" aria-expanded="false" aria-label="মন্তব্য দেখুন"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> <span class="count">' + toBn(comments.length) + '</span></button>' +
-      '<button class="action-btn' + (saved ? ' on' : '') + '" type="button" data-bookmark="' + story.id + '" aria-label="বুকমার্ক করুন">' + (saved ? '★' : '☆') + '</button>' +
-      '<button class="action-btn share" type="button" data-share="' + story.id + '" aria-label="শেয়ার করুন">↗</button>' +
+      '<button class="action-btn comment-btn" type="button" data-toggle-comments="' + story.id + '" aria-expanded="false" aria-label="মন্তব্য দেখুন">' + COMMENT_SVG + ' <span class="count">' + toBn(comments.length) + '</span></button>' +
+      '<button class="action-btn' + (saved ? ' on' : '') + '" type="button" data-bookmark="' + story.id + '" aria-label="বুকমার্ক করুন">' + (saved ? STAR_FILLED_SVG : STAR_OUTLINE_SVG) + '</button>' +
+      '<button class="action-btn share" type="button" data-share="' + story.id + '" aria-label="শেয়ার করুন">' + SHARE_SVG + '</button>' +
     '</div>' +
     '<div class="comments" data-comments="' + story.id + '">' + commentsHTML(story, false) + '</div>' +
     '</article>';
@@ -716,12 +834,50 @@ function renderContinue() {
   armLazy(list);
 }
 
-/* ---------- ধরনের চিপ ---------- */
-function renderChips() {
-  genreChipsEl.innerHTML = GENRES.map(function (g) {
-    return '<button class="chip' + (activeGenre === g.key ? ' active' : '') + '" type="button" data-genre="' + g.key + '">' + g.label + '</button>';
-  }).join('');
+/* ---------- ধরনের চিপ — বারের নিচে নয়, খোঁজার সাজেশনে ----------
+   ধরন ছাঁকার লজিক একই আছে — চিপগুলো এখন শুধু সাজেশন প্যানেলে দেখায়।
+   সাজেশন ব্যক্তিগত: এই ব্রাউজারে পাঠক যা যা খুঁজেছে (localStorage,
+   শুধু এই ডিভাইসে) সবার আগে, তারপর ধরনের চিপ, তারপর মিলে যাওয়া গল্প। */
+var SEARCH_HISTORY_KEY = 'shobder-shohor-searches';
+function loadSearchHistory() {
+  try {
+    var a = JSON.parse(localStorage.getItem(SEARCH_HISTORY_KEY) || '[]');
+    if (!Array.isArray(a)) return [];
+    return a.filter(function (x) { return typeof x === 'string' && x.trim(); }).slice(0, 6);
+  } catch (e) { return []; }
 }
+function saveSearch(q) {
+  q = (q || '').trim();
+  if (!q) return;
+  var h = loadSearchHistory().filter(function (x) { return x !== q; });
+  h.unshift(q);
+  h = h.slice(0, 6);
+  try { localStorage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(h)); } catch (e) {}
+}
+function renderSearchSug() {
+  if (!searchSugEl) return;
+  var q = (document.getElementById('searchBox').value || '').trim();
+  var html = '';
+  var h = loadSearchHistory();
+  if (h.length) {
+    html += '<div class="sug-row">' + h.map(function (x) {
+      return '<button class="chip" type="button" data-sug-recent="' + esc(x) + '">' + esc(x) + '</button>';
+    }).join('') + '</div>';
+  }
+  html += '<div class="sug-row">' + GENRES.map(function (g) {
+    return '<button class="chip' + (activeGenre === g.key ? ' active' : '') + '" type="button" data-genre="' + g.key + '">' + g.label + '</button>';
+  }).join('') + '</div>';
+  var stories = q ? suggestStories(q, 4) : [];
+  if (stories.length) {
+    html += '<div class="sug-row">' + stories.map(function (s) {
+      return '<button class="chip" type="button" data-sug-story="' + esc(s.title) + '">' + esc(s.title) + '</button>';
+    }).join('') + '</div>';
+  }
+  searchSugEl.innerHTML = html;
+}
+function showSearchSug() { renderSearchSug(); if (searchSugEl) searchSugEl.hidden = false; }
+function hideSearchSug() { if (searchSugEl) searchSugEl.hidden = true; }
+function renderChips() { renderSearchSug(); }
 
 /* ---------- লেখক — প্রোফাইলের তালিকা, আর প্রোফাইলে তার গল্প ফিড আকারে ----------
    আলাদা গল্পের তালিকার পাতা নেই — ফিডই গল্পের জায়গা। এখানে শুধু
@@ -778,7 +934,8 @@ function writerAvatarHTML(name) {
   var initial = esc((name || 'শ')[0]);
   var photo = writerPhoto(name);
   if (photo) {
-    return '<img class="writer-photo" src="' + LAZY_PLACEHOLDER + '" data-src="' + esc(thumbURL(photo, 200)) + '" data-initial="' + initial + '" loading="lazy" alt="" onerror="window.__avatarFallback && window.__avatarFallback(this)">';
+    /* সরাসরি src — লেজি নয়: লেখকের ছবি ছোট আর পাতার ওপরেই থাকে */
+    return '<img class="writer-photo" src="' + esc(thumbURL(photo, 200)) + '" data-initial="' + initial + '" alt="" onerror="window.__avatarFallback && window.__avatarFallback(this)">';
   }
   return '<span class="writer-avatar">' + initial + '</span>';
 }
@@ -817,6 +974,7 @@ function openWriter(name) {
   var st = writerStats(name);
   var mine0 = STORIES.filter(function (s) { return (s.author || '') === name; });
   writerHeadEl.innerHTML =
+    '<button class="writers-back" type="button" data-writers-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg> সব লেখক</button>' +
     '<span class="wc-photo">' + writerAvatarHTML(name) + '</span>' +
     '<span class="wc-name-row"><span class="wc-name">' + esc(name) + '</span>' +
     '<span class="wc-verified" title="ভেরিফায়েড লেখক">' + WC_BADGE_SVG + '</span></span>' +
@@ -829,8 +987,8 @@ function openWriter(name) {
   armLazy(writerFeedEl);
   writersListWrap.hidden = true;
   writerProfileWrap.hidden = false;
-  mastheadTitle.textContent = name;
-  mastheadTitle.setAttribute('title', name);
+  mastheadTitle.innerHTML = 'লেখক <span class="title-accent">লেখিকা</span>';
+  mastheadTitle.setAttribute('title', 'লেখক লেখিকা');
   document.title = name + ' — শব্দের শহর';
   window.scrollTo(0, 0);
 }
@@ -839,6 +997,8 @@ function showWritersList() {
   writersListWrap.hidden = false;
   document.body.classList.add('writers-open');
   document.getElementById('writersSearchHead').hidden = false;
+  mastheadTitle.innerHTML = 'লেখক <span class="title-accent">লেখিকা</span>';
+  mastheadTitle.setAttribute('title', 'লেখক লেখিকা');
   document.title = 'লেখক লেখিকা — শব্দের শহর';
   renderWriters();
   window.scrollTo(0, 0);
@@ -890,7 +1050,7 @@ function renderReader() {
     '<p class="reader-episode">পর্ব ' + toBn(currentChapter + 1) + ' / ' + toBn(total) + '</p>' +
     '<p class="reader-ornament">✦</p>' +
     '<h3 style="text-align:center;margin:0 0 10px;">' + esc(ch.title || ('পর্ব ' + toBn(currentChapter + 1))) + '</h3>' +
-    '<p class="chapter-text" style="font-size:' + fontSize + 'px">' + esc(ch.body || '') + '</p>' +
+    storyTextHTML(ch.body || '', 'chapter-text', ' style="font-size:' + fontSize + 'px"') +
     '<p class="reader-ornament">✦</p>' +
     '<div class="reader-nav">' +
     (currentChapter > 0 ? '<button class="reader-prev" type="button" data-chapter-nav="-1">← আগের পর্ব</button>' : '') +
@@ -899,7 +1059,7 @@ function renderReader() {
   if (currentChapter === total - 1) {
     html += '<p class="reader-end">আপাতত এখানেই শেষ<br><button type="button" id="backToStory">গল্পের পাতায় ফিরুন</button></p>';
   }
-  html += '<button class="reader-share-dashed" type="button" data-share="' + story.id + '">↗ গল্পটি শেয়ার করুন</button>';
+  html += '<button class="reader-share-dashed" type="button" data-share="' + story.id + '">' + SHARE_SVG + ' গল্পটি শেয়ার করুন</button>';
   readerBody.innerHTML = html;
   var back = document.getElementById('backToStory');
   if (back) back.addEventListener('click', closeReader);
@@ -1062,12 +1222,13 @@ document.addEventListener('click', function (e) {
   if (tg) {
     searchText = '#' + tg.getAttribute('data-tag');
     document.getElementById('searchBox').value = searchText;
+    saveSearch(searchText);
     searchWrap.hidden = false;
     showHome(); applyFilters();
     window.scrollTo({ top: 0, behavior: 'smooth' });
     return;
   }
-  var t = e.target.closest('[data-react],[data-react-pick],[data-toggle-comments],[data-bookmark],[data-share],[data-open-story],[data-open-chapter],[data-send-comment],[data-show-all],[data-like-comment],[data-reply-comment],[data-reply-cancel],[data-delete-comment],[data-genre],[data-chapter-nav],[data-letter-writer],[data-identity]');
+  var t = e.target.closest('[data-react],[data-react-pick],[data-toggle-comments],[data-bookmark],[data-share],[data-open-story],[data-open-chapter],[data-send-comment],[data-show-all],[data-like-comment],[data-reply-comment],[data-reply-cancel],[data-delete-comment],[data-genre],[data-sug-recent],[data-sug-story],[data-chapter-nav],[data-letter-writer],[data-identity]');
   if (!t) return;
   var story, id;
   if (t.dataset.react) {
@@ -1077,6 +1238,9 @@ document.addEventListener('click', function (e) {
     if (local.reactions[id] === 'like') delete local.reactions[id];
     else local.reactions[id] = 'like';
     persist();
+    /* Like-ই একটা পছন্দ — পিকার বন্ধ হয় */
+    var rwrap = t.closest('.react-wrap');
+    if (rwrap) rwrap.classList.remove('picker-open');
     updateReactUI(id);
   } else if (t.dataset.reactPick) {
     var rpk = t.dataset.reactPick.split(':');
@@ -1105,12 +1269,14 @@ document.addEventListener('click', function (e) {
     id = +t.dataset.bookmark;
     local.bookmarks[id] = !local.bookmarks[id]; persist();
     t.classList.toggle('on', !!local.bookmarks[id]);
-    t.textContent = local.bookmarks[id] ? '★' : '☆';
+    t.innerHTML = local.bookmarks[id] ? STAR_FILLED_SVG : STAR_OUTLINE_SVG;
     toast(local.bookmarks[id] ? 'তাকে রাখা হয়েছে' : 'তাক থেকে সরানো হয়েছে');
   } else if (t.dataset.share) {
     story = STORIES.find(function (s) { return s.id === +t.dataset.share; });
     if (story) openShare(story);
   } else if (t.dataset.openStory) {
+    /* লেখা টেনে নির্বাচন করলে (সিলেক্ট) পাঠক খোলে না — শুধু চাপে খোলে */
+    if (window.getSelection && !window.getSelection().isCollapsed) return;
     openReader(+t.dataset.openStory, 0);
   } else if (t.dataset.openChapter) {
     var parts = t.dataset.openChapter.split(':');
@@ -1196,7 +1362,14 @@ document.addEventListener('click', function (e) {
   } else if (t.dataset.identity !== undefined) {
     openIdentitySheet();
   } else if (t.dataset.genre) {
-    activeGenre = t.dataset.genre; renderChips(); applyFilters();
+    activeGenre = t.dataset.genre; renderChips(); hideSearchSug(); applyFilters();
+  } else if (t.dataset.sugRecent || t.dataset.sugStory) {
+    /* সাজেশনে চাপ — নিজের আগের খোঁজ বা মিলে যাওয়া গল্প: ওই খোঁজটাই চলে */
+    searchText = t.dataset.sugRecent || t.dataset.sugStory;
+    document.getElementById('searchBox').value = searchText;
+    saveSearch(searchText);
+    hideSearchSug();
+    applyFilters();
   } else if (t.dataset.chapterNav) {
     currentChapter += +t.dataset.chapterNav;
     local.progress[currentStory.id] = currentChapter; persist();
@@ -1226,6 +1399,20 @@ document.addEventListener('touchmove', function () {
   if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; }
   lpWrap = null;
 });
+/* ---------- ডেস্কটপে হোভারে পিকার লেগে থাকে ----------
+   বোতামে মাউস উঠলেই পিকার খোলে আর খোলাই থাকে — রিঅ্যাকশন বাছা বা
+   বাইরে চাপ দেওয়ার আগ পর্যন্ত বন্ধ হয় না। বোতাম আর পিকারের মাঝে
+   কোনো ফাঁক নেই (CSS-এ bottom: 100%), তাই বোতাম থেকে পিকারের দিকে
+   উঠলেও পিকার হারায় না। টাচে শুধু লং-প্রেসেই খোলে। */
+var finePointer = false;
+try { finePointer = window.matchMedia('(pointer: fine)').matches; } catch (e) {}
+document.addEventListener('mouseover', function (e) {
+  if (!finePointer) return;
+  var wrap = e.target && e.target.closest ? e.target.closest('.react-wrap') : null;
+  if (!wrap) return;
+  if (e.relatedTarget && wrap.contains(e.relatedTarget)) return;
+  wrap.classList.add('picker-open');
+});
 /* মন্তব্যের ঘরে Enter চাপলেই পাঠানো যায় — ফেসবুকের মতো */
 document.addEventListener('keydown', function (e) {
   if (e.key !== 'Enter') return;
@@ -1237,9 +1424,25 @@ document.addEventListener('keydown', function (e) {
   if (sendBtn) sendBtn.click();
 });
 /* ---------- খোঁজা ---------- */
+var sugSaveTimer = null;
 document.getElementById('searchBox').addEventListener('input', function (e) {
   searchText = e.target.value.trim();
   applyFilters();
+  renderSearchSug();
+  /* থেমে লেখা শেষ হলে খোঁজটা নিজের তালিকায় জমে — মাঝপথের অক্ষর নয় */
+  clearTimeout(sugSaveTimer);
+  sugSaveTimer = setTimeout(function () { saveSearch(searchText); }, 800);
+});
+/* বারে কার্সর গেলেই সাজেশন খোলে; বাইরে গেলে (চিপে চাপের সুযোগ দিয়ে) বন্ধ হয় */
+document.getElementById('searchBox').addEventListener('focus', function () { showSearchSug(); });
+document.getElementById('searchBox').addEventListener('blur', function () { setTimeout(hideSearchSug, 180); });
+document.getElementById('searchBox').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') { saveSearch(searchText); hideSearchSug(); }
+  else if (e.key === 'Escape') { hideSearchSug(); e.target.blur(); }
+});
+/* সাজেশন প্যানেলের বাইরে চাপ দিলে বন্ধ হয় */
+document.addEventListener('click', function (e) {
+  if (searchSugEl && !searchSugEl.hidden && !e.target.closest('#searchWrap')) hideSearchSug();
 });
 /* লেখক খোঁজা — নাম টাইপ করলেই প্রোফাইলের তালিকা ছাঁকা হয়। */
 document.getElementById('writersSearchBox').addEventListener('input', function (e) {
@@ -1347,7 +1550,8 @@ function mapStory(a) {
   var first = chapters.length ? (chapters[0].body || '') : '';
   return {
     id: a.id, title: a.title || '', author: a.author || 'শব্দের শহর',
-    synopsis: first.length > 120 ? first.slice(0, 120) + '…' : first,
+    author_photo: a.author_photo || '',
+    synopsis: storyExcerpt(first),
     genre: BN_GENRE[a.genre] || a.genre || 'romantic',
     cover: a.cover || '', coverVariant: 1, createdAt: created,
     status: chapters.length ? 'চলমান' : 'চলমান', featured: !!a.pinned,
@@ -1363,7 +1567,6 @@ function fetchStories() {
       if (!list.length) return;
       STORIES = list.map(mapStory);
       searchWrap.hidden = false;
-      genreChipsEl.hidden = false;
       renderChips(); renderContinue(); applyFilters();
     })
     .catch(function () { /* ড্যাশবোর্ড ঘুমিয়ে থাকলে ফিড খালিই থাকে */ });
@@ -1380,7 +1583,6 @@ document.getElementById('homeSearchBtn').addEventListener('click', function () {
 });
 if (STORIES.length) {
   searchWrap.hidden = false;
-  genreChipsEl.hidden = false;
 }
 renderChips();
 renderContinue();
