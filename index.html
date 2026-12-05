@@ -47,6 +47,7 @@
 
   <!-- তাক — শিরোনামটাই মাথায় (মাস্টহেডে), এখানে আর শিরোনাম নেই -->
   <section id="shelfView" class="view" hidden>
+    <button class="writers-back" type="button" data-shelf-back><svg viewBox="165 970 870 610" aria-hidden="true"><defs><linearGradient id="gwBackGradS" x1="171.4" y1="1275.87" x2="1026.23" y2="1275.87" gradientUnits="userSpaceOnUse"><stop offset=".01" stop-color="#fd358a"/><stop offset="1" stop-color="#c11397"/></linearGradient></defs><path fill="url(#gwBackGradS)" d="M402.69,1338.92l152.31,154.41c15.67,15.88,13.82,60.74,1.35,77.33-13.29,17.67-66.49,31.02-83.43,14.61l-245.59-237.94c-20.27-19.64-78.45-66.26-46.59-97.54l276.11-271.06c24.76-24.31,64.99-25.27,88.64-7.7,25.53,18.97,29.35,67.58,7.66,89.69l-147.76,150.66,557.98,1.34c28.97.07,60.14,28.81,62.6,52.72,3.33,32.42-25.29,72.43-61.26,72.49l-562.02.98Z"/></svg> হোম</button>
     <div id="shelfFeed" class="feed"></div>
   </section>
 
@@ -54,6 +55,7 @@
        গল্পগুলো ফিডের মতো একটার নিচে আরেকটা আসে (ফেসবুক প্রোফাইলের মতো) -->
   <section id="writersView" class="view" hidden>
     <div id="writersListWrap">
+      <button class="writers-back" type="button" data-shelf-back><svg viewBox="165 970 870 610" aria-hidden="true"><defs><linearGradient id="gwBackGradL" x1="171.4" y1="1275.87" x2="1026.23" y2="1275.87" gradientUnits="userSpaceOnUse"><stop offset=".01" stop-color="#fd358a"/><stop offset="1" stop-color="#c11397"/></linearGradient></defs><path fill="url(#gwBackGradL)" d="M402.69,1338.92l152.31,154.41c15.67,15.88,13.82,60.74,1.35,77.33-13.29,17.67-66.49,31.02-83.43,14.61l-245.59-237.94c-20.27-19.64-78.45-66.26-46.59-97.54l276.11-271.06c24.76-24.31,64.99-25.27,88.64-7.7,25.53,18.97,29.35,67.58,7.66,89.69l-147.76,150.66,557.98,1.34c28.97.07,60.14,28.81,62.6,52.72,3.33,32.42-25.29,72.43-61.26,72.49l-562.02.98Z"/></svg> হোম</button>
       <div id="writersList" class="story-list" aria-live="polite"></div>
     </div>
     <div id="writerProfileWrap" hidden>
@@ -81,7 +83,7 @@
 <!-- পাঠক — গল্প পড়ার পর্দা -->
 <div class="reader" id="reader" hidden role="dialog" aria-label="গল্প পড়ুন">
   <div class="reader-top">
-    <button class="reader-back" id="readerBack" type="button">← ফিরে যান</button>
+    <button class="reader-back" id="readerBack" type="button"><svg viewBox="165 970 870 610" width="24" height="17" aria-hidden="true"><defs><linearGradient id="gwBackGradR" x1="171.4" y1="1275.87" x2="1026.23" y2="1275.87" gradientUnits="userSpaceOnUse"><stop offset=".01" stop-color="#fd358a"/><stop offset="1" stop-color="#c11397"/></linearGradient></defs><path fill="url(#gwBackGradR)" d="M402.69,1338.92l152.31,154.41c15.67,15.88,13.82,60.74,1.35,77.33-13.29,17.67-66.49,31.02-83.43,14.61l-245.59-237.94c-20.27-19.64-78.45-66.26-46.59-97.54l276.11-271.06c24.76-24.31,64.99-25.27,88.64-7.7,25.53,18.97,29.35,67.58,7.66,89.69l-147.76,150.66,557.98,1.34c28.97.07,60.14,28.81,62.6,52.72,3.33,32.42-25.29,72.43-61.26,72.49l-562.02.98Z"/></svg> ফিরে যান</button>
     <span class="reader-title" id="readerTitle"></span>
     <span class="reader-tools">
       <button class="font-btn" id="fontMinus" type="button" aria-label="অক্ষর ছোট করুন">অ−</button>
