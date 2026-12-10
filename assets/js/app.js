@@ -30,7 +30,7 @@ var DASHBOARD_URL = ADS_API_URL;
 var STORIES = [];
 
 var LAZY_STEP = 4;      /* v13: একবারে ৪টি পোস্ট */
-var AD_EVERY_POSTS = 7; /* v13: প্রতি ৭টি পোস্ট পর বিজ্ঞাপন */
+var AD_EVERY_POSTS = 4; /* প্রতি ৪টি পোস্ট পর বিজ্ঞাপন স্লট — হাউস বিজ্ঞাপনও ঘুরে ঘুরে আসে */
 var GENRES = [
   { key: 'all', label: 'সব' },
   { key: 'romantic', label: 'রোমান্টিক' },
@@ -189,9 +189,15 @@ function previewSizer() {
   return d;
 }
 function previewTextWidth() {
-  var el = document.querySelector('.post-text') || document.querySelector('.post') || document.querySelector('.feed');
-  if (el && el.clientWidth) return el.clientWidth;
-  return (document.documentElement.clientWidth || 360);
+  /* দেখা যাচ্ছে এমন প্রথম .post-text-এর আসল প্রস্থ; না থাকলে দেখা
+     যাচ্ছে এমন প্রথম ফিডের প্রস্থ (লেখকের প্রোফাইলে #writerFeed) —
+     শুধু প্রথম .feed নিলে হোম ফিড লুকোনো থাকলে ভুল প্রস্থ আসত;
+     শেষে ভিউপোর্ট থেকে পাতার পাশের প্যাডিং (১২+১২) বাদ দিয়ে। */
+  var els = document.querySelectorAll('.post-text, .post, .feed');
+  for (var i = 0; i < els.length; i++) {
+    if (els[i].clientWidth) return els[i].clientWidth;
+  }
+  return Math.max(120, (document.documentElement.clientWidth || 360) - 24);
 }
 function twoLinePreviewWords(paras) {
   var lines = [], cur = [], more = false;
@@ -276,6 +282,7 @@ function expandPost(storyId, postEl) {
      যেই পোস্টে চাপ পড়েছে সেই পোস্টটাই খুলবে, প্রথমটা নয় */
   var post = postEl || document.querySelector('.post[data-story="' + storyId + '"]');
   if (!story || !post) return;
+  post.classList.add('open'); /* খোলা পোস্ট — লেখকের প্রোফাইলে ঝলক শেষ, কাজের সারি দেখায় */
   /* পাঠক পাতা উঠে গেছে — পড়া মানেই আরও পড়ুনে খোলা। ভিউ গোনা হয়
      শুধু গল্প খোলা রেখে ৬০ সেকেন্ড পড়লে (এক সেশনে একবার)। */
   scheduleView(storyId);
@@ -304,6 +311,7 @@ function collapsePost(storyId, postEl) {
   var story = STORIES.find(function (s) { return s.id === storyId; });
   var post = postEl || document.querySelector('.post[data-story="' + storyId + '"]');
   if (!story || !post) return;
+  post.classList.remove('open'); /* আবার ঝলক — লেখকের প্রোফাইলে কাজের সারি লুকায় */
   /* বন্ধ করলে ৬০ সেকেন্ডের টাইমার বাতিল — ভিউ গোনা হবে না। */
   cancelView(storyId);
   var firstBody = ((story.chapters || [])[0] || {}).body || '';
@@ -364,6 +372,7 @@ function toast(msg) {
 /* ---------- বিজ্ঞাপন ---------- */
 var paidAds = [];
 var adCursor = 0;
+var adSlotCursor = 0; /* বিজ্ঞাপন স্লটের পালা — জোড় স্লটে পেইড, বিজোড় স্লটে হাউস */
 /* বিজ্ঞাপন — পাকাপোক্ত: ড্যাশবোর্ড ধীর/বন্ধ থাকলেও ফিড কখনো ভাঙে না;
    খারাপ এন্ট্রি, ভাঙা ছবি/ভিডিও, ভুল লিংক — সবকিছুর ফলব্যাক আছে। */
 var houseBanner = null, bookUrl = '';
@@ -410,6 +419,7 @@ function fetchAds() {
       clearTimeout(timer);
       /* ফিড খালি থাকলে পেইড বিজ্ঞাপন এলে হাউস স্লটের বদলে সেটাই দেখাও */
       if (!STORIES.length) renderEmptyFeed();
+      else refillAdSlots();
     });
 }
 function nextAd() {
@@ -418,7 +428,8 @@ function nextAd() {
   adCursor++;
   return ad;
 }
-function adCardHTML(ad) {
+function adCardHTML(ad, slotNo) {
+  var slotAttr = (typeof slotNo === 'number') ? ' data-adslot="' + slotNo + '"' : '';
   if (ad) {
     /* পেইড বিজ্ঞাপন — বোতাম লিংক অনুযায়ী: WhatsApp/কল/Facebook/ওয়েবসাইট,
        লেবেল আর আসল ব্র্যান্ড আইকন সহ; ভাঙা ছবি/ভিডিও/লিংকের ফলব্যাক আছে */
@@ -432,7 +443,7 @@ function adCardHTML(ad) {
       media = '<div class="ad-media-fallback">' + megaphoneSVG() + '</div>';
     }
     var btype = ad.button_type || adButtonType(ad.link);
-    return '<article class="ad-banner">' +
+    return '<article class="ad-banner"' + slotAttr + '>' +
       '<a href="' + esc(link) + '" target="_blank" rel="noopener">' + media + '</a>' +
       '<div class="ad-body"><span class="ad-label">বিজ্ঞাপন</span>' +
       '<h3 class="ad-title">' + esc(ad.title || 'বিজ্ঞাপন') + '</h3>' +
@@ -446,13 +457,40 @@ function adCardHTML(ad) {
   if (houseBanner && houseBanner.image_url) {
     houseMedia = '<img class="ad-media" src="' + LAZY_PLACEHOLDER + '" data-src="' + esc(thumbURL(houseBanner.image_url, 800)) + '" alt="" loading="lazy" onerror="window.__adFallback && window.__adFallback(this)">';
   }
-  return '<article class="ad-banner">' +
+  return '<article class="ad-banner house-ad"' + slotAttr + '>' +
     '<a href="' + esc(safeAdLink(houseLink)) + '" target="_blank" rel="noopener">' + houseMedia + '</a>' +
     '<div class="ad-body"><span class="ad-label">বিজ্ঞাপন</span>' +
     '<h3 class="ad-title">মাত্র দশ টাকায় বিজ্ঞাপন দিন</h3>' +
     '<p class="ad-text">এখান থেকে বুক করুন</p>' +
     '<div class="ad-cta-row"><a class="ad-cta" href="' + esc(safeAdLink(houseLink)) + '" target="_blank" rel="noopener">বিজ্ঞাপন দিন</a>' +
     '<a class="ad-cta ad-cta-ghost" href="' + JOIN_URL + '" target="_blank" rel="noopener">লেখক লেখিকা হতে চান</a></div></div></article>';
+}
+/* একটা বিজ্ঞাপন স্লট — জোড় নম্বরে পেইড (না থাকলে হাউস),
+   বিজোড় নম্বরে সবসময় হাউস; হাউস বিজ্ঞাপন তাই স্ক্রল করতে
+   করতে বারবার চোখে পড়ে। */
+function adSlotHTML() {
+  var n = adSlotCursor++;
+  var ad = (n % 2 === 0) ? nextAd() : null;
+  return adCardHTML(ad, n);
+}
+/* বিজ্ঞাপন আসার পর: গল্প আগে লোড হয়ে গেলে জোড় স্লটগুলো হাউস
+   হিসেবে বসে গেছে (ক্যাশ থেকে গল্প তাড়াতাড়ি আসে, বিজ্ঞাপন
+   Render থেকে দেরিতে আসতে পারে) — সেই স্লটগুলোতে এখন পেইড
+   বিজ্ঞাপন বসাও। বিজোড় হাউস স্লট যেমন ছিল তেমনই থাকে। */
+function refillAdSlots() {
+  if (!paidAds.length) return;
+  document.querySelectorAll('.ad-banner[data-adslot]').forEach(function (card) {
+    var n = +card.getAttribute('data-adslot');
+    if (n % 2 !== 0) return; /* বিজোড় = হাউস স্লট, বদলাবে না */
+    if (!card.classList.contains('house-ad')) return; /* আগেই পেইড বসেছে */
+    var ad = nextAd();
+    if (!ad) return;
+    var holder = document.createElement('div');
+    holder.innerHTML = adCardHTML(ad, n);
+    var fresh = holder.firstChild;
+    card.replaceWith(fresh);
+    armLazy(fresh);
+  });
 }
 /* বিজ্ঞাপন আইকন — ব্যবহারকারীর বাছাই করা ৫ নম্বর: মিনিমাল লাইন মেগাফোন
    (স্টক ছবি থেকে ট্রেস করা — ঘণ্টা + হাতল + ৩টি রেখা)। সাদা, গোলাপির ওপরে। */
@@ -636,7 +674,7 @@ function readerIdentityIconHTML(size) {
 /* ফিড একদম খালি হলে: বিজ্ঞাপন (পেইড থাকলে সেটা, নইলে হাউস স্লট)
    সবার আগে, তার নিচে একটাই নরম ভিজ্যুয়াল আর এক লাইন। */
 function renderEmptyFeed() {
-  feedEl.innerHTML = adCardHTML(nextAd()) +
+  feedEl.innerHTML = adSlotHTML() +
     '<div class="empty-state"><div class="empty-visual">' + bookSVG() + '</div>' +
     '<p class="empty-line">প্রথম গল্প শীঘ্রই আসছে</p></div>';
   armLazy(feedEl);
@@ -884,6 +922,7 @@ function applyFilters() {
   }
   filteredStories = list;
   renderedCount = 0;
+  adSlotCursor = 0; /* নতুন করে সাজালে বিজ্ঞাপনের পালাও গোড়া থেকে */
   feedEl.innerHTML = '';
   renderMore();
 }
@@ -922,7 +961,12 @@ function renderMore() {
   slice.forEach(function (story, i) {
     var pos = renderedCount + i + 1; /* ১-ভিত্তিক অবস্থান */
     html += postHTML(story);
-    if (pos % AD_EVERY_POSTS === 0) html += adCardHTML(nextAd());
+    if (pos % AD_EVERY_POSTS === 0) {
+      /* বিজ্ঞাপন স্লট পালা করে আসে — জোড় স্লটে পেইড বিজ্ঞাপন
+         (না থাকলে হাউস), বিজোড় স্লটে সবসময় হাউস; হাউস বিজ্ঞাপন
+         তাই স্ক্রল করতে করতে বারবার চোখে পড়ে। */
+      html += adSlotHTML();
+    }
   });
   feedEl.insertAdjacentHTML('beforeend', html);
   armLazy(feedEl);
@@ -1248,8 +1292,8 @@ function renderWriters() {
   }).join('');
   armLazy(writersListEl);
 }
-/* চিঠি — শুধু লেখকের প্রোফাইলে। পাঠক এখান থেকে লেখে, লেখক
-   ড্যাশবোর্ডে গল্পের পাতা থেকে উত্তর দেয়। নেভে চিঠি নেই। */
+/* চিঠি — শুধু লেখকের প্রোফাইলে। পাঠক এখান থেকে লেখে; চিঠি একমুখী —
+   লেখক চিঠির উত্তর দেয় না, মন্তব্যে বা গল্পে উত্তর দেয়। নেভে চিঠি নেই। */
 var LETTER_ICON_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.2 2.4c.75.04 1.4.7 1.5 1.44l.01 5.98c-.12.91-.71 1.5-1.62 1.62l-7.9.02c-.19-.02-.34.03-.46.13l-3.32 4.41c-.41.41-1.01.31-1.14-.26V3.94c.01-.77.7-1.51 1.48-1.54z"/><path opacity=".55" d="M21.6 8.2l-.01 11.85c-.03.83-.79 1.59-1.64 1.51H8.85c-.91.07-1.56-.7-1.72-1.54l-.01-5.86c.13-.89.68-1.46 1.56-1.65l7.96-.01c.19.02.35-.03.48-.14l3.39-4.48c.37-.33.98-.2 1.06.31z"/></svg>';
 /* ভালোবাসা — star_icon-2 শিটের Love হার্টের একই পথ, শুধু হার্টটুকু
    (বৃত্ত নেই), ভরা গোলাপি; প্রতিক্রিয়ার লাভ (বৃত্তে সাদা হার্ট) নয়। */
@@ -1298,7 +1342,7 @@ function renderWriterProfile(name) {
   if (mine0.length) {
     var donateAttrs = (wApi && wApi.id) ? ' data-donate-writer="' + wApi.id + '"'
       : ' data-donate-writer="" data-donate-name="' + esc(name) + '"';
-    loveBtn = '<button class="love-btn" type="button"' + donateAttrs + '>' + LOVE_HEART_SVG + ' ভালোবাসা' + (dnCount ? ' <span class="love-count">' + toBn(dnCount) + '</span>' : '') + '</button>';
+    loveBtn = '<button class="love-btn" type="button" aria-label="ভালোবাসা পাঠান"' + donateAttrs + '>' + LOVE_HEART_SVG + (dnCount ? '<span class="love-count">' + toBn(dnCount) + '</span>' : '') + '</button>';
   }
   var headBtns = (mine0.length ? '<button class="letter-btn" type="button" data-letter-writer="' + esc(name) + '">' + LETTER_ICON_SVG + ' চিঠি পাঠান</button>' : '')
     + loveBtn;
@@ -1630,6 +1674,7 @@ document.addEventListener('click', function (e) {
       donateWriterName = d.name || wname;
       document.getElementById('donateTo').textContent = d.name + ' — কে ভালোবাসা';
       document.getElementById('donateBkash').innerHTML = 'বিকাশ Send Money: <b>' + esc(d.bkash || '') + '</b>';
+      resetDonateForm();
       document.getElementById('donateName').value = local.name || '';
       donateSheet.hidden = false; donateBackdrop.hidden = false;
       document.getElementById('donateMobile').focus();
@@ -1985,7 +2030,7 @@ function closeLetter() {
   letterSheet.hidden = true; letterBackdrop.hidden = true; letterWriter = null;
   /* পরের চিঠির জন্য ফর্ম আবার আগের মতো করে দাও */
   var sendBtn = document.getElementById('letterSend');
-  sendBtn.hidden = false; sendBtn.disabled = false; sendBtn.textContent = 'পাঠান';
+  sendBtn.style.display = ''; sendBtn.hidden = false; sendBtn.disabled = false; sendBtn.textContent = 'পাঠান';
   document.getElementById('letterName').hidden = false;
   document.getElementById('letterText').hidden = false;
   document.getElementById('letterSent').hidden = true;
@@ -2011,7 +2056,7 @@ document.getElementById('letterSend').addEventListener('click', function () {
          ওপর ভরসা নয়; একটু পরে শিট বন্ধ হয়। */
       document.getElementById('letterName').hidden = true;
       document.getElementById('letterText').hidden = true;
-      sendBtn.hidden = true;
+      sendBtn.style.display = 'none'; /* inline display:block hidden-কে ঢেকে দেয়, তাই style দিয়ে লুকাও */
       document.getElementById('letterSent').hidden = false;
       toast('চিঠি পাঠানো হয়েছে');
       letterSentTimer = setTimeout(function () { letterSentTimer = null; closeLetter(); }, 2400);
@@ -2027,10 +2072,27 @@ var donateSheet = document.getElementById('donateSheet');
 var donateBackdrop = document.getElementById('donateBackdrop');
 var donateWriterId = null;
 var donateWriterName = null;
-function closeDonate() { donateSheet.hidden = true; donateBackdrop.hidden = true; donateWriterId = null; donateWriterName = null; }
+var donateSentTimer = null;
+function resetDonateForm() {
+  /* ফর্ম আবার আগের মতো — ধন্যবাদ-দৃশ্য নয়, ফর্মই দেখাবে */
+  ['donateName', 'donateMobile', 'donateAmount', 'donateTrx'].forEach(function (id) {
+    var f = document.getElementById(id);
+    if (f) { f.hidden = false; f.value = ''; }
+  });
+  var sb = document.getElementById('donateSend');
+  if (sb) { sb.style.display = ''; sb.hidden = false; sb.disabled = false; sb.textContent = 'পাঠান'; }
+  var ds = document.getElementById('donateSent');
+  if (ds) ds.hidden = true;
+}
+function closeDonate() {
+  if (donateSentTimer) { clearTimeout(donateSentTimer); donateSentTimer = null; }
+  donateSheet.hidden = true; donateBackdrop.hidden = true; donateWriterId = null; donateWriterName = null;
+  resetDonateForm();
+}
 document.getElementById('donateClose').addEventListener('click', closeDonate);
 donateBackdrop.addEventListener('click', closeDonate);
 document.getElementById('donateSend').addEventListener('click', function () {
+  var sendBtn = document.getElementById('donateSend');
   var name = (document.getElementById('donateName').value || '').trim();
   var mobile = (document.getElementById('donateMobile').value || '').replace(/[^0-9০-৯]/g, '').replace(/[০-৯]/g, function (d) { return '০১২৩৪৫৬৭৮৯'.indexOf(d); });
   var amount = parseFloat((document.getElementById('donateAmount').value || '').trim());
@@ -2040,6 +2102,9 @@ document.getElementById('donateSend').addEventListener('click', function () {
   if (mobile.length !== 11 || mobile.slice(0, 2) !== '01') { toast('সঠিক বিকাশ নম্বর দিন'); return; }
   if (!amount || amount <= 0) { toast('টাকার পরিমাণ লিখুন'); return; }
   if (!trx) { toast('বিকাশ TrxID লিখুন'); return; }
+  /* চাপলেই বোঝা যায় — পাঠানো হচ্ছে; সাড়া না আসা পর্যন্ত আর চাপা যায় না */
+  sendBtn.disabled = true;
+  sendBtn.textContent = 'পাঠানো হচ্ছে…';
   local.name = name; persist();
   fetch(DONATIONS_URL, { method: 'POST', mode: 'cors', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ writer_id: donateWriterId, writer_name: donateWriterName, donor_name: name, sender_mobile: mobile, amount: amount, trxid: trx }) })
@@ -2049,12 +2114,24 @@ document.getElementById('donateSend').addEventListener('click', function () {
       return r.json();
     })
     .then(function () {
-      document.getElementById('donateAmount').value = '';
-      document.getElementById('donateTrx').value = '';
-      closeDonate();
+      /* শিট বন্ধ হয়ে গিয়ে থাকলে শুধু টোস্ট — ধন্যবাদ-দৃশ্য আর দেখিয়ো না */
+      if (donateSheet.hidden) { toast('ভালোবাসা পাঠানো হয়েছে'); return; }
+      /* কনফার্মেশন শিটের ভেতরেই দেখায় — চোখের সামনে থাকে, টোস্টের
+         ওপর ভরসা নয়; একটু পরে শিট বন্ধ হয়। */
+      ['donateName', 'donateMobile', 'donateAmount', 'donateTrx'].forEach(function (id) {
+        document.getElementById(id).hidden = true;
+      });
+      sendBtn.style.display = 'none'; /* inline display:block hidden-কে ঢেকে দেয় */
+      document.getElementById('donateSentName').textContent = donateWriterName || '';
+      document.getElementById('donateSent').hidden = false;
       toast('ভালোবাসা পাঠানো হয়েছে');
+      donateSentTimer = setTimeout(function () { donateSentTimer = null; closeDonate(); }, 2400);
     })
-    .catch(function (e) { toast(e && e.message === 'dup' ? 'এই TrxID আগেই ব্যবহার হয়েছে' : 'ভালোবাসা পাঠানো যায়নি — আবার চেষ্টা করুন'); });
+    .catch(function (e) {
+      sendBtn.disabled = false;
+      sendBtn.textContent = 'পাঠান';
+      toast(e && e.message === 'dup' ? 'এই TrxID আগেই ব্যবহার হয়েছে' : 'ভালোবাসা পাঠানো যায়নি — আবার চেষ্টা করুন');
+    });
 });
 /* ---------- ড্যাশবোর্ড থেকে গল্প আনা ---------- */
 var BN_GENRE = { 'রোমান্টিক': 'romantic', 'নাটকীয়': 'drama', 'রহস্য': 'thriller', 'চিঠি': 'letter' };
