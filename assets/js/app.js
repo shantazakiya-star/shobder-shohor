@@ -276,9 +276,9 @@ function expandPost(storyId, postEl) {
      যেই পোস্টে চাপ পড়েছে সেই পোস্টটাই খুলবে, প্রথমটা নয় */
   var post = postEl || document.querySelector('.post[data-story="' + storyId + '"]');
   if (!story || !post) return;
-  /* পাঠক পাতা উঠে গেছে — পড়া মানেই আরও পড়ুনে খোলা; ভিউ এখানেই
-     এক সেশনে একবার গোনা হয়, আগের মতো। */
-  countView(storyId);
+  /* পাঠক পাতা উঠে গেছে — পড়া মানেই আরও পড়ুনে খোলা। ভিউ গোনা হয়
+     শুধু গল্প খোলা রেখে ৬০ সেকেন্ড পড়লে (এক সেশনে একবার)। */
+  scheduleView(storyId);
   var p = post.querySelector('.post-text[data-preview]');
   if (!p) return;
   /* আগের খোলা-বন্ধের ফেলে যাওয়া তথ্য-লাইন থাকলে সরাও — নইলে জমে দুবার হয় */
@@ -304,6 +304,8 @@ function collapsePost(storyId, postEl) {
   var story = STORIES.find(function (s) { return s.id === storyId; });
   var post = postEl || document.querySelector('.post[data-story="' + storyId + '"]');
   if (!story || !post) return;
+  /* বন্ধ করলে ৬০ সেকেন্ডের টাইমার বাতিল — ভিউ গোনা হবে না। */
+  cancelView(storyId);
   var firstBody = ((story.chapters || [])[0] || {}).body || '';
   var expanded = post.querySelectorAll('.post-text.expanded');
   if (!expanded.length) return;
@@ -604,7 +606,13 @@ function postComment(storyId, cmt, replyTo) {
         persist(); refreshComments(storyId); updateReactUI(storyId);
       } else { throw new Error('bad'); }
     })
-    .catch(function () { toast('মন্তব্য পাঠানো যায়নি, আবার চেষ্টা করো'); });
+    .catch(function () {
+      /* জমা হয়নি — আশাবাদী মন্তব্যটা (আর তার উত্তর) তুলে নেওয়া হয়,
+         নইলে মন্তব্যের সংখ্যা সার্ভারের চেয়ে ১ বেশি দেখাত। */
+      removeLocalComment(storyId, cmt.id);
+      persist(); refreshComments(storyId); updateReactUI(storyId);
+      toast('মন্তব্য পাঠানো যায়নি, আবার চেষ্টা করো');
+    });
 }
 function personIconSVG(size) {
   var s = size || 20;
@@ -753,6 +761,15 @@ function norm(s) {
     /* স্বরচিহ্ন (া ি ী ু ূ ৃ ে ৈ ো ৌ ্) বাদ — "রাজনিতি" লিখলেও "রাজনীতি" মেলে */
     .replace(/[\u09BE-\u09CC\u09CD]/g, '')
     .replace(/[^\u0980-\u09ffa-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+/* নামের পরিচয়-মিল — ফাঁকা আর ইউনিকোডের (NFD) ফারাক সহ্য করে;
+   সার্ভারের _norm_name-এর মতোই। সার্চের norm() নয় — ওটা স্বরচিহ্ন
+   বাদ দেয়, পরিচয় মেলাতে চলবে না। NFD, NFC নয় — ড়-এর মতো অক্ষর
+   NFC-তে এক হয় না, NFD-তে হয়। */
+function normName(s) {
+  var v = String(s || '').trim().replace(/\s+/g, ' ');
+  try { v = v.normalize('NFD'); } catch (e) {}
+  return v.toLowerCase();
 }
 function lev(a, b) {
   var m = a.length, n = b.length;
@@ -1158,8 +1175,8 @@ function writerPhoto(name) {
    শুধু ব্যাজের #ba497b → সাইটের রোজ #8e2a46। ছবি (embedded <image>)
    নেওয়া হয়নি — প্রত্যেক কার্ডে লেখকের নিজের ছবি বসে। */
 var WC_BADGE_SVG = '<svg viewBox="0 0 64.41 65.33" aria-hidden="true"><g transform="translate(-1008.99 -1358.48)"><path fill="#8e2a46" d="M1068.69,1382.81l-.96-.46c-3.35-1.6-5.23-5.23-4.6-8.89l.18-1.05c1.15-6.65-5.71-11.81-11.78-8.86l-.96.47c-3.34,1.63-7.35.83-9.81-1.95l-.71-.8c-4.48-5.05-12.79-2.9-14.27,3.69l-.23,1.04c-.81,3.62-3.93,6.26-7.64,6.46l-1.07.06c-6.74.35-10.24,8.19-6.01,13.45l.67.83c2.33,2.89,2.44,6.98.28,10l-.62.87c-3.93,5.49.02,13.12,6.77,13.09h1.07c3.71-.02,6.98,2.44,8,6.01l.29,1.03c1.85,6.49,10.27,8.16,14.45,2.87l.66-.84c2.3-2.91,6.26-3.94,9.69-2.5l.98.41c6.23,2.61,12.78-2.94,11.25-9.51l-.24-1.04c-.84-3.62.83-7.35,4.08-9.13l.94-.51c5.92-3.24,5.67-11.83-.42-14.73Z"/><polyline fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" points="1029.5 1391.15 1037.65 1399.29 1053.45 1383.49"/></g></svg>';
-var WC_STACKS_SVG = '<svg viewBox="0 0 58.12 57.49" aria-hidden="true"><g transform="translate(-804.16 -1562.37)"><path fill="#a3a3a3" d="M852.9,1619.86h-25.27c-5.18,0-9.38-4.21-9.38-9.38v-25.27c0-5.18,4.21-9.38,9.38-9.38h25.27c5.17,0,9.38,4.21,9.38,9.38v25.27c0,5.18-4.21,9.38-9.38,9.38ZM827.63,1581.96c-1.79,0-3.25,1.46-3.25,3.25v25.27c0,1.79,1.46,3.25,3.25,3.25h25.27c1.79,0,3.25-1.46,3.25-3.25v-25.27c0-1.79-1.46-3.25-3.25-3.25h-25.27Z"/><path fill="#a3a3a3" d="M813.19,1606.65c-1.39,0-2.65-.95-2.98-2.36l-5.8-24.59c-.57-2.44-.16-4.96,1.16-7.09s3.39-3.62,5.84-4.19l24.59-5.8c2.44-.57,4.96-.16,7.09,1.16,2.13,1.32,3.62,3.39,4.19,5.83.39,1.65-.63,3.3-2.28,3.69-1.64.39-3.3-.63-3.69-2.28-.41-1.75-2.17-2.84-3.9-2.43l-24.59,5.8c-.85.2-1.57.71-2.03,1.45-.46.74-.6,1.61-.4,2.45l5.8,24.59c.39,1.65-.63,3.3-2.28,3.69-.24.06-.47.08-.71.08Z"/></g></svg>';
-var WC_VIEWS_SVG = '<svg viewBox=\"0 0 52.78 52.78\" aria-hidden=\"true\"><g transform=\"translate(-554.56 -1564.72)\"><path fill=\"#a3a3a3\" d=\"M580.95,1607.79c-9.2,0-16.68-7.48-16.68-16.68s7.48-16.68,16.68-16.68,16.68,7.48,16.68,16.68-7.48,16.68-16.68,16.68ZM580.95,1579.43c-6.44,0-11.68,5.24-11.68,11.68s5.24,11.68,11.68,11.68,11.68-5.24,11.68-11.68-5.24-11.68-11.68-11.68Z\"/><path fill=\"#a3a3a3\" d=\"M593.15,1617.5h-24.4c-7.83,0-14.19-6.37-14.19-14.19v-24.4c0-7.83,6.37-14.19,14.19-14.19h24.4c7.83,0,14.19,6.37,14.19,14.19v24.4c0,7.83-6.37,14.19,14.19,14.19ZM568.75,1569.72c-5.07,0-9.19,4.12-9.19,9.19v24.4c0,5.07,4.12,9.19,9.19,9.19h24.4c5.07,0,9.19-4.12,9.19-9.19v-24.4c0-5.07-4.12-9.19-9.19-9.19h-24.4Z\"/></g></svg>';
+var WC_STACKS_SVG = '<svg viewBox="0 0 58.12 57.49" aria-hidden="true"><g transform="translate(-804.16 -1562.37)"><path fill="currentColor" d="M852.9,1619.86h-25.27c-5.18,0-9.38-4.21-9.38-9.38v-25.27c0-5.18,4.21-9.38,9.38-9.38h25.27c5.17,0,9.38,4.21,9.38,9.38v25.27c0,5.18-4.21,9.38-9.38,9.38ZM827.63,1581.96c-1.79,0-3.25,1.46-3.25,3.25v25.27c0,1.79,1.46,3.25,3.25,3.25h25.27c1.79,0,3.25-1.46,3.25-3.25v-25.27c0-1.79-1.46-3.25-3.25-3.25h-25.27Z"/><path fill="currentColor" d="M813.19,1606.65c-1.39,0-2.65-.95-2.98-2.36l-5.8-24.59c-.57-2.44-.16-4.96,1.16-7.09s3.39-3.62,5.84-4.19l24.59-5.8c2.44-.57,4.96-.16,7.09,1.16,2.13,1.32,3.62,3.39,4.19,5.83.39,1.65-.63,3.3-2.28,3.69-1.64.39-3.3-.63-3.69-2.28-.41-1.75-2.17-2.84-3.9-2.43l-24.59,5.8c-.85.2-1.57.71-2.03,1.45-.46.74-.6,1.61-.4,2.45l5.8,24.59c.39,1.65-.63,3.3-2.28,3.69-.24.06-.47.08-.71.08Z"/></g></svg>';
+var WC_VIEWS_SVG = '<svg viewBox=\"0 0 52.78 52.78\" aria-hidden=\"true\"><g transform=\"translate(-554.56 -1564.72)\"><path fill=\"currentColor\" d=\"M580.95,1607.79c-9.2,0-16.68-7.48-16.68-16.68s7.48-16.68,16.68-16.68,16.68,7.48,16.68,16.68-7.48,16.68-16.68,16.68ZM580.95,1579.43c-6.44,0-11.68,5.24-11.68,11.68s5.24,11.68,11.68,11.68,11.68-5.24,11.68-11.68-5.24-11.68-11.68-11.68Z\"/><path fill=\"currentColor\" d=\"M593.15,1617.5h-24.4c-7.83,0-14.19-6.37-14.19-14.19v-24.4c0-7.83,6.37-14.19,14.19-14.19h24.4c7.83,0,14.19,6.37,14.19,14.19v24.4c0,7.83-6.37,14.19,14.19,14.19ZM568.75,1569.72c-5.07,0-9.19,4.12-9.19,9.19v24.4c0,5.07,4.12,9.19,9.19,9.19h24.4c5.07,0,9.19-4.12,9.19-9.19v-24.4c0-5.07-4.12-9.19-9.19-9.19h-24.4Z\"/></g></svg>';
 function writerAvatarHTML(name) {
   var initial = esc((name || 'শ')[0]);
   var photo = writerPhoto(name);
@@ -1202,15 +1219,19 @@ var LETTER_ICON_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden=
    (বৃত্ত নেই), ভরা গোলাপি; প্রতিক্রিয়ার লাভ (বৃত্তে সাদা হার্ট) নয়। */
 var LOVE_HEART_SVG = '<svg viewBox="5321.75 553.97 863.96 867.96" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M5679.83,819.79c29.68,12.07,52.33,31.81,68.9,63.59,139.5-195.16,366,43.07,152.99,228.47-35.4,35.13-112.05,100.81-151.72,131.34-76.6-65.46-181.66-136.69-226.64-229.45-47.31-106.46,34.81-238.07,156.47-193.94Z"/></svg>';
 /* /api/writers — লেখকের id আর নিশ্চিত ভালোবাসার সংখ্যা; প্রোফাইল
-   খুললে এটা দিয়েই সংখ্যা আর ভালোবাসা বোতাম বসে। */
+   খুললে এটা দিয়েই সংখ্যা আর ভালোবাসা বোতাম বসে। তালিকায় লেখক না
+   থাকলেও বোতাম বসে (renderWriterProfile দেখো) — তখন নাম দিয়ে
+   /api/writers/by-name থেকে বিকাশ নম্বর আনা হয়। */
 var writersApi = null;
+var writersApiByNorm = {};
 function loadWritersApi(cb) {
   if (writersApi) { cb(); return; }
   fetch(WRITERS_API_URL).then(function (r) { return r.json(); }).then(function (d) {
     writersApi = {};
-    (d.writers || []).forEach(function (w) { writersApi[w.name] = w; });
+    writersApiByNorm = {};
+    (d.writers || []).forEach(function (w) { writersApi[w.name] = w; writersApiByNorm[normName(w.name)] = w; });
     cb();
-  }).catch(function () { writersApi = {}; cb(); });
+  }).catch(function () { writersApi = {}; writersApiByNorm = {}; cb(); });
 }
 var letterWriter = null, letterStoryId = null;
 /* প্রোফাইল থেকে ফেরার জায়গা — ফিড থেকে এলে ফিড, লেখক-তালিকা থেকে
@@ -1229,11 +1250,22 @@ function openWriter(name, from) {
 function renderWriterProfile(name) {
   var st = writerStats(name);
   var mine0 = STORIES.filter(function (s) { return (s.author || '') === name; });
-  var wApi = writersApi[name] || null;
+  /* ভালোবাসা বোতাম — গল্প আছে এমন সব লেখকের প্রোফাইলে আসে। /api/writers-এ
+     লেখক থাকলে তার id দিয়ে (নামের বানান একটু আলাদা হলেও normName-এ
+     মেলে); না থাকলে — বা তালিকা আনতে না পারলে — নাম দিয়ে। বোতামে চাপ
+     দিলে /api/writers/by-name থেকে বিকাশ নম্বর আনা হয়। সংখ্যাটা শুধু
+     তালিকা থেকে জানা গেলেই দেখায়; না জানা গেলে সংখ্যা ছাড়া বোতাম। */
+  var wApi = writersApi[name] || writersApiByNorm[normName(name)] || null;
   var dnCount = wApi ? (wApi.donations || 0) : 0;
   var backLabel = writerBackTo === 'feed' ? 'ফিড' : 'সব লেখক';
+  var loveBtn = '';
+  if (mine0.length) {
+    var donateAttrs = (wApi && wApi.id) ? ' data-donate-writer="' + wApi.id + '"'
+      : ' data-donate-writer="" data-donate-name="' + esc(name) + '"';
+    loveBtn = '<button class="love-btn" type="button"' + donateAttrs + '>' + LOVE_HEART_SVG + ' ভালোবাসা' + (dnCount ? ' <span class="love-count">' + toBn(dnCount) + '</span>' : '') + '</button>';
+  }
   var headBtns = (mine0.length ? '<button class="letter-btn" type="button" data-letter-writer="' + esc(name) + '">' + LETTER_ICON_SVG + ' চিঠি পাঠান</button>' : '')
-    + (wApi ? '<button class="love-btn" type="button" data-donate-writer="' + wApi.id + '">' + LOVE_HEART_SVG + ' ভালোবাসা' + (dnCount ? ' <span class="love-count">' + toBn(dnCount) + '</span>' : '') + '</button>' : '');
+    + loveBtn;
   writerHeadEl.innerHTML =
     '<button class="writers-back" type="button" data-writers-back><svg viewBox="165 970 870 610" aria-hidden="true"><defs><linearGradient id="gwBackGradW" x1="171.4" y1="1275.87" x2="1026.23" y2="1275.87" gradientUnits="userSpaceOnUse"><stop offset=".01" stop-color="#fd358a"/><stop offset="1" stop-color="#c11397"/></linearGradient></defs><path fill="url(#gwBackGradW)" d="M402.69,1338.92l152.31,154.41c15.67,15.88,13.82,60.74,1.35,77.33-13.29,17.67-66.49,31.02-83.43,14.61l-245.59-237.94c-20.27-19.64-78.45-66.26-46.59-97.54l276.11-271.06c24.76-24.31,64.99-25.27,88.64-7.7,25.53,18.97,29.35,67.58,7.66,89.69l-147.76,150.66,557.98,1.34c28.97.07,60.14,28.81,62.6,52.72,3.33,32.42-25.29,72.43-61.26,72.49l-562.02.98Z"/></svg> ' + backLabel + '</button>' +
     '<span class="wc-photo">' + writerAvatarHTML(name) + '</span>' +
@@ -1263,7 +1295,33 @@ function showWritersList() {
   window.scrollTo(0, 0);
 }
 
-/* ভিউ — গল্প আরও পড়ুনে খুলে পড়লে এক সেশনে একবার গোনা হয়। */
+/* ভিউ — এক নিয়ম, দুই জায়গায়: গল্প খোলা রেখে ৬০ সেকেন্ড পড়লেই
+   ভিউ গোনা হয়, এক সেশনে (এক ট্যাবে) একবার। ৬০ সেকেন্ডের আগে
+   বন্ধ করলে বা পাতা ছাড়লে ভিউ গোনা হয় না। লুকানো ট্যাবে সময়
+   জমে না — শুধু চোখের সামনে খোলা থাকা সময়ই গোনা হয়। */
+var VIEW_READ_SECONDS = 60;
+var _viewTimers = {}; /* storyId -> {secs, iv} */
+function scheduleView(storyId) {
+  try { if (sessionStorage.getItem('ss-viewed-' + storyId)) return; } catch (e) {}
+  if (_viewTimers[storyId]) return;
+  var t = { secs: 0, iv: null };
+  _viewTimers[storyId] = t;
+  t.iv = setInterval(function () {
+    var post = document.querySelector('.post[data-story="' + storyId + '"]');
+    if (!post || !post.querySelector('.post-text.expanded')) { cancelView(storyId); return; }
+    if (document.hidden) return;
+    t.secs++;
+    if (t.secs >= VIEW_READ_SECONDS) { cancelView(storyId); countView(storyId); }
+  }, 1000);
+}
+function cancelView(storyId) {
+  var t = _viewTimers[storyId];
+  if (!t) return;
+  clearInterval(t.iv);
+  delete _viewTimers[storyId];
+}
+/* ভিউ পাঠানো — এক সেশনে একবার; ক্যাশের সংখ্যাটাও তাজা করা হয়,
+   যাতে ৫ মিনিটের ভেতর রিলোডে পুরোনো সংখ্যা না দেখায়। */
 function countView(storyId) {
   try {
     var key = 'ss-viewed-' + storyId;
@@ -1275,7 +1333,18 @@ function countView(storyId) {
     .then(function (d) {
       var s = STORIES.find(function (x) { return x.id === storyId; });
       if (s && d && d.views) s.views = d.views;
+      updateCachedStoryViews(storyId, d && d.views);
     }).catch(function () {});
+}
+function updateCachedStoryViews(storyId, views) {
+  if (views === undefined || views === null) return;
+  try {
+    var raw = JSON.parse(localStorage.getItem(STORIES_CACHE_KEY) || 'null');
+    if (!raw || !Array.isArray(raw.list)) return;
+    var hit = false;
+    raw.list.forEach(function (a) { if (a.id === storyId) { a.views = views; hit = true; } });
+    if (hit) localStorage.setItem(STORIES_CACHE_KEY, JSON.stringify(raw));
+  } catch (e) {}
 }
 /* ---------- শেয়ার ---------- */
 var shareSheet = document.getElementById('shareSheet');
@@ -1508,13 +1577,21 @@ document.addEventListener('click', function (e) {
     document.getElementById('letterName').value = local.name || '';
     letterSheet.hidden = false; letterBackdrop.hidden = false;
     document.getElementById('letterText').focus();
-  } else if (t.dataset.donateWriter) {
+  } else if (t.dataset.donateWriter !== undefined || t.dataset.donateName) {
     /* ভালোবাসা — লেখকের বিকাশ নম্বর ফর্মেই দেখায়; টাকা সরাসরি
-       লেখকের বিকাশে যায়, এখানে শুধু হিসাব জমা হয়। */
-    var wid = +t.dataset.donateWriter;
-    fetch(ADS_API_URL + '/api/writers/' + wid + '/donate').then(function (r) { return r.json(); }).then(function (d) {
+       লেখকের বিকাশে যায়, এখানে শুধু হিসাব জমা হয়। id থাকলে সেই
+       পথে, না থাকলে (গল্পের লেখক /api/writers-এ নেই) নাম দিয়ে
+       /api/writers/by-name থেকে আনা হয়। বিকাশ নম্বর না থাকলে
+       ফর্ম খোলে না — টাকা কোথায় যাবে, তা না জেনে ফর্ম নয়। */
+    var wid = t.dataset.donateWriter ? +t.dataset.donateWriter : 0;
+    var wname = t.dataset.donateName || '';
+    var infoUrl = wid ? (ADS_API_URL + '/api/writers/' + wid + '/donate')
+      : (ADS_API_URL + '/api/writers/by-name?name=' + encodeURIComponent(wname));
+    fetch(infoUrl).then(function (r) { return r.json(); }).then(function (d) {
       if (!d || !d.name) { toast('ভালোবাসা পাঠানো যায়নি'); return; }
-      donateWriterId = wid;
+      if (!d.bkash) { toast('এই লেখকের বিকাশ নম্বর এখনো যুক্ত হয়নি'); return; }
+      donateWriterId = d.id || null;
+      donateWriterName = d.name || wname;
       document.getElementById('donateTo').textContent = d.name + ' — কে ভালোবাসা';
       document.getElementById('donateBkash').innerHTML = 'বিকাশ Send Money: <b>' + esc(d.bkash || '') + '</b>';
       document.getElementById('donateName').value = local.name || '';
@@ -1913,7 +1990,8 @@ document.getElementById('letterSend').addEventListener('click', function () {
 var donateSheet = document.getElementById('donateSheet');
 var donateBackdrop = document.getElementById('donateBackdrop');
 var donateWriterId = null;
-function closeDonate() { donateSheet.hidden = true; donateBackdrop.hidden = true; donateWriterId = null; }
+var donateWriterName = null;
+function closeDonate() { donateSheet.hidden = true; donateBackdrop.hidden = true; donateWriterId = null; donateWriterName = null; }
 document.getElementById('donateClose').addEventListener('click', closeDonate);
 donateBackdrop.addEventListener('click', closeDonate);
 document.getElementById('donateSend').addEventListener('click', function () {
@@ -1921,14 +1999,14 @@ document.getElementById('donateSend').addEventListener('click', function () {
   var mobile = (document.getElementById('donateMobile').value || '').replace(/[^0-9০-৯]/g, '').replace(/[০-৯]/g, function (d) { return '০১২৩৪৫৬৭৮৯'.indexOf(d); });
   var amount = parseFloat((document.getElementById('donateAmount').value || '').trim());
   var trx = (document.getElementById('donateTrx').value || '').trim();
-  if (!donateWriterId) { toast('ভালোবাসা পাঠানো যায়নি'); return; }
+  if (!donateWriterId && !donateWriterName) { toast('ভালোবাসা পাঠানো যায়নি'); return; }
   if (!name) { toast('আপনার নাম লিখুন'); return; }
   if (mobile.length !== 11 || mobile.slice(0, 2) !== '01') { toast('সঠিক বিকাশ নম্বর দিন'); return; }
   if (!amount || amount <= 0) { toast('টাকার পরিমাণ লিখুন'); return; }
   if (!trx) { toast('বিকাশ TrxID লিখুন'); return; }
   local.name = name; persist();
   fetch(DONATIONS_URL, { method: 'POST', mode: 'cors', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ writer_id: donateWriterId, donor_name: name, sender_mobile: mobile, amount: amount, trxid: trx }) })
+    body: JSON.stringify({ writer_id: donateWriterId, writer_name: donateWriterName, donor_name: name, sender_mobile: mobile, amount: amount, trxid: trx }) })
     .then(function (r) {
       if (r.status === 409) throw new Error('dup');
       if (!r.ok) throw new Error('bad');
