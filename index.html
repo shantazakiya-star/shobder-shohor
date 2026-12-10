@@ -112,8 +112,8 @@
   <button class="sheet-close" id="shareClose" type="button">বন্ধ করুন</button>
 </div>
 
-<!-- চিঠি — শুধু লেখকের প্রোফাইল থেকে; পাঠক গল্পের লেখককে লেখে,
-     লেখক ড্যাশবোর্ডে গল্পের পাতা থেকেই উত্তর দেয়। নেভে চিঠি নেই। -->
+<!-- চিঠি — শুধু লেখকের প্রোফাইল থেকে; পাঠক গল্পের লেখককে লেখে।
+     চিঠি একমুখী — লেখক চিঠির উত্তর দেয় না, মন্তব্যে বা গল্পে উত্তর দেয়। -->
 <div class="sheet-backdrop" id="letterBackdrop" hidden></div>
 <div class="share-sheet letter-sheet" id="letterSheet" hidden role="dialog" aria-label="চিঠি পাঠান">
   <div class="sheet-handle" aria-hidden="true"></div>
@@ -139,6 +139,7 @@
   <input class="letter-input" id="donateAmount" type="number" min="1" step="any" placeholder="টাকার পরিমাণ" aria-label="টাকার পরিমাণ" inputmode="decimal">
   <input class="letter-input" id="donateTrx" type="text" placeholder="বিকাশ TrxID" aria-label="বিকাশ TrxID">
   <button class="native-share-btn" id="donateSend" type="button" style="display:block">পাঠান</button>
+  <p class="donate-sent" id="donateSent" hidden><svg viewBox="5321.75 553.97 863.96 867.96" aria-hidden="true"><path fill="currentColor" d="M5679.83,819.79c29.68,12.07,52.33,31.81,68.9,63.59,139.5-195.16,366,43.07,152.99,228.47-35.4,35.13-112.05,100.81-151.72,131.34-76.6-65.46-181.66-136.69-226.64-229.45-47.31-106.46,34.81-238.07,156.47-193.94Z"/></svg>ধন্যবাদ!<br>আপনার ভালোবাসা <span id="donateSentName"></span> —এর কাছে পৌঁছে গেছে</p>
   <button class="sheet-close" id="donateClose" type="button">বন্ধ করুন</button>
 </div>
 
