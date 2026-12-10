@@ -122,7 +122,24 @@
   <input class="letter-input" id="letterName" type="text" placeholder="আপনার নাম" aria-label="আপনার নাম">
   <textarea class="letter-input letter-text" id="letterText" rows="4" placeholder="চিঠি লিখুন…" aria-label="চিঠি"></textarea>
   <button class="native-share-btn" id="letterSend" type="button" style="display:block">পাঠান</button>
+  <p class="letter-sent" id="letterSent" hidden>✓ চিঠি পাঠানো হয়েছে</p>
   <button class="sheet-close" id="letterClose" type="button">বন্ধ করুন</button>
+</div>
+
+<!-- ভালোবাসা — শুধু লেখকের প্রোফাইল থেকে; টাকা সরাসরি লেখকের বিকাশে
+     যায়, এখানে শুধু হিসাব জমা হয় — লেখক নিশ্চিত করলেই তবে গোনা হয়। -->
+<div class="sheet-backdrop" id="donateBackdrop" hidden></div>
+<div class="share-sheet letter-sheet" id="donateSheet" hidden role="dialog" aria-label="ভালোবাসা পাঠান">
+  <div class="sheet-handle" aria-hidden="true"></div>
+  <p class="sheet-title">ভালোবাসা পাঠান</p>
+  <p class="letter-to" id="donateTo"></p>
+  <p class="donate-bkash" id="donateBkash"></p>
+  <input class="letter-input" id="donateName" type="text" placeholder="আপনার নাম" aria-label="আপনার নাম">
+  <input class="letter-input" id="donateMobile" type="tel" placeholder="আপনার বিকাশ নম্বর" aria-label="আপনার বিকাশ নম্বর" inputmode="numeric">
+  <input class="letter-input" id="donateAmount" type="number" min="1" step="any" placeholder="টাকার পরিমাণ" aria-label="টাকার পরিমাণ" inputmode="decimal">
+  <input class="letter-input" id="donateTrx" type="text" placeholder="বিকাশ TrxID" aria-label="বিকাশ TrxID">
+  <button class="native-share-btn" id="donateSend" type="button" style="display:block">পাঠান</button>
+  <button class="sheet-close" id="donateClose" type="button">বন্ধ করুন</button>
 </div>
 
 <!-- লেখার স্টুডিও — শুধু মালিকের জন্য, টাইটেলে ৫ ট্যাপে খোলে -->
