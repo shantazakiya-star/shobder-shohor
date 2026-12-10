@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://shobder-shohor.shantazakiya.workers.dev/sitemap.xml
