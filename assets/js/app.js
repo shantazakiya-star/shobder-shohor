@@ -10,6 +10,8 @@
 var ADS_API_URL = 'https://shobder-shohor-dashboard.onrender.com';
 var STORIES_URL = ADS_API_URL + '/api/stories';
 var LETTERS_URL = ADS_API_URL + '/api/letters';
+var DONATIONS_URL = ADS_API_URL + '/api/donations';
+var WRITERS_API_URL = ADS_API_URL + '/api/writers';
 var HEALTH_URL = ADS_API_URL + '/health';
 var ADS_URL = ADS_API_URL + '/api/ads';
 var ADVERTISE_URL = ADS_API_URL + '/advertise';
@@ -289,6 +291,12 @@ function expandPost(storyId, postEl) {
   paras.forEach(function (el) { el.classList.add('expanded'); });
   var last = paras[paras.length - 1];
   last.insertAdjacentHTML('beforeend', ' <button type="button" class="see-more" data-collapse="' + storyId + '">কম পড়ুন</button>');
+  /* ট্যাগ — শুধু খোলা গল্পে, পুরো লেখার নিচে; ঝলকে ট্যাগের আকৃতি
+     লেখার নিচে বসে থাকত, সেটাই তুলে দেওয়া হলো। */
+  var tags = storyTags(story);
+  if (tags.length) {
+    last.insertAdjacentHTML('afterend', '<p class="post-tags">' + tags.map(function (t) { return '<button class="tag" type="button" data-tag="' + esc(t) + '">#' + esc(t) + '</button>'; }).join(' ') + '</p>');
+  }
   p.outerHTML = tmp.innerHTML;
 }
 /* কম পড়ুন — আবার দুই লাইনের ঝলকে ফেরে */
@@ -304,6 +312,8 @@ function collapsePost(storyId, postEl) {
   for (var i = 1; i < expanded.length; i++) expanded[i].remove();
   /* ঝলকে তথ্য-লাইন থাকে না — খোলার সময়ের তথ্য-লাইনটাও সরিয়ে দাও */
   post.querySelectorAll('.story-byline').forEach(function (el) { el.remove(); });
+  /* খোলা গল্পের ট্যাগও ঝলকে থাকে না */
+  post.querySelectorAll('.post-tags').forEach(function (el) { el.remove(); });
 }
 /* ফন্ট/আকার বদলালে ঝলক আবার মেপে নিই — ছবির মার্জিন বদলালে লাইনও বদলায় */
 function refitPreviews() {
@@ -888,16 +898,15 @@ function postHTML(story) {
   }
   var pinned = story.featured ? '<span class="post-pinned">★ আজকের গল্প</span>' : '';
   var meta = [(GENRE_LABEL[story.genre] || ''), toBn(eps) + ' পর্ব', (story.status || 'চলমান')].filter(Boolean).join(' · ');
-  var tags = storyTags(story);
   /* ঝলক: প্রথম পর্বের লেখা থেকে দুই লাইন (ছবির শুরু থেকে শেষ মাথা
      পর্যন্ত ভরে); দুই লাইন পূর্ণ হলে আর আরও লেখা থাকলে তবেই
      দ্বিতীয় লাইনের শেষে "আরও পড়ুন" — দুই লাইন না ভরলে নয়।
-     ঝলকের লেখা আর কভার চাপা যায় না — কোথাও যায় না; শুধু "আরও পড়ুন" চাপলে একই পাতায় খোলে। */
+     ঝলকের লেখা আর কভার চাপা যায় না — কোথাও যায় না; শুধু "আরও পড়ুন" চাপলে একই পাতায় খোলে।
+     ট্যাগ ঝলকে থাকে না — খোলা গল্পেই শুধু, পুরো লেখার নিচে। */
   var firstBody = ((story.chapters || [])[0] || {}).body || '';
   var body = '<div class="post-body"><h3 class="post-title">' + esc(story.title) + '</h3>' +
     '<p class="post-meta">' + esc(meta) + '</p>' +
-    storyExcerptHTML(firstBody, story.id) +
-    (tags.length ? '<p class="post-tags">' + tags.map(function (t) { return '<button class="tag" type="button" data-tag="' + esc(t) + '">#' + esc(t) + '</button>'; }).join(' ') + '</p>' : '');
+    storyExcerptHTML(firstBody, story.id);
   if (eps === 0) body += '<p class="post-coming">প্রথম পর্ব শীঘ্রই আসছে</p>';
   body += '</div>';
   return '<article class="post" data-story="' + story.id + '">' +
@@ -1116,7 +1125,9 @@ function writerStats(name) {
     stories: mine.length,
     eps: mine.reduce(function (n, s) { return n + (s.chapters || []).length; }, 0),
     views: mine.reduce(function (n, s) { return n + (s.views || 0); }, 0),
-    likes: mine.reduce(function (n, s) { return n + (s.likes || 0); }, 0)
+    /* likes-ই মোট প্রতিক্রিয়া (Love+Like+Sad+Haha) — সার্ভারেই যোগফল জমে */
+    likes: mine.reduce(function (n, s) { return n + (s.likes || 0); }, 0),
+    comments: mine.reduce(function (n, s) { return n + getComments(s).length; }, 0)
   };
 }
 function writerNames() {
@@ -1180,28 +1191,56 @@ function renderWriters() {
       '<span class="wc-photo">' + writerAvatarHTML(a) + '</span>' +
       '<span class="wc-name-row"><span class="wc-name">' + esc(a) + '</span>' +
       '<span class="wc-verified" title="ভেরিফায়েড লেখক">' + WC_BADGE_SVG + '</span></span>' +
-      '<span class="wc-stats"><span class="wc-stat">' + WC_VIEWS_SVG + '<b>' + compactBn(st.views) + '</b></span><span class="wc-stat">' + WC_STACKS_SVG + '<b>' + toBn(st.stories) + '</b></span><span class="wc-stat">' + reactIconSVG('like', 17) + '<b>' + compactBn(st.likes) + '</b></span></span></article>';
+      '<span class="wc-stats"><span class="wc-stat">' + WC_VIEWS_SVG + '<b>' + compactBn(st.views) + '</b></span><span class="wc-stat">' + WC_STACKS_SVG + '<b>' + toBn(st.stories) + '</b></span><span class="wc-stat">' + LOVE_HEART_SVG + '<b>' + compactBn(st.likes) + '</b></span><span class="wc-stat">' + COMMENT_SVG + '<b>' + compactBn(st.comments) + '</b></span></span></article>';
   }).join('');
   armLazy(writersListEl);
 }
 /* চিঠি — শুধু লেখকের প্রোফাইলে। পাঠক এখান থেকে লেখে, লেখক
    ড্যাশবোর্ডে গল্পের পাতা থেকে উত্তর দেয়। নেভে চিঠি নেই। */
 var LETTER_ICON_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.2 2.4c.75.04 1.4.7 1.5 1.44l.01 5.98c-.12.91-.71 1.5-1.62 1.62l-7.9.02c-.19-.02-.34.03-.46.13l-3.32 4.41c-.41.41-1.01.31-1.14-.26V3.94c.01-.77.7-1.51 1.48-1.54z"/><path opacity=".55" d="M21.6 8.2l-.01 11.85c-.03.83-.79 1.59-1.64 1.51H8.85c-.91.07-1.56-.7-1.72-1.54l-.01-5.86c.13-.89.68-1.46 1.56-1.65l7.96-.01c.19.02.35-.03.48-.14l3.39-4.48c.37-.33.98-.2 1.06.31z"/></svg>';
+/* ভালোবাসা — star_icon-2 শিটের Love হার্টের একই পথ, শুধু হার্টটুকু
+   (বৃত্ত নেই), ভরা গোলাপি; প্রতিক্রিয়ার লাভ (বৃত্তে সাদা হার্ট) নয়। */
+var LOVE_HEART_SVG = '<svg viewBox="5321.75 553.97 863.96 867.96" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M5679.83,819.79c29.68,12.07,52.33,31.81,68.9,63.59,139.5-195.16,366,43.07,152.99,228.47-35.4,35.13-112.05,100.81-151.72,131.34-76.6-65.46-181.66-136.69-226.64-229.45-47.31-106.46,34.81-238.07,156.47-193.94Z"/></svg>';
+/* /api/writers — লেখকের id আর নিশ্চিত ভালোবাসার সংখ্যা; প্রোফাইল
+   খুললে এটা দিয়েই সংখ্যা আর ভালোবাসা বোতাম বসে। */
+var writersApi = null;
+function loadWritersApi(cb) {
+  if (writersApi) { cb(); return; }
+  fetch(WRITERS_API_URL).then(function (r) { return r.json(); }).then(function (d) {
+    writersApi = {};
+    (d.writers || []).forEach(function (w) { writersApi[w.name] = w; });
+    cb();
+  }).catch(function () { writersApi = {}; cb(); });
+}
 var letterWriter = null, letterStoryId = null;
-function openWriter(name) {
+/* প্রোফাইল থেকে ফেরার জায়গা — ফিড থেকে এলে ফিড, লেখক-তালিকা থেকে
+   এলে তালিকা; কোথা থেকে আসা, সেটা না জানলে তালিকাই ধরা হয়। */
+var writerBackTo = 'writers';
+function openWriter(name, from) {
   if (!name) return;
+  writerBackTo = (from === 'feed') ? 'feed' : 'writers';
   /* ভিউ বদল — হোম ফিড থেকে এলেও প্রোফাইল দেখা যায় (showWriters-এর মতো) */
   homeView.hidden = true; shelfView.hidden = true; writersView.hidden = false;
   setActiveNav(navWriters);
+  loadWritersApi(function () { renderWriterProfile(name); });
+  document.title = name + ' — শব্দের শহর';
+  window.scrollTo(0, 0);
+}
+function renderWriterProfile(name) {
   var st = writerStats(name);
   var mine0 = STORIES.filter(function (s) { return (s.author || '') === name; });
+  var wApi = writersApi[name] || null;
+  var dnCount = wApi ? (wApi.donations || 0) : 0;
+  var backLabel = writerBackTo === 'feed' ? 'ফিড' : 'সব লেখক';
+  var headBtns = (mine0.length ? '<button class="letter-btn" type="button" data-letter-writer="' + esc(name) + '">' + LETTER_ICON_SVG + ' চিঠি পাঠান</button>' : '')
+    + (wApi ? '<button class="love-btn" type="button" data-donate-writer="' + wApi.id + '">' + LOVE_HEART_SVG + ' ভালোবাসা' + (dnCount ? ' <span class="love-count">' + toBn(dnCount) + '</span>' : '') + '</button>' : '');
   writerHeadEl.innerHTML =
-    '<button class="writers-back" type="button" data-writers-back><svg viewBox="165 970 870 610" aria-hidden="true"><defs><linearGradient id="gwBackGradW" x1="171.4" y1="1275.87" x2="1026.23" y2="1275.87" gradientUnits="userSpaceOnUse"><stop offset=".01" stop-color="#fd358a"/><stop offset="1" stop-color="#c11397"/></linearGradient></defs><path fill="url(#gwBackGradW)" d="M402.69,1338.92l152.31,154.41c15.67,15.88,13.82,60.74,1.35,77.33-13.29,17.67-66.49,31.02-83.43,14.61l-245.59-237.94c-20.27-19.64-78.45-66.26-46.59-97.54l276.11-271.06c24.76-24.31,64.99-25.27,88.64-7.7,25.53,18.97,29.35,67.58,7.66,89.69l-147.76,150.66,557.98,1.34c28.97.07,60.14,28.81,62.6,52.72,3.33,32.42-25.29,72.43-61.26,72.49l-562.02.98Z"/></svg> সব লেখক</button>' +
+    '<button class="writers-back" type="button" data-writers-back><svg viewBox="165 970 870 610" aria-hidden="true"><defs><linearGradient id="gwBackGradW" x1="171.4" y1="1275.87" x2="1026.23" y2="1275.87" gradientUnits="userSpaceOnUse"><stop offset=".01" stop-color="#fd358a"/><stop offset="1" stop-color="#c11397"/></linearGradient></defs><path fill="url(#gwBackGradW)" d="M402.69,1338.92l152.31,154.41c15.67,15.88,13.82,60.74,1.35,77.33-13.29,17.67-66.49,31.02-83.43,14.61l-245.59-237.94c-20.27-19.64-78.45-66.26-46.59-97.54l276.11-271.06c24.76-24.31,64.99-25.27,88.64-7.7,25.53,18.97,29.35,67.58,7.66,89.69l-147.76,150.66,557.98,1.34c28.97.07,60.14,28.81,62.6,52.72,3.33,32.42-25.29,72.43-61.26,72.49l-562.02.98Z"/></svg> ' + backLabel + '</button>' +
     '<span class="wc-photo">' + writerAvatarHTML(name) + '</span>' +
     '<span class="wc-name-row"><span class="wc-name">' + esc(name) + '</span>' +
     '<span class="wc-verified" title="ভেরিফায়েড লেখক">' + WC_BADGE_SVG + '</span></span>' +
-    '<span class="wc-stats"><span class="wc-stat">' + WC_VIEWS_SVG + '<b>' + compactBn(st.views) + '</b></span><span class="wc-stat">' + WC_STACKS_SVG + '<b>' + toBn(st.stories) + '</b></span><span class="wc-stat">' + reactIconSVG('like', 17) + '<b>' + compactBn(st.likes) + '</b></span></span>' +
-    (mine0.length ? '<button class="letter-btn" type="button" data-letter-writer="' + esc(name) + '">' + LETTER_ICON_SVG + ' চিঠি পাঠান</button>' : '');
+    '<span class="wc-stats"><span class="wc-stat">' + WC_VIEWS_SVG + '<b>' + compactBn(st.views) + '</b></span><span class="wc-stat">' + WC_STACKS_SVG + '<b>' + toBn(st.stories) + '</b></span><span class="wc-stat">' + LOVE_HEART_SVG + '<b>' + compactBn(st.likes) + '</b></span><span class="wc-stat">' + COMMENT_SVG + '<b>' + compactBn(st.comments) + '</b></span></span>' +
+    (headBtns ? '<div class="writer-head-btns">' + headBtns + '</div>' : '');
   var mine = STORIES.filter(function (s) { return (s.author || '') === name; });
   mine.sort(function (a, b) { return (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || (b.createdAt - a.createdAt); });
   writerFeedEl.innerHTML = mine.map(postHTML).join('');
@@ -1211,8 +1250,6 @@ function openWriter(name) {
   writerProfileWrap.hidden = false;
   mastheadTitle.innerHTML = 'লেখক <span class="title-accent">লেখিকা</span>';
   mastheadTitle.setAttribute('title', 'লেখক লেখিকা');
-  document.title = name + ' — শব্দের শহর';
-  window.scrollTo(0, 0);
 }
 function showWritersList() {
   writerProfileWrap.hidden = true;
@@ -1387,13 +1424,13 @@ document.addEventListener('click', function (e) {
   }
   /* লেখকের প্রোফাইলে চাপ — তার গল্পের ফিড খোলে */
   var w = e.target.closest('[data-writer-row]');
-  if (w) { openWriter(w.dataset.writerRow); return; }
+  if (w) { openWriter(w.dataset.writerRow, 'writers'); return; }
   /* লেখকের ছবি বা নামে চাপ — তার প্রোফাইল খোলে */
   var ph = e.target.closest('.post-head');
-  if (ph) { var pa = ph.closest('[data-story]'); if (pa) { var ps = STORIES.find(function (s) { return s.id === +pa.dataset.story; }); if (ps && (ps.author || '').trim()) { openWriter(ps.author.trim()); return; } } }
-  /* প্রোফাইল থেকে সব লেখকের তালিকায় ফেরা */
+  if (ph) { var pa = ph.closest('[data-story]'); if (pa) { var ps = STORIES.find(function (s) { return s.id === +pa.dataset.story; }); if (ps && (ps.author || '').trim()) { /* প্রোফাইলের নিজের ফিডে চাপ — ফেরার জায়গা বদলায় না */ var inProfile = !!ph.closest('#writerProfileWrap'); openWriter(ps.author.trim(), inProfile ? writerBackTo : 'feed'); return; } } }
+  /* প্রোফাইল থেকে ফেরা — যেখান থেকে আসা, সেখানে (ফিড → ফিড, তালিকা → তালিকা) */
   var wb = e.target.closest('[data-writers-back]');
-  if (wb) { showWritersList(); return; }
+  if (wb) { if (writerBackTo === 'feed') showHome(); else showWritersList(); return; }
   var sb = e.target.closest('[data-shelf-back]');
   if (sb) { showHome(); return; }
   /* হ্যাশট্যাগে চাপ — ওই ট্যাগের সব গল্প খুঁজে দেখায় */
@@ -1407,7 +1444,7 @@ document.addEventListener('click', function (e) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     return;
   }
-  var t = e.target.closest('[data-react],[data-react-pick],[data-toggle-comments],[data-bookmark],[data-share],[data-expand],[data-collapse],[data-send-comment],[data-show-all],[data-like-comment],[data-reply-comment],[data-reply-cancel],[data-delete-comment],[data-genre],[data-sug-recent],[data-sug-story],[data-letter-writer],[data-identity]');
+  var t = e.target.closest('[data-react],[data-react-pick],[data-toggle-comments],[data-bookmark],[data-share],[data-expand],[data-collapse],[data-send-comment],[data-show-all],[data-like-comment],[data-reply-comment],[data-reply-cancel],[data-delete-comment],[data-genre],[data-sug-recent],[data-sug-story],[data-letter-writer],[data-donate-writer],[data-identity]');
   if (!t) return;
   var story, id;
   if (t.dataset.react) {
@@ -1471,6 +1508,19 @@ document.addEventListener('click', function (e) {
     document.getElementById('letterName').value = local.name || '';
     letterSheet.hidden = false; letterBackdrop.hidden = false;
     document.getElementById('letterText').focus();
+  } else if (t.dataset.donateWriter) {
+    /* ভালোবাসা — লেখকের বিকাশ নম্বর ফর্মেই দেখায়; টাকা সরাসরি
+       লেখকের বিকাশে যায়, এখানে শুধু হিসাব জমা হয়। */
+    var wid = +t.dataset.donateWriter;
+    fetch(ADS_API_URL + '/api/writers/' + wid + '/donate').then(function (r) { return r.json(); }).then(function (d) {
+      if (!d || !d.name) { toast('ভালোবাসা পাঠানো যায়নি'); return; }
+      donateWriterId = wid;
+      document.getElementById('donateTo').textContent = d.name + ' — কে ভালোবাসা';
+      document.getElementById('donateBkash').innerHTML = 'বিকাশ Send Money: <b>' + esc(d.bkash || '') + '</b>';
+      document.getElementById('donateName').value = local.name || '';
+      donateSheet.hidden = false; donateBackdrop.hidden = false;
+      document.getElementById('donateMobile').focus();
+    }).catch(function () { toast('ভালোবাসা পাঠানো যায়নি'); });
   } else if (t.dataset.sendComment) {
     /* নামের ঘর নেই — পরিচয় (ঐচ্ছিক নাম) ব্রাউজার থেকে আসে, না দিলে বেনামে */
     id = +t.dataset.sendComment;
@@ -1816,24 +1866,81 @@ window.addEventListener('online', pingHealth);
 /* ---------- চিঠি পাঠানো ---------- */
 var letterSheet = document.getElementById('letterSheet');
 var letterBackdrop = document.getElementById('letterBackdrop');
-function closeLetter() { letterSheet.hidden = true; letterBackdrop.hidden = true; letterWriter = null; }
+var letterSentTimer = null;
+function closeLetter() {
+  if (letterSentTimer) { clearTimeout(letterSentTimer); letterSentTimer = null; }
+  letterSheet.hidden = true; letterBackdrop.hidden = true; letterWriter = null;
+  /* পরের চিঠির জন্য ফর্ম আবার আগের মতো করে দাও */
+  var sendBtn = document.getElementById('letterSend');
+  sendBtn.hidden = false; sendBtn.disabled = false; sendBtn.textContent = 'পাঠান';
+  document.getElementById('letterName').hidden = false;
+  document.getElementById('letterText').hidden = false;
+  document.getElementById('letterSent').hidden = true;
+}
 document.getElementById('letterClose').addEventListener('click', closeLetter);
 letterBackdrop.addEventListener('click', closeLetter);
 document.getElementById('letterSend').addEventListener('click', function () {
+  var sendBtn = document.getElementById('letterSend');
   var name = (document.getElementById('letterName').value || '').trim() || (local.name || 'বেনামে');
   var text = (document.getElementById('letterText').value || '').trim();
   if (!text) { toast('চিঠি লিখুন'); return; }
   if (!letterStoryId) { toast('চিঠি পাঠানো যায়নি'); return; }
+  /* চাপলেই বোঝা যায় — পাঠানো হচ্ছে; সাড়া না আসা পর্যন্ত আর চাপা যায় না */
+  sendBtn.disabled = true;
+  sendBtn.textContent = 'পাঠানো হচ্ছে…';
   local.name = name; persist();
   fetch(LETTERS_URL, { method: 'POST', mode: 'cors', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ story_id: letterStoryId, reader_name: name, text: text }) })
     .then(function (r) { if (!r.ok) throw new Error('bad'); return r.json(); })
     .then(function () {
       document.getElementById('letterText').value = '';
-      closeLetter();
+      /* কনফার্মেশন শিটের ভেতরেই দেখায় — চোখের সামনে থাকে, টোস্টের
+         ওপর ভরসা নয়; একটু পরে শিট বন্ধ হয়। */
+      document.getElementById('letterName').hidden = true;
+      document.getElementById('letterText').hidden = true;
+      sendBtn.hidden = true;
+      document.getElementById('letterSent').hidden = false;
       toast('চিঠি পাঠানো হয়েছে');
+      letterSentTimer = setTimeout(function () { letterSentTimer = null; closeLetter(); }, 2400);
     })
-    .catch(function () { toast('চিঠি পাঠানো যায়নি — আবার চেষ্টা করুন'); });
+    .catch(function () {
+      sendBtn.disabled = false;
+      sendBtn.textContent = 'পাঠান';
+      toast('চিঠি পাঠানো যায়নি — আবার চেষ্টা করুন');
+    });
+});
+/* ---------- ভালোবাসা পাঠানো ---------- */
+var donateSheet = document.getElementById('donateSheet');
+var donateBackdrop = document.getElementById('donateBackdrop');
+var donateWriterId = null;
+function closeDonate() { donateSheet.hidden = true; donateBackdrop.hidden = true; donateWriterId = null; }
+document.getElementById('donateClose').addEventListener('click', closeDonate);
+donateBackdrop.addEventListener('click', closeDonate);
+document.getElementById('donateSend').addEventListener('click', function () {
+  var name = (document.getElementById('donateName').value || '').trim();
+  var mobile = (document.getElementById('donateMobile').value || '').replace(/[^0-9০-৯]/g, '').replace(/[০-৯]/g, function (d) { return '০১২৩৪৫৬৭৮৯'.indexOf(d); });
+  var amount = parseFloat((document.getElementById('donateAmount').value || '').trim());
+  var trx = (document.getElementById('donateTrx').value || '').trim();
+  if (!donateWriterId) { toast('ভালোবাসা পাঠানো যায়নি'); return; }
+  if (!name) { toast('আপনার নাম লিখুন'); return; }
+  if (mobile.length !== 11 || mobile.slice(0, 2) !== '01') { toast('সঠিক বিকাশ নম্বর দিন'); return; }
+  if (!amount || amount <= 0) { toast('টাকার পরিমাণ লিখুন'); return; }
+  if (!trx) { toast('বিকাশ TrxID লিখুন'); return; }
+  local.name = name; persist();
+  fetch(DONATIONS_URL, { method: 'POST', mode: 'cors', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ writer_id: donateWriterId, donor_name: name, sender_mobile: mobile, amount: amount, trxid: trx }) })
+    .then(function (r) {
+      if (r.status === 409) throw new Error('dup');
+      if (!r.ok) throw new Error('bad');
+      return r.json();
+    })
+    .then(function () {
+      document.getElementById('donateAmount').value = '';
+      document.getElementById('donateTrx').value = '';
+      closeDonate();
+      toast('ভালোবাসা পাঠানো হয়েছে');
+    })
+    .catch(function (e) { toast(e && e.message === 'dup' ? 'এই TrxID আগেই ব্যবহার হয়েছে' : 'ভালোবাসা পাঠানো যায়নি — আবার চেষ্টা করুন'); });
 });
 /* ---------- ড্যাশবোর্ড থেকে গল্প আনা ---------- */
 var BN_GENRE = { 'রোমান্টিক': 'romantic', 'নাটকীয়': 'drama', 'রহস্য': 'thriller', 'চিঠি': 'letter' };
