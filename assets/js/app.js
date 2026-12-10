@@ -799,6 +799,33 @@ function authorAltText(name) {
   var a = AUTHOR_ALIASES[name] || [];
   return a.map(function (x) { return norm(x); }).join(' ');
 }
+/* দুটি নাম একই লেখক কি না — ফাঁকা/ইউনিকোডের ফারাক আর লাতিন↔বাংলা
+   রূপ সহ্য করে (সার্ভারের _author_names_match-এর মতোই)। খালি নাম
+   কখনো মেলে না। */
+function authorNamesMatch(a, b) {
+  var na = normName(a), nb = normName(b), i, j;
+  if (!na || !nb) return false;
+  if (na === nb) return true;
+  function variants(n) {
+    var vs = [n], key, aks, k;
+    for (key in AUTHOR_ALIASES) {
+      aks = AUTHOR_ALIASES[key];
+      if (normName(key) === n) {
+        for (k = 0; k < aks.length; k++) vs.push(normName(aks[k]));
+      } else {
+        for (k = 0; k < aks.length; k++) {
+          if (normName(aks[k]) === n) vs.push(normName(key));
+        }
+      }
+    }
+    return vs;
+  }
+  var va = variants(na), vb = variants(nb);
+  for (i = 0; i < va.length; i++) for (j = 0; j < vb.length; j++) {
+    if (va[i] === vb[j]) return true;
+  }
+  return false;
+}
 function storyFields(s) {
   var ch = (s.chapters || []).map(function (c) { return (c.title || '') + ' ' + (c.body || '').slice(0, 400); }).join(' ');
   return { title: norm(s.title), author: norm(s.author) + ' ' + authorAltText(s.author), genre: norm(s.genre), body: norm(ch), tags: norm(storyTags(s).join(' ')) };
@@ -968,6 +995,15 @@ function commentsHTML(story, showAll) {
     '<button type="button" class="comment-send" data-send-comment="' + story.id + '" aria-label="মন্তব্য পাঠান">' + SEND_SVG + '</button></div>';
   return html;
 }
+/* ব্যাজ শুধু নাম মিললেই — সার্ভার যাচাই করে দেয়, তবু গেটওয়েতেও
+   নাম দিয়ে আবার দেখা হয় (পুরোনো ক্যাশে ভুল role থাকলেও ব্যাজ ওঠে
+   না)। টাইপ করা নামে কখনো ব্যাজ নেই; গেটওয়ে থেকে লেখকের উত্তরও
+   সাধারণ মানুষ হিসেবেই দেখায় — টিক আসে শুধু ড্যাশবোর্ড থেকে। */
+function commentRoleValid(story, c) {
+  if (c.role === 'admin') return (c.name || '').trim() === 'অ্যাডমিন';
+  if (c.role === 'writer') return authorNamesMatch(c.name, story.author);
+  return false;
+}
 function commentHTML(story, c, isReply) {
   var liked = !!local.commentLikes[c.id];
   var count = (c.likes || 0) + (liked ? 1 : 0);
@@ -975,7 +1011,7 @@ function commentHTML(story, c, isReply) {
   var anon = isAnonName(c.name);
   var html = '<div class="comment"><div class="comment-avatar' + (anon ? ' anon' : '') + '">' + (anon ? anonIconSVG(20) : personIconSVG(20)) + '</div>' +
     '<div class="comment-body"><div class="comment-bubble">' +
-    '<div class="comment-name">' + esc(displayName(c.name)) + ((c.role === 'writer' || c.role === 'admin') ? ' <span class="wc-verified" style="width:14px;height:14px;vertical-align:-2px;display:inline-block">' + WC_BADGE_SVG + '</span>' : '') + '</div>' +
+    '<div class="comment-name">' + esc(displayName(c.name)) + (commentRoleValid(story, c) ? ' <span class="wc-verified" style="width:14px;height:14px;vertical-align:-2px;display:inline-block">' + WC_BADGE_SVG + '</span>' : '') + '</div>' +
     '<div class="comment-text">' + esc(c.text) + '</div></div>' +
     '<div class="comment-tools"><span class="comment-time">' + relTime(c.createdAt) + '</span>' +
     '<button type="button" class="' + (liked ? 'on' : '') + '" data-like-comment="' + c.id + '">পছন্দ · ' + toBn(count) + '</button>' +
