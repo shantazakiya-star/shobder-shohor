@@ -1,1 +1,1926 @@
-"use strict";var ADS_API_URL="https://shobder-shohor-dashboard.onrender.com",STORIES_URL=ADS_API_URL+"/api/stories",LETTERS_URL=ADS_API_URL+"/api/letters",HEALTH_URL=ADS_API_URL+"/health",ADS_URL=ADS_API_URL+"/api/ads",ADVERTISE_URL=ADS_API_URL+"/advertise",JOIN_URL=ADS_API_URL+"/join",FB_PAGE_URL="https://www.facebook.com/61570767668269",DASHBOARD_URL=ADS_API_URL,STORIES=[],LAZY_STEP=4,AD_EVERY_POSTS=7,GENRES=[{key:"all",label:"সব"},{key:"romantic",label:"রোমান্টিক"},{key:"drama",label:"নাটকীয়"},{key:"thriller",label:"রহস্য"},{key:"letter",label:"চিঠি"}],GENRE_LABEL={romantic:"রোমান্টিক",drama:"নাটকীয়",thriller:"রহস্য",letter:"চিঠি"},LS_KEY="shobder-shohor-local-v1",local={reactions:{},bookmarks:{},comments:{},commentLikes:{},progress:{},name:""};try{var saved=JSON.parse(localStorage.getItem(LS_KEY)||"null");saved&&(local=saved)}catch(e){}function persist(){try{localStorage.setItem(LS_KEY,JSON.stringify(local))}catch(e){}}local.likes&&!local.reactions&&(local.reactions={},Object.keys(local.likes).forEach(function(e){local.likes[e]&&(local.reactions[e]="like")}),delete local.likes,persist()),local.reactions||(local.reactions={});var BN_DIGITS=["০","১","২","৩","৪","৫","৬","৭","৮","৯"];function toBn(e){return String(e).replace(/[0-9]/g,function(e){return BN_DIGITS[+e]})}function compactBn(e){return(e=+e||0)>=1e3?toBn(Math.round(e/1e3))+"k":toBn(e)}function relTime(e){var t=Math.max(0,Math.floor((Date.now()-e)/1e3));if(t<60)return"এইমাত্র";var n=Math.floor(t/60);if(n<60)return toBn(n)+" মিনিট আগে";var r=Math.floor(n/60);if(r<24)return toBn(r)+" ঘণ্টা আগে";var a=Math.floor(r/24);return a<30?toBn(a)+" দিন আগে":new Date(e).toLocaleDateString("bn-BD",{day:"numeric",month:"long",year:"numeric"})}function esc(e){return String(null==e?"":e).replace(/[&<>"']/g,function(e){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[e]})}function isBylineLine(e){return!!/^লেখা\s*:/.test(e)||(!!/^পর্ব[-\s]*[০-৯0-9]+/.test(e)||(-1!==e.indexOf("❌")||(-1!==e.indexOf("কপি করা")&&-1!==e.indexOf("নিষিদ্ধ")||!!/^#/.test(e))))}function formatStoryText(e){for(var t=String(e||"").split(/\r?\n/),n=[],r=0;r<t.length;){var a=t[r].trim();if(a){if(!isBylineLine(a))break;n.push(a),r++}else r++}for(var i=[],o=[];r<t.length;r++){var s=t[r].trim();s?isBylineLine(s)||o.push(s):o.length&&(i.push(o.join(" ")),o=[])}return o.length&&i.push(o.join(" ")),n=n.filter(function(e,t){return n.indexOf(e)===t}),{byline:n.join(" · "),paras:i}}function storyFirstLines(e,t){for(var n=String(e||"").split(/\r?\n/),r=0;r<n.length;){var a=n[r].trim();if(a){if(!isBylineLine(a))break;r++}else r++}for(var i=[],o=!1;r<n.length;r++){var s=n[r].trim();if(s&&!isBylineLine(s)){if(!(i.length<t)){o=!0;break}i.push(s)}}return{lines:i,hasMore:o}}function storyExcerpt(e){return storyFirstLines(e,2).lines.join("\n")}var PREVIEW_TARGET_WORDS=18,PREVIEW_MORE_RESERVE_WORDS=2,_pvSizer=null,_pvSpan=null,_pvMoreW=60;function previewSizer(){if(_pvSizer)return _pvSizer;var e=document.createElement("div");e.setAttribute("aria-hidden","true"),e.style.cssText="position:absolute;left:-99999px;top:0;visibility:hidden;pointer-events:none;margin:0;padding:0;";var t=document.createElement("span");t.style.cssText="font-family:'Noto Serif Bengali',Georgia,serif;font-size:.98rem;line-height:1.9;white-space:normal;word-break:normal;overflow-wrap:normal;";var n=document.createElement("span");return n.style.cssText="font-family:'Noto Serif Bengali',Georgia,serif;font-size:.8rem;line-height:1.5;white-space:nowrap;",n.textContent="আরও পড়ুন",e.appendChild(t),e.appendChild(n),document.body.appendChild(e),_pvMoreW=n.offsetWidth||60,n.style.display="none",_pvSizer=e,_pvSpan=t,e}function previewTextWidth(){var e=document.querySelector(".post-text")||document.querySelector(".post")||document.querySelector(".feed");return e&&e.clientWidth?e.clientWidth:document.documentElement.clientWidth||360}function twoLinePreviewWords(e){var t=[],n=[],r=!1;function a(e){return 0===e?PREVIEW_TARGET_WORDS:PREVIEW_TARGET_WORDS-PREVIEW_MORE_RESERVE_WORDS-3}for(var i=0;i<e.length&&!r;i++){for(var o=e[i].split(/\s+/).filter(Boolean),s=0;s<o.length;s++){if(n.length>=a(t.length)&&(t.push(n),n=[],2===t.length)){r=!0;break}n.push(o[s])}if(r)break;if(i<e.length-1&&n.length&&(t.push(n),n=[],2===t.length)){r=!0;break}}return n.length&&t.push(n),{lines:t.slice(0,2).map(function(e){return e.join(" ")}),hasMore:r}}function twoLinePreview(e){var t=formatStoryText(e).paras;if(!t.length)return{lines:[],hasMore:!1};if(!document.body)return twoLinePreviewWords(t);var n=previewSizer(),r=previewTextWidth();n.style.width=r+"px",_pvSpan.textContent="অ";var a=n.offsetHeight||30,i=[],o=[],s=40,l=0,c=0;function d(e){return e.join(" ")}function u(e){return _pvSpan.textContent=d(e),n.offsetHeight<=a}function h(e){return _pvSpan.textContent=d(e),_pvSpan.offsetWidth||0}function m(){o.length&&(0===i.length&&(s=h(o)/o.length||40),i.push(o),o=[])}t.forEach(function(e){c+=e.split(/\s+/).filter(Boolean).length});for(var p=0;p<t.length&&i.length<2;p++){for(var f=t[p].split(/\s+/).filter(Boolean),v=0;v<f.length;v++){var g=f[v];if(o.length){var w=o.concat([g]);if(0===i.length)u(w)?(o=w,l++):(m(),o=[g],l++);else{var y=_pvMoreW+PREVIEW_MORE_RESERVE_WORDS*s;if(!u(w)||h(w)+y>r)return m(),{lines:i.slice(0,2).map(d),hasMore:l<c};o=w,l++}}else o.push(g),l++}i.length<2&&o.length&&m()}return o.length&&i.length<2&&m(),{lines:i.slice(0,2).map(d),hasMore:l<c}}function storyExcerptHTML(e,t){var n=twoLinePreview(e);if(!n.lines.length)return"";var r='<p class="post-text" data-preview="'+t+'">'+n.lines.map(function(e){return esc(e)}).join("<br>");return n.hasMore&&(r+=' <button type="button" class="see-more" data-expand="'+t+'">আরও পড়ুন</button>'),r+"</p>"}function expandPost(e,t){var n=STORIES.find(function(t){return t.id===e}),r=t||document.querySelector('.post[data-story="'+e+'"]');if(n&&r){countView(e);var a=r.querySelector(".post-text[data-preview]");if(a){r.querySelectorAll(".story-byline").forEach(function(e){e.remove()});var i=((n.chapters||[])[0]||{}).body||"",o=document.createElement("div");o.innerHTML=storyTextHTML(i,"post-text");var s=o.querySelectorAll(".post-text");if(s.length)s.forEach(function(e){e.classList.add("expanded")}),s[s.length-1].insertAdjacentHTML("beforeend",' <button type="button" class="see-more" data-collapse="'+e+'">কম পড়ুন</button>'),a.outerHTML=o.innerHTML}}}function collapsePost(e,t){var n=STORIES.find(function(t){return t.id===e}),r=t||document.querySelector('.post[data-story="'+e+'"]');if(n&&r){var a=((n.chapters||[])[0]||{}).body||"",i=r.querySelectorAll(".post-text.expanded");if(i.length){var o=storyExcerptHTML(a,e);i[0].outerHTML=o;for(var s=1;s<i.length;s++)i[s].remove();r.querySelectorAll(".story-byline").forEach(function(e){e.remove()})}}}function refitPreviews(){window.STORIES&&document.body&&document.querySelectorAll(".post-text[data-preview]").forEach(function(e){var t=+e.getAttribute("data-preview"),n=STORIES.find(function(e){return e.id===t});if(n){var r=storyExcerptHTML(((n.chapters||[])[0]||{}).body||"",t);if(r){var a=e.closest(".post");e.outerHTML=r,a&&a.querySelectorAll(".story-byline").forEach(function(e){e.remove()})}}})}var _refitT=null;function scheduleRefit(){clearTimeout(_refitT),_refitT=setTimeout(refitPreviews,200)}function storyTextHTML(e,t,n){var r=formatStoryText(e),a="";return r.byline&&(a+='<div class="story-byline">'+esc(r.byline)+"</div>"),a+=r.paras.map(function(e,r){return'<p class="'+t+(0===r?" first":"")+'"'+(n||"")+">"+esc(e)+"</p>"}).join("")}document.fonts&&document.fonts.ready&&document.fonts.ready.then(function(){refitPreviews()}),window.addEventListener("load",function(){setTimeout(refitPreviews,300)}),window.addEventListener("resize",scheduleRefit);var toastEl=document.getElementById("toast"),toastTimer=null;function toast(e){toastEl.textContent=e,toastEl.hidden=!1,clearTimeout(toastTimer),toastTimer=setTimeout(function(){toastEl.hidden=!0},2600)}var paidAds=[],adCursor=0,houseBanner=null,bookUrl="";function adButtonType(e){var t=(e||"").toLowerCase();return-1!==t.indexOf("wa.me")||-1!==t.indexOf("api.whatsapp.com")?"whatsapp":0===t.indexOf("tel:")?"call":-1!==t.indexOf("facebook.com")||-1!==t.indexOf("fb.com")?"facebook":"website"}function adButtonLabel(e){return e&&e.button_label?e.button_label:{whatsapp:"WhatsApp",facebook:"Facebook",call:"Call Now",website:"Visit Website"}[adButtonType(e&&e.link)]}function adButtonIcon(e){return"website"===e?'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.9 5.7 3.9 9s-1.4 6.4-3.9 9c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3z"/></svg>':'<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="'+{whatsapp:"M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z",facebook:"M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z",call:"M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"}[e]+'"/></svg>'}function safeAdLink(e){var t=(e||"").trim();return/^(https?:\/\/|tel:)/i.test(t)?t:FB_PAGE_URL}function fetchAds(){var e=new AbortController,t=setTimeout(function(){e.abort()},8e3);fetch(ADS_URL,{signal:e.signal,cache:"no-store"}).then(function(e){if(!e.ok)throw new Error("ads "+e.status);return e.json()}).then(function(e){paidAds=(e&&e.ads||[]).filter(function(e){return e&&"object"==typeof e&&(e.title||e.image_url||e.video_url)}),houseBanner=e&&e.house_banner||null,bookUrl=e&&e.book_url||""}).catch(function(){paidAds=[],houseBanner=null}).finally(function(){clearTimeout(t),STORIES.length||renderEmptyFeed()})}function nextAd(){if(!paidAds.length)return null;var e=paidAds[adCursor%paidAds.length];return adCursor++,e}function adCardHTML(e){if(e){var t=safeAdLink(e.link),n="";n=e.video_url?'<video class="ad-media" src="'+esc(e.video_url)+'" muted loop playsinline autoplay onerror="window.__adVideoFallback && window.__adVideoFallback(this)"></video>':e.image_url?'<img class="ad-media" src="'+LAZY_PLACEHOLDER+'" data-src="'+esc(thumbURL(e.image_url,800))+'" alt="" loading="lazy" onerror="window.__adFallback && window.__adFallback(this)">':'<div class="ad-media-fallback">'+megaphoneSVG()+"</div>";var r=e.button_type||adButtonType(e.link);return'<article class="ad-banner"><a href="'+esc(t)+'" target="_blank" rel="noopener">'+n+'</a><div class="ad-body"><span class="ad-label">বিজ্ঞাপন</span><h3 class="ad-title">'+esc(e.title||"বিজ্ঞাপন")+'</h3><p class="ad-text">'+esc(e.text||"")+'</p><a class="ad-cta" href="'+esc(t)+'" target="_blank" rel="noopener">'+adButtonIcon(r)+" "+esc(adButtonLabel(e))+"</a></div></article>"}var a='<div class="ad-media-fallback">'+megaphoneSVG()+"</div>",i=houseBanner&&houseBanner.link||bookUrl||ADVERTISE_URL;return houseBanner&&houseBanner.image_url&&(a='<img class="ad-media" src="'+LAZY_PLACEHOLDER+'" data-src="'+esc(thumbURL(houseBanner.image_url,800))+'" alt="" loading="lazy" onerror="window.__adFallback && window.__adFallback(this)">'),'<article class="ad-banner"><a href="'+esc(safeAdLink(i))+'" target="_blank" rel="noopener">'+a+'</a><div class="ad-body"><span class="ad-label">বিজ্ঞাপন</span><h3 class="ad-title">মাত্র দশ টাকায় বিজ্ঞাপন দিন</h3><p class="ad-text">এখান থেকে বুক করুন</p><div class="ad-cta-row"><a class="ad-cta" href="'+esc(safeAdLink(i))+'" target="_blank" rel="noopener">বিজ্ঞাপন দিন</a><a class="ad-cta ad-cta-ghost" href="'+JOIN_URL+'" target="_blank" rel="noopener">লেখক লেখিকা হতে চান</a></div></div></article>'}function megaphoneSVG(){return'<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path fill-rule="evenodd" d="M16.66 0.93 L16.35 1.15 L15.49 2.43 L15.49 2.84 L15.79 3.10 L16.11 3.08 L16.35 2.86 L17.17 1.65 L17.26 1.22 L16.98 0.96 L16.68 0.93 Z M11.97 2.67 L11.51 2.85 L11.11 3.32 L11.02 3.64 L11.04 4.87 L10.81 5.80 L10.22 6.96 L9.13 8.38 L7.91 9.46 L6.88 10.12 L2.32 12.44 L1.72 13.00 L1.36 13.50 L1.11 14.03 L0.92 14.80 L0.92 15.51 L1.08 16.24 L1.45 16.99 L1.83 17.47 L2.48 18.01 L3.28 18.37 L4.01 18.51 L5.45 18.39 L8.19 22.60 L8.55 22.93 L9.05 23.11 L9.62 23.07 L10.03 22.88 L10.36 22.53 L10.52 22.07 L10.36 21.05 L8.99 18.15 L10.06 17.31 L10.15 17.06 L10.10 16.27 L11.19 15.95 L12.42 15.77 L14.75 15.84 L15.61 16.07 L16.30 16.39 L17.44 17.28 L17.98 17.48 L18.39 17.44 L18.78 17.23 L19.18 16.60 L19.11 15.87 L16.81 10.97 L17.29 10.54 L17.63 9.95 L17.68 9.42 L17.49 8.85 L17.12 8.39 L16.75 8.18 L16.36 8.09 L15.46 8.13 L13.12 3.16 L12.65 2.76 L11.99 2.67 Z M12.10 3.46 L11.84 3.68 L11.79 5.14 L11.52 6.19 L10.63 7.85 L9.95 8.67 L8.96 9.60 L6.02 11.65 L6.05 11.91 L8.07 16.16 L9.28 15.68 L11.01 15.18 L12.28 14.97 L13.68 14.93 L15.07 15.09 L16.02 15.36 L17.03 15.89 L17.78 16.50 L18.26 16.59 L18.38 16.31 L18.22 15.87 L12.64 4.00 L12.41 3.57 L12.13 3.46 Z M20.90 6.45 L19.34 7.40 L19.23 7.74 L19.42 8.09 L19.85 8.16 L21.37 7.19 L21.50 6.99 L21.41 6.67 L21.15 6.47 L20.92 6.45 Z M16.14 8.89 L15.87 9.01 L16.46 10.19 L16.79 9.86 L16.85 9.42 L16.64 9.05 L16.16 8.89 Z M5.15 11.92 L2.69 13.17 L2.22 13.64 L1.83 14.37 L1.72 15.40 L2.11 16.54 L2.69 17.19 L3.46 17.60 L3.87 17.69 L4.74 17.64 L7.35 16.56 L5.16 11.93 Z M21.15 13.86 L20.92 13.95 L20.73 14.23 L20.73 14.48 L20.95 14.75 L22.50 15.18 L23.03 15.05 L23.12 14.64 L22.93 14.34 L21.17 13.86 Z M9.19 16.57 L8.42 16.92 L8.62 17.30 L9.29 17.01 L9.20 16.58 Z M7.66 17.28 L6.19 17.99 L8.76 22.01 L9.07 22.27 L9.48 22.25 L9.74 21.94 L9.70 21.55 L7.67 17.29 Z"/></svg>'}function bookSVG(){return'<svg viewBox="0 0 24 24" fill="none" stroke="#8e2a46" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.5 5 8.5 4.5 5 4.5c-1 0-2 .1-2.5.2v13.1c.5-.1 1.5-.2 2.5-.2 3.5 0 5.5.5 7 2 1.5-1.5 3.5-2 7-2 1 0 2 .1 2.5.2V4.7c-.5-.1-1.5-.2-2.5-.2-3.5 0-5.5.5-7 2z"/><path d="M12 6.5v13.1"/></svg>'}function heartSVG(){return'<svg viewBox="0 0 24 24" fill="none" stroke="#8e2a46" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6 3.5 7 5.5 5 8 5c1.6 0 3.1.8 4 2.1C12.9 5.8 14.4 5 16 5c2.5 0 4.5 2 4.5 4.6 0 3.7-3.5 6.9-8.5 10.9z"/></svg>'}var REACTS={love:{label:"লাভ",color:"#8e2a46",fill:"#8e2a46"},like:{label:"লাইক",color:"#8e2a46",fill:"#8e2a46"},sad:{label:"স্যাড",color:"#a8435f",fill:"#a8435f"},haha:{label:"হাহা",color:"#8e2a46",fill:"#8e2a46"}},ICON_DEFS='<svg id="shobder-icon-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs><style xmlns="http://www.w3.org/2000/svg">\n      .st0 {\n        fill: #20023b;\n      }\n\n      .st1 {\n        fill: #f9f9fa;\n      }\n\n      .st2 {\n        fill: url(#linear-gradient2);\n      }\n\n      .st3 {\n        fill: url(#linear-gradient10);\n      }\n\n      .st4 {\n        fill: url(#linear-gradient21);\n      }\n\n      .st5 {\n        fill: url(#linear-gradient1);\n      }\n\n      .st6 {\n        fill: url(#linear-gradient9);\n      }\n\n      .st7 {\n        fill: #1f013a;\n      }\n\n      .st8 {\n        fill: url(#linear-gradient18);\n      }\n\n      .st9 {\n        fill: #f14194;\n      }\n\n      .st10 {\n        fill: url(#linear-gradient23);\n      }\n\n      .st11 {\n        fill: url(#linear-gradient8);\n      }\n\n      .st12 {\n        fill: #20023c;\n      }\n\n      .st13 {\n        fill: url(#linear-gradient11);\n      }\n\n      .st14 {\n        fill: url(#linear-gradient16);\n      }\n\n      .st15 {\n        fill: url(#linear-gradient22);\n      }\n\n      .st16 {\n        fill: url(#linear-gradient19);\n      }\n\n      .st17 {\n        fill: url(#linear-gradient12);\n      }\n\n      .st18 {\n        fill: #1f0139;\n      }\n\n      .st19 {\n        fill: url(#linear-gradient7);\n      }\n\n      .st20 {\n        fill: url(#linear-gradient20);\n      }\n\n      .st21 {\n        fill: url(#linear-gradient4);\n      }\n\n      .st22 {\n        fill: #333;\n      }\n\n      .st23 {\n        fill: #efefef;\n      }\n\n      .st24 {\n        fill: url(#linear-gradient14);\n      }\n\n      .st25 {\n        fill: url(#linear-gradient5);\n      }\n\n      .st26 {\n        fill: url(#linear-gradient3);\n      }\n\n      .st27 {\n        fill: #ebebeb;\n      }\n\n      .st28 {\n        fill: url(#linear-gradient15);\n      }\n\n      .st29 {\n        fill: #f9f8f9;\n      }\n\n      .st30 {\n        fill: #f24395;\n      }\n\n      .st31 {\n        fill: url(#linear-gradient17);\n      }\n\n      .st32 {\n        fill: url(#linear-gradient6);\n      }\n\n      .st33 {\n        fill: #ececec;\n      }\n\n      .st34 {\n        fill: #20023a;\n      }\n\n      .st35 {\n        fill: #fefefe;\n      }\n\n      .st36 {\n        fill: url(#linear-gradient13);\n      }\n\n      .st37 {\n        fill: url(#linear-gradient);\n      }\n\n      .st38 {\n        fill: #fdfefe;\n      }\n\n      .st39 {\n        fill: #fdfdfd;\n      }\n    </style>\n    <linearGradient xmlns="http://www.w3.org/2000/svg" id="linear-gradient" x1="8986.03" y1="988.94" x2="9788.3" y2="988.94" gradientUnits="userSpaceOnUse">\n      <stop offset=".01" stop-color="#fd358a" />\n      <stop offset="1" stop-color="#c11397" />\n    </linearGradient>\n    <linearGradient xmlns="http://www.w3.org/2000/svg" id="linear-gradient1" x1="5979.03" y1="530.13" x2="5543.02" y2="1418" gradientTransform="translate(2384.5087 -3778.8418) rotate(45)" gradientUnits="userSpaceOnUse">\n      <stop offset=".01" stop-color="#af1f8e" />\n      <stop offset="1" stop-color="#7e0f91" />\n    </linearGradient>\n    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient2" x1="5123.39" y1="-618.87" x2="4742.82" y2="41.04" gradientTransform="translate(-390.8315 1277.7103)" xlink:href="#linear-gradient1" />\n    <linearGradient xmlns="http://www.w3.org/2000/svg" id="linear-gradient3" x1="6563.73" y1="969.31" x2="7366" y2="969.31" gradientUnits="userSpaceOnUse">\n      <stop offset=".01" stop-color="#3d0153" />\n      <stop offset="1" stop-color="#992c70" />\n    </linearGradient>\n    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient4" x1="6852.79" y1="975.75" x2="7349.06" y2="975.75" xlink:href="#linear-gradient" />\n    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient5" x1="6579.58" y1="844.75" x2="7323.09" y2="844.75" xlink:href="#linear-gradient" />\n    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient6" x1="6765.81" y1="1133.44" x2="6884.97" y2="1133.44" xlink:href="#linear-gradient" />\n    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient7" x1="8039.77" y1="1082.2" x2="8577.15" y2="1082.2" xlink:href="#linear-gradient" />\n    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient8" x1="7774.88" y1="924.79" x2="8378.21" y2="924.79" xlink:href="#linear-gradient" />\n    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient9" x1="3003.52" y1="989.68" x2="3802.67" y2="989.68" gradientTransform="matrix(1,0,0,1,0,0)" xlink:href="#linear-gradient1" />\n    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient10" x1="1934.36" y1="985.81" x2="2730.46" y2="985.81" xlink:href="#linear-gradient" />\n    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient11" y1="2259.52" y2="2259.52" xlink:href="#linear-gradient" />\n    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient12" x1="780.27" y1="988.94" x2="1730.54" y2="988.94" xlink:href="#linear-gradient" />\n    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient13" x1="780.27" y1="2259.52" x2="1730.54" y2="2259.52" xlink:href="#linear-gradient" />\n    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient14" x1="5979.03" y1="1800.71" y2="2688.59" gradientTransform="translate(3282.9503 -3406.6951) rotate(45)" xlink:href="#linear-gradient1" />\n    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient15" x1="5123.39" y1="651.71" x2="4742.82" y2="1311.63" gradientTransform="translate(-390.8315 1277.7103)" xlink:href="#linear-gradient1" />\n    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient16" y1="2239.9" y2="2239.9" xlink:href="#linear-gradient3" />\n    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient17" x1="6852.79" y1="2246.34" x2="7349.06" y2="2246.34" xlink:href="#linear-gradient" />\n    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient18" x1="6579.58" y1="2115.33" x2="7323.09" y2="2115.33" xlink:href="#linear-gradient" />\n    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient19" x1="6765.81" y1="2404.03" x2="6884.97" y2="2404.03" xlink:href="#linear-gradient" />\n    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient20" x1="8039.77" y1="2352.79" x2="8577.15" y2="2352.79" xlink:href="#linear-gradient" />\n    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient21" x1="7774.88" y1="2195.38" x2="8378.21" y2="2195.38" xlink:href="#linear-gradient" />\n    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient22" x1="3003.52" y1="2260.27" x2="3802.67" y2="2260.27" gradientTransform="matrix(1,0,0,1,0,0)" xlink:href="#linear-gradient1" />\n    <linearGradient xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="linear-gradient23" x1="1934.36" y1="2256.4" x2="2730.46" y2="2256.4" xlink:href="#linear-gradient" />\n  </defs></svg>',ICON_INNER_LOVE='<g xmlns="http://www.w3.org/2000/svg">\n    <circle class="st5" cx="5753.72" cy="988.94" r="401.14" transform="translate(985.9423 4358.1469) rotate(-45)" />\n    <path class="st35" d="M5679.83,819.79c29.68,12.07,52.33,31.81,68.9,63.59,139.5-195.16,366,43.07,152.99,228.47-35.4,35.13-112.05,100.81-151.72,131.34-76.6-65.46-181.66-136.69-226.64-229.45-47.31-106.46,34.81-238.07,156.47-193.94Z" />\n  </g>\n  ',ICON_INNER_LIKE='<g xmlns="http://www.w3.org/2000/svg">\n    <path class="st2" d="M4143.4,1025.03c-25.51-613.86,899.22-553.93,789.86,55.43-97.38,431.05-748.03,396.88-789.86-55.43Z" />\n    <path class="st39" d="M4741.98,1103.07c.38,17.14.6,32.07-8.71,44.27-6.89,9.03-19.95,17.07-35.95,18.41-69.96,5.87-218.77-2.69-221.69-34.97-5.88-65.25-5.05-128.85-1.98-193.44,35-29.39,68.62-58.08,87.14-99.55l17.17-77.47c3.69-16.65,20.32-19.16,36.29-16.56,37.03,6.03,28.17,94.99,12.32,157.1,36.39-2.4,67.33-.04,99.33,9.49,25.97,8.64,32.75,37.68,18.11,63.14,22.29,19.59,23.52,43.86,5.63,66.38,13.52,21.22,14.2,45.5-7.67,63.21Z" />\n    <path class="st38" d="M4460.44,1127.9c.03,15.3-9.13,25.87-22.44,25.61l-112.03-2.2-.82-238.7c43.43-5.58,82.43-4.24,123.96-.7,7.83.67,10.91,15.6,10.93,22.25l.4,193.74Z" />\n  </g>\n  ',ICON_INNER_SAD='<g xmlns="http://www.w3.org/2000/svg">\n      <ellipse class="st6" cx="3403.09" cy="989.68" rx="399.57" ry="399.61" />\n      <path class="st9" d="M3698.71,1231.54c-15.59,23.73-43.68,32.99-70.76,27.67-24.42-4.8-45.07-23.37-52.68-49.94-5.55-19.35-2.54-39.57,5.87-58.43,14.22-31.9,33.44-60.29,53.94-88.43,1.77-2.43,5.56-3.92,7.51-3.85,11.95.42,48.53,65.56,59.48,89.95,12.14,27.05,13.63,57.17-3.36,83.03Z" />\n      <path class="st34" d="M3485,1193.07c-17.91-26.15-48.37-40.94-78.9-40.97-30.93-.03-61.28,14.24-79.26,40.56-7.44,10.88-17.63,16-30.93,11.35-8.66-3.03-19.82-16.22-13.53-28.42,22.7-44.04,67.83-73.49,118.36-75.04,53.64-1.65,102.76,27.84,128.06,74.05,6.37,11.63-3.23,24.62-11.41,28.53-13.6,6.5-24.7,1.14-32.38-10.07Z" />\n      <path class="st34" d="M3655.24,846.63c16.4.14,23.9,13.5,22.15,26.5-1.83,13.65-12.95,20.53-27.5,20.22-48.02-1-94.61-14.08-132.42-43.3-9.16-7.08-13.45-16.71-10.52-25.79,3.71-11.49,13.84-17.6,25.76-16.04,13.36,1.75,41.1,37.72,122.53,38.4Z" />\n      <path class="st34" d="M3163.42,893.57c-16.07.19-26.42-8.73-27.02-22.27-.56-12.73,9.23-24.89,23.5-24.65,42.09.71,81.32-11.76,114.9-35.55,10.27-7.28,24.91-1.18,29.73,7.22,6.22,10.84,3.59,22.5-6.6,30.6-37.86,30.07-84.69,44.05-134.51,44.65Z" />\n      <g>\n        <ellipse class="st18" cx="3578.38" cy="990.59" rx="82.44" ry="82.45" />\n        <circle class="st1" cx="3575.81" cy="953.03" r="22.77" />\n      </g>\n      <g>\n        <ellipse class="st18" cx="3235.87" cy="990.66" rx="82.4" ry="82.4" />\n        <circle class="st29" cx="3233.26" cy="953.19" r="22.87" />\n      </g>\n    </g>\n    ',ICON_INNER_HAHA='<g xmlns="http://www.w3.org/2000/svg">\n      <path class="st3" d="M2477.09,1352.82c-456.59,155.87-756.85-417.39-353.86-692.7,491.75-296.51,884.39,462.87,353.86,692.7Z" />\n      <path class="st12" d="M2589.27,897.06c12.42,6.78,12.94,22.91,6.91,32.69-6.82,11.07-20.11,14.47-32.63,8.6-42.89-20.09-86.96-34.4-133.8-42.79-10.28-1.84-16.3-11.4-17.04-19.96-.87-10.16,4.35-18.12,13.75-23.14l128.87-68.71c13.24-7.06,28.25-3.14,34.66,9.74,5.91,11.85,2.23,25.99-10.83,33.13l-69.73,38.1c27.46,8.84,53.66,18.05,79.83,32.35Z" />\n      <path class="st0" d="M2115.52,941.05c-15.77,8.09-32.41,3.66-37.97-11.59-5.64-15.47,3.26-28.67,18.29-34.73l72.06-29.05-66.04-32.11c-13.75-6.69-22.37-17.63-17.77-32.7,3.81-12.49,19.63-21.78,33.42-14.64l133.04,68.86c9.38,4.85,12.76,14.96,10.73,24.51-1.8,8.51-8.53,15.41-18.79,17.36-44.22,8.43-86.09,23.11-126.98,44.09Z" />\n      <g>\n        <path class="st7" d="M2222.86,1229.45c-24.19-13.89-43.52-28.47-61.67-48.58-38.25-42.39-62.14-95.39-68.98-152.47-1.51-12.62,5.94-24.35,17.74-27.73,149.77-42.86,304.02-48.74,454.49-8.06,11.9,3.22,18.82,12.67,17.89,24.92-7.53,98.44-67.57,183.89-158.18,222.89-65.32,28.12-138.87,24.88-201.29-10.97Z" />\n        <path class="st30" d="M2491.49,1174.04c-85.9,84.16-209.02,92.83-300.38,9.63,46.54-79.96,148.34-105.18,231.15-67.63,28.12,12.75,51.6,31.32,69.23,58Z" />\n      </g>\n    </g>\n  ',ICON_INNER_COMMENT='<g xmlns="http://www.w3.org/2000/svg">\n    <path class="st19" d="M8499.05,1261l-392.06-2.71c-46.06-.32-74.18-46.54-65.74-85.63l270.82-2.62c59.01-.57,116.39-56.93,116.98-115.54l2-198.15,60.3-1.67c44.59-1.24,85.3,28.88,85.36,75.15l.44,379.95c-33.55-13.38-50.68-28.93-78.1-48.77Z" />\n    <g>\n      <path class="st11" d="M8298.25,1118.38l-423.03,2.78c-34.35,7.44-60.5,41.92-99.47,60.32l-.87-424.03c-.08-40.1,27.01-87.84,70.23-87.98l448.55-1.38c39.77-.12,82.78,29.49,82.99,70.77l1.56,297.03c.23,44.48-30.61,82.16-79.96,82.48Z" />\n      <circle class="st27" cx="8219.96" cy="894.61" r="36.36" />\n      <circle class="st33" cx="7942.33" cy="894.59" r="36.04" />\n      <path class="st23" d="M8070.1,861.02c21.66-8.53,42.26,8.27,46.49,26.26,3.82,16.23-5.18,36.72-27.27,44.72-12.82,4.65-30.88-5.31-40.73-23.97-7.11-13.47-3.41-37.19,21.51-47.01Z" />\n    </g>\n  </g>\n  ',ICON_INNER_SHARE='<g xmlns="http://www.w3.org/2000/svg">\n    <path d="M6720.18,1293.55h-9.17c1.81-4.93,6.61-12.3,10.22-16.22.96-1.05,5.66-.64,6.04.62.31,1.02.29,3.74-.34,4.76l-6.75,10.84Z" />\n    <path class="st26" d="M6738.91,1090.39l-1.39-18.55-1.17-15.39-1.42-20.49-1.04-15.53-2.43-22.46-21.75-20.99-26.9-25.61-25.61-24.35-24.42-23.06-31.98-30.75-28.75-27.74c-3.26-3.14-9.79-5.72-8.01-12.01,2.88-2.82,9.7-3.37,14.68-4.29l239.86-44.48,179.48-33.32,193.54-35.8,167.68-31.24,5.39.93c1.37.24,1.69,4.01.94,5.86l-153.38,380.67-57.65,143.58-15.46,37.39c-3.36,3.65-9.07-.05-12.06-1.98l-18.34-11.79-208.89-135.18c-4.71-3.05-7.39-3.2-11.72.56l-108.11,93.88-21.93,19.41c-1.71,1.52-4.55,3.44-6.47,2.86-1.71-.51-3.63-4.26-3.76-6.19l-1.44-22.05-1.19-16.63-1.16-12.82-1.36-19.28-1.37-20.44-1.21-16.66-1.2-16.04ZM6802.36,1167.58l64.72-56.2,17.9-17.1-16.74-10.73c-7.23-4.63-14.14-9.74-22.53-13.76l-54.81,90.79-15.4,26.56c6.15.52,8.09-2.97,11.5-5.98l15.36-13.58Z" />\n    <path class="st21" d="M7134.8,1241c-1.13,2.8-7.81.74-8.78-1.15-55.86-35.8-215.34-139.18-273.22-176.71,57.57-36.17,437.47-329.95,496.27-353.99-66.25,165.32-147.54,366.15-214.26,531.85Z" />\n    <path class="st25" d="M6703.71,959.32c-39.82-37.6-84.44-80.39-124.12-118.09,220.35-51.6,517.78-96.05,743.51-141.42-182.66,98.07-395.58,194.69-581.02,289-9.38,6.62-32.02-26.37-38.37-29.49Z" />\n    <path class="st32" d="M6802.36,1167.58l-15.36,13.58c-3.41,3.02-12.33,10.43-21.19,15.93l25.09-36.5,54.81-90.79c8.38,4.02,15.3,9.13,22.53,13.76l16.74,10.73-17.9,17.1-64.72,56.2Z" />\n  </g>\n  ',ICON_INNER_STAR_OUTLINE='<path xmlns="http://www.w3.org/2000/svg" class="st17" d="M1079.27,1450.07c-40.17,0-78.79-12.63-111.67-36.52-30-21.8-52.78-51.32-65.91-85.38-13.13-34.06-16.05-71.24-8.44-107.52l19.25-91.81-69.53-62.96c-27.48-24.88-46.98-56.68-56.38-91.96-9.4-35.28-8.31-72.57,3.16-107.82,11.45-35.23,32.48-66.03,60.82-89.04,28.33-23.01,62.79-37.27,99.65-41.25l93.26-10.06,38.39-85.59c15.17-33.82,39.38-62.19,70.02-82.03,30.64-19.84,66.43-30.33,103.51-30.33s72.86,10.49,103.51,30.33c30.64,19.84,54.85,48.2,70.02,82.03l38.39,85.59,93.25,10.06c36.85,3.97,71.31,18.23,99.66,41.25,28.33,23.01,49.37,53.8,60.83,89.05,11.46,35.25,12.55,72.53,3.15,107.81-9.4,35.27-28.88,67.07-56.35,91.95l-69.56,62.97,19.25,91.8c7.61,36.27,4.69,73.45-8.43,107.51-13.13,34.07-35.91,63.59-65.9,85.38-32.94,23.9-71.54,36.51-111.68,36.51-33.05,0-65.83-8.79-94.8-25.43l-81.32-46.66-81.37,46.68c-28.97,16.63-61.74,25.43-94.76,25.43ZM1255.4,675.8c-17.36,0-31.39,9.08-38.49,24.92l-53.36,118.98c-12.2,27.18-38.15,46.04-67.72,49.27l-129.73,13.99c-17.25,1.86-30.23,12.4-35.59,28.9-5.37,16.52-1.07,32.67,11.8,44.32l96.66,87.52c22.09,20.03,32.01,50.56,25.9,79.7l-26.76,127.63c-3.56,16.99,2.45,32.59,16.5,42.8,7.53,5.47,15.83,8.24,24.66,8.24,7.2,0,14.5-2,21.1-5.79l113.44-65.07c12.65-7.17,27.03-10.97,41.59-10.97s28.85,3.77,41.48,10.9l.44.25,113.09,64.88c6.6,3.79,13.9,5.79,21.12,5.79,8.84,0,17.16-2.78,24.72-8.27,14-10.17,20.01-25.77,16.45-42.77l-26.76-127.62c-6.11-29.16,3.81-59.69,25.87-79.69l96.71-87.55c12.86-11.65,17.16-27.8,11.8-44.31-5.37-16.51-18.34-27.05-35.59-28.9l-129.64-13.98c-29.66-3.22-55.62-22.09-67.81-49.24l-53.38-119.01c-7.1-15.84-21.13-24.92-38.49-24.92Z" />\n  ',ICON_INNER_STAR_FILLED='<path xmlns="http://www.w3.org/2000/svg" class="st37" d="M9211.04,1376.07c-24.45,0-48.02-7.75-68.17-22.38-37.54-27.28-54.94-72.44-45.42-117.85l26.76-127.62c.73-3.48-.5-7.28-3.14-9.67l-96.66-87.51c-34.41-31.15-46.87-77.92-32.52-122.05,14.34-44.12,51.9-74.62,98.04-79.6l129.64-13.98c3.54-.39,6.77-2.74,8.23-5.98l53.36-118.98c18.99-42.33,59.61-68.64,106.01-68.64s87.03,26.31,106.01,68.64l53.36,118.98c1.46,3.25,4.69,5.6,8.24,5.98l129.63,13.98c46.14,4.97,83.7,35.48,98.05,79.6,14.34,44.12,1.88,90.88-32.51,122.05l-96.67,87.51c-2.64,2.39-3.87,6.19-3.14,9.67l26.76,127.62c9.52,45.4-7.88,90.57-45.41,117.85-20.18,14.64-43.74,22.37-68.18,22.37-20.13,0-40.17-5.39-57.95-15.6l-113.09-64.88c-1.53-.87-3.29-1.33-5.09-1.33s-3.56.47-5.08,1.33l-113.1,64.88c-17.78,10.21-37.82,15.62-57.94,15.62Z" />\n  ',ICON_VB={love:"5321.75 553.97 863.96 867.96",like:"4109.81 561.97 863.96 855.96",sad:"2969.86 557.97 863.96 863.96",haha:"1901.91 561.97 859.96 847.96",comment:"7741.64 637.97 867.96 703.97",share:"6533.69 653.97 863.96 631.97",starOutline:"749.96 493.98 1011.96 987.96",starFilled:"8953.58 569.97 867.96 835.96"};function herIconSVG(e,t){return'<svg viewBox="'+ICON_VB[e]+'" width="'+t+'" height="'+t+'" aria-hidden="true">'+{love:ICON_INNER_LOVE,like:ICON_INNER_LIKE,sad:ICON_INNER_SAD,haha:ICON_INNER_HAHA,comment:ICON_INNER_COMMENT,share:ICON_INNER_SHARE,starOutline:ICON_INNER_STAR_OUTLINE,starFilled:ICON_INNER_STAR_FILLED}[e]+"</svg>"}var COMMENT_SVG=herIconSVG("comment",20),SHARE_SVG=herIconSVG("share",20),STAR_OUTLINE_SVG=herIconSVG("starOutline",20),STAR_FILLED_SVG=herIconSVG("starFilled",20);function reactIconSVG(e,t){var n=t||20;return herIconSVG("love"===e||"like"===e||"sad"===e||"haha"===e?e:"like",n)}function reactButtonHTML(e){var t=REACTS[local.reactions[e.id]]?local.reactions[e.id]:"",n=t?" on react-"+t:"",r=["love","like","sad","haha"].map(function(t){return'<button type="button" class="react-pick" data-react-pick="'+e.id+":"+t+'" aria-label="'+REACTS[t].label+'">'+reactIconSVG(t,34)+"<span>"+REACTS[t].label+"</span></button>"}).join("");return'<div class="react-wrap"><button class="action-btn react-btn'+n+'" type="button" data-react="'+e.id+'" aria-label="রিঅ্যাকশন দিন">'+reactIconSVG(t,20)+'<span class="count">'+toBn(storyLikes(e))+'</span></button><div class="react-picker">'+r+"</div></div>"}function reactSummaryHTML(e){var t=storyLikes(e),n=getComments(e).length;if(!t&&!n)return"";var r=REACTS[local.reactions[e.id]]?local.reactions[e.id]:"",a="";return r&&(a+='<span class="rs-ic">'+reactIconSVG(r,18)+"</span>"),t-(r?1:0)>0&&(a+='<span class="rs-ic">'+reactIconSVG("like",18)+"</span>"),'<div class="react-summary" data-react-summary="'+e.id+'"><span class="rs-left">'+a+(t?'<span class="rs-count">'+toBn(t)+"</span>":"")+"</span>"+(n?'<button type="button" class="rs-comments" data-toggle-comments="'+e.id+'">'+toBn(n)+"টি মন্তব্য</button>":"")+"</div>"}function updateReactUI(e,t){var n=STORIES.find(function(t){return t.id===e});if(n){var r=t||document.querySelector('.post[data-story="'+e+'"]');if(r){var a=r.querySelector("[data-react]");if(a){var i=REACTS[local.reactions[e]]?local.reactions[e]:"";a.className="action-btn react-btn"+(i?" on react-"+i:""),a.innerHTML=reactIconSVG(i,20)+'<span class="count">'+toBn(storyLikes(n))+"</span>"}var o=r.querySelector("[data-react-summary]"),s=reactSummaryHTML(n);if(o)if(s){var l=document.createElement("div");l.innerHTML=s,l.firstChild&&o.replaceWith(l.firstChild)}else o.remove();else if(s){var c=r.querySelector(".post-actions");c&&c.insertAdjacentHTML("beforebegin",s)}var d=r.querySelector("[data-toggle-comments] .count");d&&(d.textContent=toBn(getComments(n).length))}}}function personIconSVG(e){var t=e||20;return'<svg viewBox="0 0 48 48" width="'+t+'" height="'+t+'" aria-hidden="true"><circle cx="24" cy="17" r="11" fill="#8e2a46"/><path d="M6 44c0-10 8-16 18-16s18 6 18 16z" fill="#8e2a46"/></svg>'}function anonIconSVG(e){var t=e||20;return'<svg viewBox="0 0 48 48" width="'+t+'" height="'+t+'" aria-hidden="true"><circle cx="24" cy="17" r="11" fill="#c9a0ad"/><path d="M6 44c0-10 8-16 18-16s18 6 18 16z" fill="#c9a0ad"/><text x="24" y="24" text-anchor="middle" font-size="16" font-weight="700" fill="#fff" font-family="Georgia, serif">?</text></svg>'}function displayName(e){var t=(e||"").trim();return t&&"পাঠক"!==t?t:"বেনামে"}function isAnonName(e){var t=(e||"").trim();return!t||"পাঠক"===t}function readerIdentityIconHTML(e){return isAnonName(local.name)?anonIconSVG(e||22):personIconSVG(e||22)}function renderEmptyFeed(){feedEl.innerHTML=adCardHTML(nextAd())+'<div class="empty-state"><div class="empty-visual">'+bookSVG()+'</div><p class="empty-line">প্রথম গল্প শীঘ্রই আসছে</p></div>',armLazy(feedEl),loadingMoreEl.hidden=!0}document.body&&!document.getElementById("shobder-icon-defs")?document.body.insertAdjacentHTML("afterbegin",ICON_DEFS):document.getElementById("shobder-icon-defs")||document.addEventListener("DOMContentLoaded",function(){document.getElementById("shobder-icon-defs")||document.body.insertAdjacentHTML("afterbegin",ICON_DEFS)}),window.__adFallback=function(e){var t=document.createElement("div");t.className="ad-media-fallback",t.innerHTML=megaphoneSVG(),e.replaceWith(t)},window.__adVideoFallback=function(e){var t=document.createElement("div");t.className="ad-media-fallback",t.innerHTML=megaphoneSVG(),e.replaceWith(t)};var CLOUDINARY_CLOUD="brvurzjg",LAZY_PLACEHOLDER="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";function thumbURL(e,t){if(!e)return e;var n=String(e),r=n.match(/^(https?:\/\/res\.cloudinary\.com\/[^\/]+\/image\/upload\/)(.+)$/);if(!r)return n;var a=r[2].split("/"),i=a[0];return/^v\d+$/.test(i)||-1===i.indexOf(",")&&!/^[a-z]+_[A-Za-z0-9]+$/.test(i)||a.shift(),r[1]+"w_"+t+",q_auto,f_auto/"+a.join("/")}function lazyImgHTML(e,t){return'<img class="'+t+'" src="'+LAZY_PLACEHOLDER+'" data-src="'+esc(e)+'" loading="lazy" alt="">'}var lazyObserver=null;function armLazy(e){var t=e.querySelectorAll("img[data-src]");"IntersectionObserver"in window?(lazyObserver||(lazyObserver=new IntersectionObserver(function(e){e.forEach(function(e){if(e.isIntersecting){var t=e.target;lazyObserver.unobserve(t),t.src=t.dataset.src,t.removeAttribute("data-src")}})},{rootMargin:"400px"})),t.forEach(function(e){lazyObserver.observe(e)})):t.forEach(function(e){e.src=e.dataset.src,e.removeAttribute("data-src")})}function coverURL(e,t){var n=(e.cover||"").trim();if(n)return thumbURL(n,t||800);var r=2===e.coverVariant?2:1;return"assets/images/cover-"+(e.genre||"romantic")+"-"+r+".svg"}function postAvatarHTML(e){var t=(e.author||"").trim(),n=(e.author_photo||e.authorPhoto||"").trim();if(!t)return'<div class="post-avatar">শ</div>';var r=esc(t[0]);return n?'<div class="post-avatar"><img src="'+esc(thumbURL(n,200))+'" data-initial="'+r+'" alt="" onerror="window.__postAvatarFallback && window.__postAvatarFallback(this)"></div>':'<div class="post-avatar">'+r+"</div>"}window.__postAvatarFallback=function(e){var t=e.parentElement;t&&(t.textContent=e.dataset.initial||"শ")};var feedEl=document.getElementById("feed"),shelfFeedEl=document.getElementById("shelfFeed"),searchWrap=document.getElementById("searchWrap"),searchSugEl=document.getElementById("searchSug"),loadingMoreEl=document.getElementById("loadingMore"),sentinelEl=document.getElementById("sentinel"),activeGenre="all",searchText="",renderedCount=0,filteredStories=[];function getComments(e){var t=local.comments[e.id]||[];return(e.comments||[]).slice().concat(t)}function storyLikes(e){return(e.likes||0)+(local.reactions[e.id]?1:0)}function norm(e){return(e||"").toLowerCase().replace(/[য়]/g,"য").replace(/[শষ]/g,"স").replace(/ণ/g,"ন").replace(/[\u09BE-\u09CC\u09CD]/g,"").replace(/[^\u0980-\u09ffa-z0-9]+/g," ").replace(/\s+/g," ").trim()}function lev(e,t){var n=e.length,r=t.length;if(!n)return r;if(!r)return n;var a,i,o=[];for(a=0;a<=n;a++)o[a]=[a];for(i=0;i<=r;i++)o[0][i]=i;for(a=1;a<=n;a++)for(i=1;i<=r;i++)o[a][i]=Math.min(o[a-1][i]+1,o[a][i-1]+1,o[a-1][i-1]+(e[a-1]===t[i-1]?0:1));return o[n][r]}function storyTags(e){var t=(e.tags||[]).slice();e.genre&&-1===t.indexOf(e.genre)&&t.push(e.genre);var n={},r=[];return t.forEach(function(e){(e=String(e).trim().replace(/^#+/,"").replace(/\s+/g,""))&&!n[e]&&(n[e]=1,r.push(e))}),r.slice(0,4)}function storyFields(e){var t=(e.chapters||[]).map(function(e){return(e.title||"")+" "+(e.body||"").slice(0,400)}).join(" ");return{title:norm(e.title),author:norm(e.author),genre:norm(e.genre),body:norm(t),tags:norm(storyTags(e).join(" "))}}function scoreStory(e,t){var n,r,a=storyFields(e),i=0;for(n=0;n<t.length;n++){r=t[n];var o=-1!==a.title.indexOf(r),s=-1!==a.author.indexOf(r),l=-1!==a.genre.indexOf(r),c=-1!==a.body.indexOf(r),d=-1!==a.tags.indexOf(r);if(!(o||s||l||c||d))return-1;o&&(i+=10+(0===a.title.indexOf(r)?5:0)),s&&(i+=6),d&&(i+=8),l&&(i+=3),c&&(i+=2)}return i}function suggestStories(e,t){var n=norm(e);if(!n)return[];var r=n.split(" ").filter(Boolean);return STORIES.map(function(e){var t=norm(e.title).split(" ").filter(Boolean),a=0,i=99;return r.forEach(function(e,n){var r=99;t.forEach(function(t){var n=lev(e,t);-1===t.indexOf(e)&&-1===e.indexOf(t)||(n=Math.min(n,1)),n<r&&(r=n)}),0===n&&(i=r),a+=Math.max(0,8-r)}),-1!==norm(e.title).indexOf(n)&&(a+=20),{s:e,score:a,firstBest:i}}).filter(function(e){return e.score>=6&&e.firstBest<=2}).sort(function(e,t){return t.score-e.score}).slice(0,t||4).map(function(e){return e.s})}function applyFilters(){var e=STORIES.slice();if("all"!==activeGenre&&(e=e.filter(function(e){return e.genre===activeGenre})),searchText){var t=norm(searchText).split(" ").filter(Boolean);e=e.map(function(e){return{s:e,score:scoreStory(e,t)}}).filter(function(e){return e.score>=0}).sort(function(e,t){return t.score-e.score||(t.s.featured?1:0)-(e.s.featured?1:0)||t.s.createdAt-e.s.createdAt}).map(function(e){return e.s})}else e.sort(function(e,t){return(t.featured?1:0)-(e.featured?1:0)||t.createdAt-e.createdAt});filteredStories=e,renderedCount=0,feedEl.innerHTML="",renderMore()}function renderMore(){if(filteredStories.length){var e=filteredStories.slice(renderedCount,renderedCount+LAZY_STEP),t="";e.forEach(function(e,n){var r=renderedCount+n+1;t+=postHTML(e),r%AD_EVERY_POSTS===0&&(t+=adCardHTML(nextAd()))}),feedEl.insertAdjacentHTML("beforeend",t),armLazy(feedEl),renderedCount+=e.length,loadingMoreEl.hidden=renderedCount>=filteredStories.length}else if(loadingMoreEl.hidden=!0,searchText||"all"!==activeGenre){var n=searchText?suggestStories(searchText,4):[],r=n.length?'<p style="text-align:center;margin:6px 0 2px;color:var(--muted)">আপনি কি এগুলো খুঁজছিলেন?</p><p style="text-align:center">'+n.map(function(e){return'<button class="chip" type="button" data-suggest="'+esc(e.title)+'">'+esc(e.title)+"</button>"}).join(" ")+"</p>":"";feedEl.innerHTML='<p class="comment-empty" style="text-align:center;padding:24px 8px;">'+(searchText?"এই খোঁজে কোনো গল্প মেলেনি":"এই ধরনে এখনো গল্প নেই")+"</p>"+r+'<p style="text-align:center"><button class="chip" id="resetFilters" type="button">সব গল্প দেখুন</button></p>';var a=document.getElementById("resetFilters");a&&a.addEventListener("click",function(){searchText="",document.getElementById("searchBox").value="",activeGenre="all",renderChips(),applyFilters()}),Array.prototype.forEach.call(feedEl.querySelectorAll("[data-suggest]"),function(e){e.addEventListener("click",function(){searchText=e.getAttribute("data-suggest"),document.getElementById("searchBox").value=searchText,saveSearch(searchText),applyFilters()})})}else renderEmptyFeed()}function postHTML(e){var t=(e.chapters||[]).length,n=!!local.bookmarks[e.id],r=getComments(e),a="";(e.cover||"").trim()&&(a=lazyImgHTML(coverURL(e),"post-cover"+(0===t?" plain":"")));var i=e.featured?'<span class="post-pinned">★ আজকের গল্প</span>':"",o=[GENRE_LABEL[e.genre]||"",toBn(t)+" পর্ব",e.status||"চলমান"].filter(Boolean).join(" · "),s=storyTags(e),l=((e.chapters||[])[0]||{}).body||"",c='<div class="post-body"><h3 class="post-title">'+esc(e.title)+'</h3><p class="post-meta">'+esc(o)+"</p>"+storyExcerptHTML(l,e.id)+(s.length?'<p class="post-tags">'+s.map(function(e){return'<button class="tag" type="button" data-tag="'+esc(e)+'">#'+esc(e)+"</button>"}).join(" ")+"</p>":"");return 0===t&&(c+='<p class="post-coming">প্রথম পর্ব শীঘ্রই আসছে</p>'),c+="</div>",'<article class="post" data-story="'+e.id+'"><div class="post-head">'+postAvatarHTML(e)+'<div><div class="post-name">'+esc((e.author||"").trim()||"শব্দের শহর")+'<span class="post-verified" title="ভেরিফায়েড লেখক">'+WC_BADGE_SVG+'</span></div><div class="post-time">'+relTime(e.createdAt)+"</div></div>"+i+"</div>"+a+c+reactSummaryHTML(e)+'<div class="post-actions">'+reactButtonHTML(e)+'<button class="action-btn comment-btn" type="button" data-toggle-comments="'+e.id+'" aria-expanded="false" aria-label="মন্তব্য দেখুন">'+COMMENT_SVG+' <span class="count">'+toBn(r.length)+'</span></button><button class="action-btn'+(n?" on":"")+'" type="button" data-bookmark="'+e.id+'" aria-label="বুকমার্ক করুন">'+(n?STAR_FILLED_SVG:STAR_OUTLINE_SVG)+'</button><button class="action-btn share" type="button" data-share="'+e.id+'" aria-label="শেয়ার করুন">'+SHARE_SVG+'</button></div><div class="comments" data-comments="'+e.id+'">'+commentsHTML(e,!1)+"</div></article>"}var SEND_SVG='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>',activeReply=null;function commentsHTML(e,t){var n=getComments(e).slice().sort(function(e,t){return t.createdAt-e.createdAt}),r="";n.length?((t?n:n.slice(0,2)).forEach(function(t){r+=commentHTML(e,t,!1)}),!t&&n.length>2&&(r+='<button class="show-all-comments" type="button" data-show-all="'+e.id+'">সব মন্তব্য দেখুন · '+toBn(n.length)+"টি</button>")):r+='<p class="comment-empty">এখনো কোনো মন্তব্য নেই — গল্পটা কেমন লাগল, জানিয়ে যান।</p>';return activeReply&&activeReply.storyId===e.id&&(r+='<div class="reply-chip"><span>'+esc(activeReply.name)+' — কে উত্তর দিচ্ছেন</span><button type="button" data-reply-cancel="'+e.id+'" aria-label="উত্তর বাতিল">✕</button></div>'),r+='<div class="comment-box"><button type="button" class="reader-avatar-btn" data-identity="'+e.id+'" aria-label="আপনার পরিচয়">'+readerIdentityIconHTML(22)+'</button><input type="text" placeholder="মন্তব্য লিখুন…" data-comment-input="'+e.id+'"><button type="button" class="comment-send" data-send-comment="'+e.id+'" aria-label="মন্তব্য পাঠান">'+SEND_SVG+"</button></div>"}function commentHTML(e,t,n){var r=!!local.commentLikes[t.id],a=(t.likes||0)+(r?1:0),i=!!t.mine||local.name&&t.name===local.name,o=isAnonName(t.name),s='<div class="comment"><div class="comment-avatar'+(o?" anon":"")+'">'+(o?anonIconSVG(20):personIconSVG(20))+'</div><div class="comment-body"><div class="comment-bubble"><div class="comment-name">'+esc(displayName(t.name))+'</div><div class="comment-text">'+esc(t.text)+'</div></div><div class="comment-tools"><span class="comment-time">'+relTime(t.createdAt)+'</span><button type="button" class="'+(r?"on":"")+'" data-like-comment="'+t.id+'">পছন্দ · '+toBn(a)+"</button>"+(n?"":'<button type="button" data-reply-comment="'+e.id+":"+t.id+'">উত্তর দিন</button>')+(i?'<button type="button" data-delete-comment="'+e.id+":"+t.id+'">মুছুন</button>':"")+"</div>";return!n&&t.replies&&t.replies.length&&(s+='<div class="comment-replies">'+t.replies.slice().sort(function(e,t){return e.createdAt-t.createdAt}).map(function(t){return commentHTML(e,t,!0)}).join("")+"</div>"),s+="</div></div>"}function refreshComments(e){var t=STORIES.find(function(t){return t.id===e}),n=document.querySelector('[data-comments="'+e+'"]');t&&n&&(n.innerHTML=commentsHTML(t,"1"===n.dataset.showAll))}var identitySheet=null,identityBackdrop=null;function buildIdentitySheet(){(identityBackdrop=document.createElement("div")).className="sheet-backdrop",identityBackdrop.id="identityBackdrop",identityBackdrop.hidden=!0,(identitySheet=document.createElement("div")).className="share-sheet identity-sheet",identitySheet.id="identitySheet",identitySheet.hidden=!0,identitySheet.setAttribute("role","dialog"),identitySheet.setAttribute("aria-label","আপনার পরিচয়"),identitySheet.innerHTML='<div class="sheet-handle"></div><h3 class="sheet-title">আপনার নাম</h3><p class="identity-note">ঐচ্ছিক — না দিলে বেনামে দেখাবে</p><input class="letter-input" id="identityName" type="text" placeholder="নাম লিখুন" maxlength="40" autocomplete="name"><button class="write-cta" id="identitySave" type="button">সংরক্ষণ করুন</button><button class="sheet-close" id="identityAnon" type="button">বেনামে থাকুন</button><button class="sheet-close" id="identityClose" type="button">বন্ধ করুন</button>',document.body.appendChild(identityBackdrop),document.body.appendChild(identitySheet),identityBackdrop.addEventListener("click",closeIdentitySheet),identitySheet.querySelector("#identityClose").addEventListener("click",closeIdentitySheet),identitySheet.querySelector("#identityName").addEventListener("keydown",function(e){"Enter"===e.key&&(e.preventDefault(),identitySheet.querySelector("#identitySave").click())}),identitySheet.querySelector("#identitySave").addEventListener("click",function(){var e=(identitySheet.querySelector("#identityName").value||"").trim().slice(0,40);local.name=e,persist(),closeIdentitySheet(),renderReaderAvatars(),toast(e?"পরিচয় সংরক্ষণ হয়েছে":"বেনামে থাকছেন")}),identitySheet.querySelector("#identityAnon").addEventListener("click",function(){local.name="",persist(),closeIdentitySheet(),renderReaderAvatars(),toast("বেনামে থাকছেন")})}function openIdentitySheet(){identitySheet||buildIdentitySheet();var e=identitySheet.querySelector("#identityName");e.value=local.name||"",identitySheet.hidden=!1,identityBackdrop.hidden=!1,setTimeout(function(){e.focus()},60)}function closeIdentitySheet(){identitySheet&&(identitySheet.hidden=!0,identityBackdrop.hidden=!0)}function renderReaderAvatars(){for(var e=document.querySelectorAll("[data-identity]"),t=0;t<e.length;t++)e[t].innerHTML=readerIdentityIconHTML(22)}function renderShelf(){var e=STORIES.filter(function(e){return local.bookmarks[e.id]});e.length?(shelfFeedEl.innerHTML=e.map(function(e){return postHTML(e)}).join(""),armLazy(shelfFeedEl)):shelfFeedEl.innerHTML='<div class="empty-state"><div class="empty-visual empty-visual-small">'+heartSVG()+'</div><p class="empty-line">এখনো কিছু জমা হয়নি</p></div>'}function renderContinue(){var e=document.getElementById("continueSection");e&&(e.hidden=!0);var t=document.getElementById("continueList");t&&(t.innerHTML="")}var SEARCH_HISTORY_KEY="shobder-shohor-searches";function loadSearchHistory(){try{var e=JSON.parse(localStorage.getItem(SEARCH_HISTORY_KEY)||"[]");return Array.isArray(e)?e.filter(function(e){return"string"==typeof e&&e.trim()}).slice(0,6):[]}catch(e){return[]}}function saveSearch(e){if(e=(e||"").trim()){var t=loadSearchHistory().filter(function(t){return t!==e});t.unshift(e),t=t.slice(0,6);try{localStorage.setItem(SEARCH_HISTORY_KEY,JSON.stringify(t))}catch(e){}}}function renderSearchSug(){if(searchSugEl){var e=(document.getElementById("searchBox").value||"").trim(),t="",n=loadSearchHistory();n.length&&(t+='<div class="sug-row">'+n.map(function(e){return'<button class="chip" type="button" data-sug-recent="'+esc(e)+'">'+esc(e)+"</button>"}).join("")+"</div>"),t+='<div class="sug-row">'+GENRES.map(function(e){return'<button class="chip'+(activeGenre===e.key?" active":"")+'" type="button" data-genre="'+e.key+'">'+e.label+"</button>"}).join("")+"</div>";var r=e?suggestStories(e,4):[];r.length&&(t+='<div class="sug-row">'+r.map(function(e){return'<button class="chip" type="button" data-sug-story="'+esc(e.title)+'">'+esc(e.title)+"</button>"}).join("")+"</div>"),searchSugEl.innerHTML=t}}function showSearchSug(){renderSearchSug(),searchSugEl&&(searchSugEl.hidden=!1)}function hideSearchSug(){searchSugEl&&(searchSugEl.hidden=!0)}function renderChips(){renderSearchSug()}var writersView=document.getElementById("writersView"),writersListEl=document.getElementById("writersList"),writersListWrap=document.getElementById("writersListWrap"),writerProfileWrap=document.getElementById("writerProfileWrap"),writerHeadEl=document.getElementById("writerHead"),writerFeedEl=document.getElementById("writerFeed"),writersSearch="";function writerStats(e){var t=STORIES.filter(function(t){return(t.author||"")===e});return{stories:t.length,eps:t.reduce(function(e,t){return e+(t.chapters||[]).length},0),views:t.reduce(function(e,t){return e+(t.views||0)},0)}}function writerNames(){var e=[];return STORIES.forEach(function(t){var n=t.author||"শব্দের শহর";-1===e.indexOf(n)&&e.push(n)}),e}function writerPhoto(e){for(var t=0;t<STORIES.length;t++){var n=STORIES[t];if((n.author||"")===e){var r=(n.author_photo||n.authorPhoto||"").trim();if(r)return r}}return""}var WC_BADGE_SVG='<svg viewBox="0 0 64.41 65.33" aria-hidden="true"><g transform="translate(-1008.99 -1358.48)"><path fill="#8e2a46" d="M1068.69,1382.81l-.96-.46c-3.35-1.6-5.23-5.23-4.6-8.89l.18-1.05c1.15-6.65-5.71-11.81-11.78-8.86l-.96.47c-3.34,1.63-7.35.83-9.81-1.95l-.71-.8c-4.48-5.05-12.79-2.9-14.27,3.69l-.23,1.04c-.81,3.62-3.93,6.26-7.64,6.46l-1.07.06c-6.74.35-10.24,8.19-6.01,13.45l.67.83c2.33,2.89,2.44,6.98.28,10l-.62.87c-3.93,5.49.02,13.12,6.77,13.09h1.07c3.71-.02,6.98,2.44,8,6.01l.29,1.03c1.85,6.49,10.27,8.16,14.45,2.87l.66-.84c2.3-2.91,6.26-3.94,9.69-2.5l.98.41c6.23,2.61,12.78-2.94,11.25-9.51l-.24-1.04c-.84-3.62.83-7.35,4.08-9.13l.94-.51c5.92-3.24,5.67-11.83-.42-14.73Z"/><polyline fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" points="1029.5 1391.15 1037.65 1399.29 1053.45 1383.49"/></g></svg>',WC_STACKS_SVG='<svg viewBox="0 0 58.12 57.49" aria-hidden="true"><g transform="translate(-804.16 -1562.37)"><path fill="#a3a3a3" d="M852.9,1619.86h-25.27c-5.18,0-9.38-4.21-9.38-9.38v-25.27c0-5.18,4.21-9.38,9.38-9.38h25.27c5.17,0,9.38,4.21,9.38,9.38v25.27c0,5.18-4.21,9.38-9.38,9.38ZM827.63,1581.96c-1.79,0-3.25,1.46-3.25,3.25v25.27c0,1.79,1.46,3.25,3.25,3.25h25.27c1.79,0,3.25-1.46,3.25-3.25v-25.27c0-1.79-1.46-3.25-3.25-3.25h-25.27Z"/><path fill="#a3a3a3" d="M813.19,1606.65c-1.39,0-2.65-.95-2.98-2.36l-5.8-24.59c-.57-2.44-.16-4.96,1.16-7.09s3.39-3.62,5.84-4.19l24.59-5.8c2.44-.57,4.96-.16,7.09,1.16,2.13,1.32,3.62,3.39,4.19,5.83.39,1.65-.63,3.3-2.28,3.69-1.64.39-3.3-.63-3.69-2.28-.41-1.75-2.17-2.84-3.9-2.43l-24.59,5.8c-.85.2-1.57.71-2.03,1.45-.46.74-.6,1.61-.4,2.45l5.8,24.59c.39,1.65-.63,3.3-2.28,3.69-.24.06-.47.08-.71.08Z"/></g></svg>',WC_VIEWS_SVG='<svg viewBox="0 0 52.78 52.78" aria-hidden="true"><g transform="translate(-554.56 -1564.72)"><path fill="#a3a3a3" d="M580.95,1607.79c-9.2,0-16.68-7.48-16.68-16.68s7.48-16.68,16.68-16.68,16.68,7.48,16.68,16.68-7.48,16.68-16.68,16.68ZM580.95,1579.43c-6.44,0-11.68,5.24-11.68,11.68s5.24,11.68,11.68,11.68,11.68-5.24,11.68-11.68-5.24-11.68-11.68-11.68Z"/><path fill="#a3a3a3" d="M593.15,1617.5h-24.4c-7.83,0-14.19-6.37-14.19-14.19v-24.4c0-7.83,6.37-14.19,14.19-14.19h24.4c7.83,0,14.19,6.37,14.19,14.19v24.4c0,7.83-6.37,14.19,14.19,14.19ZM568.75,1569.72c-5.07,0-9.19,4.12-9.19,9.19v24.4c0,5.07,4.12,9.19,9.19,9.19h24.4c5.07,0,9.19-4.12,9.19-9.19v-24.4c0-5.07-4.12-9.19-9.19-9.19h-24.4Z"/></g></svg>';function writerAvatarHTML(e){var t=esc((e||"শ")[0]),n=writerPhoto(e);return n?'<img class="writer-photo" src="'+esc(thumbURL(n,200))+'" data-initial="'+t+'" alt="" onerror="window.__avatarFallback && window.__avatarFallback(this)">':'<span class="writer-avatar">'+t+"</span>"}function renderWriters(){var e=writerNames();if(writersSearch){var t=norm(writersSearch).split(" ").filter(Boolean);e=e.filter(function(e){var n=norm(e);return t.every(function(e){return-1!==n.indexOf(e)})})}e.sort(function(e,t){return writerStats(t).stories-writerStats(e).stories||(e<t?-1:1)}),writersListEl.innerHTML=e.map(function(e){var t=writerStats(e);return'<article class="writer-card" data-writer-row="'+esc(e)+'"><span class="wc-photo">'+writerAvatarHTML(e)+'</span><span class="wc-name-row"><span class="wc-name">'+esc(e)+'</span><span class="wc-verified" title="ভেরিফায়েড লেখক">'+WC_BADGE_SVG+'</span></span><span class="wc-stats"><span class="wc-stat">'+WC_VIEWS_SVG+"<b>"+compactBn(t.views)+'</b></span><span class="wc-stat">'+WC_STACKS_SVG+"<b>"+toBn(t.stories)+"</b></span></span></article>"}).join(""),armLazy(writersListEl)}window.__avatarFallback=function(e){var t=document.createElement("span");t.className="writer-avatar",t.textContent=e.dataset.initial||"শ",e.replaceWith(t)};var LETTER_ICON_SVG='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.2 2.4c.75.04 1.4.7 1.5 1.44l.01 5.98c-.12.91-.71 1.5-1.62 1.62l-7.9.02c-.19-.02-.34.03-.46.13l-3.32 4.41c-.41.41-1.01.31-1.14-.26V3.94c.01-.77.7-1.51 1.48-1.54z"/><path opacity=".55" d="M21.6 8.2l-.01 11.85c-.03.83-.79 1.59-1.64 1.51H8.85c-.91.07-1.56-.7-1.72-1.54l-.01-5.86c.13-.89.68-1.46 1.56-1.65l7.96-.01c.19.02.35-.03.48-.14l3.39-4.48c.37-.33.98-.2 1.06.31z"/></svg>',letterWriter=null,letterStoryId=null;function openWriter(e,fromFeed){if(e){homeView.hidden=!0,shelfView.hidden=!0,writersView.hidden=!1,setActiveNav(navWriters);var t=writerStats(e),n=STORIES.filter(function(t){return(t.author||"")===e});writerHeadEl.innerHTML='<button class="writers-back" type="button" data-'+(fromFeed?'home-back':'writers-back')+'><svg viewBox="165 970 870 610" aria-hidden="true"><defs><linearGradient id="gwBackGradW" x1="171.4" y1="1275.87" x2="1026.23" y2="1275.87" gradientUnits="userSpaceOnUse"><stop offset=".01" stop-color="#fd358a"/><stop offset="1" stop-color="#c11397"/></linearGradient></defs><path fill="url(#gwBackGradW)" d="M402.69,1338.92l152.31,154.41c15.67,15.88,13.82,60.74,1.35,77.33-13.29,17.67-66.49,31.02-83.43,14.61l-245.59-237.94c-20.27-19.64-78.45-66.26-46.59-97.54l276.11-271.06c24.76-24.31,64.99-25.27,88.64-7.7,25.53,18.97,29.35,67.58,7.66,89.69l-147.76,150.66,557.98,1.34c28.97.07,60.14,28.81,62.6,52.72,3.33,32.42-25.29,72.43-61.26,72.49l-562.02.98Z"/></svg> '+(fromFeed?'ফিড':'সব লেখক')+'</button><span class="wc-photo">'+writerAvatarHTML(e)+'</span><span class="wc-name-row"><span class="wc-name">'+esc(e)+'</span><span class="wc-verified" title="ভেরিফায়েড লেখক">'+WC_BADGE_SVG+'</span></span><span class="wc-stats"><span class="wc-stat">'+WC_VIEWS_SVG+"<b>"+compactBn(t.views)+'</b></span><span class="wc-stat">'+WC_STACKS_SVG+"<b>"+toBn(t.stories)+"</b></span></span>"+(n.length?'<button class="letter-btn" type="button" data-letter-writer="'+esc(e)+'">'+LETTER_ICON_SVG+" চিঠি পাঠান</button>":"");var r=STORIES.filter(function(t){return(t.author||"")===e});r.sort(function(e,t){return(t.featured?1:0)-(e.featured?1:0)||t.createdAt-e.createdAt}),writerFeedEl.innerHTML=r.map(postHTML).join(""),armLazy(writerHeadEl),armLazy(writerFeedEl),writersListWrap.hidden=!0,writerProfileWrap.hidden=!1,mastheadTitle.innerHTML='লেখক <span class="title-accent">লেখিকা</span>',mastheadTitle.setAttribute("title","লেখক লেখিকা"),document.title=e+" — শব্দের শহর",window.scrollTo(0,0)}}function showWritersList(){writerProfileWrap.hidden=!0,writersListWrap.hidden=!1,document.body.classList.add("writers-open"),document.getElementById("writersSearchHead").hidden=!1,mastheadTitle.innerHTML='লেখক <span class="title-accent">লেখিকা</span>',mastheadTitle.setAttribute("title","লেখক লেখিকা"),document.title="লেখক লেখিকা — শব্দের শহর",renderWriters(),window.scrollTo(0,0)}function countView(e){try{var t="ss-viewed-"+e;if(sessionStorage.getItem(t))return;sessionStorage.setItem(t,"1")}catch(e){}fetch(STORIES_URL+"/"+e+"/view",{method:"POST",mode:"cors"}).then(function(e){return e.json()}).then(function(t){var n=STORIES.find(function(t){return t.id===e});n&&t&&t.views&&(n.views=t.views)}).catch(function(){})}var shareSheet=document.getElementById("shareSheet"),shareBackdrop=document.getElementById("sheetBackdrop"),shareStory=null;function shareText(e){var t=(e.chapters||[]).length,n=(GENRE_LABEL[e.genre]||"")+" · "+toBn(t)+" পর্ব";return e.title+" — "+(e.author||"শব্দের শহর")+"\n"+n+"\n"+(e.synopsis||"")+"\nশব্দের শহরে পড়ুন: "+FB_PAGE_URL+"\n#শব্দেরশহর #বাংলাগল্প"}function copyShareText(e){var t=document.getElementById("copyInput");function n(){e.textContent="✓ কপি হয়েছে",e.hidden=!1}function r(){e.textContent="কপি হয়নি — আবার চেষ্টা করুন",e.hidden=!1}if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t.value).then(n,r);else{t.select();try{document.execCommand("copy")?n():r()}catch(e){r()}}}function setShareMore(e){document.getElementById("shareMore").hidden=!e;var t=document.getElementById("shareMoreBtn");t.classList.toggle("open",e),t.setAttribute("aria-expanded",e?"true":"false")}function openShare(e){shareStory=e;var t=shareText(e),n=FB_PAGE_URL;document.getElementById("shareFb").href="https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(n)+"&quote="+encodeURIComponent(t),document.getElementById("shareWa").href="https://wa.me/?text="+encodeURIComponent(t),document.getElementById("shareTg").href="https://t.me/share/url?url="+encodeURIComponent(n)+"&text="+encodeURIComponent(t),document.getElementById("shareX").href="https://twitter.com/intent/tweet?text="+encodeURIComponent(t),document.getElementById("shareLi").href="https://www.linkedin.com/sharing/share-offsite/?url="+encodeURIComponent(n),document.getElementById("shareGm").href="https://mail.google.com/mail/?view=cm&fs=1&to=&su="+encodeURIComponent(e.title)+"&body="+encodeURIComponent(t),document.getElementById("copyInput").value=t,document.getElementById("copyDone").hidden=!0,document.getElementById("nativeShareBtn").hidden=!navigator.share,setShareMore(!1),shareSheet.hidden=!1,shareBackdrop.hidden=!1}function closeShare(){shareSheet.hidden=!0,shareBackdrop.hidden=!0,shareStory=null,setShareMore(!1)}document.getElementById("shareClose").addEventListener("click",closeShare),shareBackdrop.addEventListener("click",closeShare),document.getElementById("shareMoreBtn").addEventListener("click",function(){setShareMore(document.getElementById("shareMore").hidden)}),document.getElementById("copyBtn").addEventListener("click",function(){copyShareText(document.getElementById("copyDone"))}),document.getElementById("shareImo").addEventListener("click",function(){copyShareText(document.getElementById("copyDone"))}),document.getElementById("shareIg").addEventListener("click",function(){copyShareText(document.getElementById("copyDone"))}),document.getElementById("nativeShareBtn").addEventListener("click",function(){shareStory&&navigator.share&&navigator.share({title:shareStory.title,text:shareText(shareStory),url:FB_PAGE_URL}).catch(function(){})});var tapTimes=[],titleNavTimer=null;function closeWrite(){document.getElementById("writeModal").hidden=!0,document.getElementById("writeBackdrop").hidden=!0}document.getElementById("mastheadTitle").addEventListener("click",function(){var e=Date.now();if((tapTimes=tapTimes.filter(function(t){return e-t<2500})).push(e),tapTimes.length>=5)return tapTimes=[],titleNavTimer&&(clearTimeout(titleNavTimer),titleNavTimer=null),document.getElementById("writeModal").hidden=!1,void(document.getElementById("writeBackdrop").hidden=!1);titleNavTimer&&clearTimeout(titleNavTimer),titleNavTimer=setTimeout(function(){titleNavTimer=null,tapTimes=[],document.getElementById("shelfView").hidden&&document.getElementById("writersView").hidden||showHome()},300)}),document.getElementById("writeClose").addEventListener("click",closeWrite),document.getElementById("writeBackdrop").addEventListener("click",closeWrite);var homeView=document.getElementById("homeView"),shelfView=document.getElementById("shelfView"),navHome=document.getElementById("navHome"),navWriters=document.getElementById("navWriters"),navShelf=document.getElementById("navShelf"),mastheadTitle=document.getElementById("mastheadTitle");function setActiveNav(e){[navHome,navWriters,navShelf].forEach(function(t){t.classList.toggle("active",t===e)})}function showHome(){homeView.hidden=!1,shelfView.hidden=!0,writersView.hidden=!0,document.body.classList.remove("writers-open"),document.getElementById("writersSearchHead").hidden=!0,setActiveNav(navHome),mastheadTitle.innerHTML='শব্দের <span class="title-accent">শহর</span>',mastheadTitle.setAttribute("title","শব্দের শহর"),document.title="শব্দের শহর — City of words",window.scrollTo(0,0)}function showShelf(){homeView.hidden=!0,shelfView.hidden=!1,writersView.hidden=!0,document.body.classList.remove("writers-open"),document.getElementById("writersSearchHead").hidden=!0,setActiveNav(navShelf),mastheadTitle.innerHTML='আমার <span class="title-accent">তাক</span>',mastheadTitle.setAttribute("title","আমার তাক"),document.title="আমার তাক — শব্দের শহর",renderShelf(),window.scrollTo(0,0)}function showWriters(){homeView.hidden=!0,shelfView.hidden=!0,writersView.hidden=!1,setActiveNav(navWriters),showWritersList()}navHome.addEventListener("click",showHome),navWriters.addEventListener("click",showWriters),navShelf.addEventListener("click",showShelf);var suppressReactClick=!1;document.addEventListener("click",function(e){if(!e.target.closest(".react-wrap"))for(var t=document.querySelectorAll(".react-wrap.picker-open"),n=0;n<t.length;n++)t[n].classList.remove("picker-open");var r=e.target.closest("[data-writer-row]");if(r)openWriter(r.dataset.writerRow,!1);else{var a=e.target.closest(".post-head");if(a){var i=a.closest("[data-story]");if(i){var o=STORIES.find(function(e){return e.id===+i.dataset.story});if(o&&(o.author||"").trim())return void openWriter(o.author.trim(),!0)}}if(e.target.closest("[data-writers-back]"))showWritersList();else if(e.target.closest("[data-home-back]"))showHome();else if(e.target.closest("[data-shelf-back]"))showHome();else{var s=e.target.closest("[data-tag]");if(s)return searchText="#"+s.getAttribute("data-tag"),document.getElementById("searchBox").value=searchText,saveSearch(searchText),searchWrap.hidden=!1,showHome(),applyFilters(),void window.scrollTo({top:0,behavior:"smooth"});var l,c,d=e.target.closest("[data-react],[data-react-pick],[data-toggle-comments],[data-bookmark],[data-share],[data-expand],[data-collapse],[data-send-comment],[data-show-all],[data-like-comment],[data-reply-comment],[data-reply-cancel],[data-delete-comment],[data-genre],[data-sug-recent],[data-sug-story],[data-letter-writer],[data-identity]");if(d)if(d.dataset.react){if(suppressReactClick)return void(suppressReactClick=!1);c=+d.dataset.react,"like"===local.reactions[c]?delete local.reactions[c]:local.reactions[c]="like",persist();var u=d.closest(".react-wrap");u&&u.classList.remove("picker-open"),updateReactUI(c,d.closest(".post"))}else if(d.dataset.reactPick){var h=d.dataset.reactPick.split(":");c=+h[0];var m=h[1];local.reactions[c]===m?delete local.reactions[c]:local.reactions[c]=m,persist();var p=d.closest(".react-wrap");p&&p.classList.remove("picker-open"),updateReactUI(c,d.closest(".post"))}else if(d.dataset.toggleComments){c=+d.dataset.toggleComments;var f=d.closest(".post");if(f){var v=f.classList.toggle("comments-open");if(d.classList.toggle("on",v),d.setAttribute("aria-expanded",v?"true":"false"),v){var g=f.querySelector('[data-comment-input="'+c+'"]');g&&setTimeout(function(){g.focus()},60)}}}else if(d.dataset.bookmark)c=+d.dataset.bookmark,local.bookmarks[c]=!local.bookmarks[c],persist(),d.classList.toggle("on",!!local.bookmarks[c]),d.innerHTML=local.bookmarks[c]?STAR_FILLED_SVG:STAR_OUTLINE_SVG,toast(local.bookmarks[c]?"তাকে রাখা হয়েছে":"তাক থেকে সরানো হয়েছে");else if(d.dataset.share)(l=STORIES.find(function(e){return e.id===+d.dataset.share}))&&openShare(l);else if(d.dataset.expand)expandPost(+d.dataset.expand,d.closest(".post"));else if(d.dataset.collapse)collapsePost(+d.dataset.collapse,d.closest(".post"));else if(d.dataset.letterWriter){var w=d.dataset.letterWriter,y=STORIES.filter(function(e){return(e.author||"")===w});if(!y.length)return void toast("এখনো কোনো গল্প নেই");letterWriter=w,letterStoryId=y[0].id,document.getElementById("letterTo").textContent=w+" — কে চিঠি",document.getElementById("letterName").value=local.name||"",letterSheet.hidden=!1,letterBackdrop.hidden=!1,document.getElementById("letterText").focus()}else if(d.dataset.sendComment){c=+d.dataset.sendComment,l=STORIES.find(function(e){return e.id===c});var S=document.querySelector('[data-comment-input="'+c+'"]'),E=(S.value||"").trim();if(!E)return void toast("মন্তব্য লিখুন");var L={id:"c"+Date.now(),name:(local.name||"").trim(),text:E,createdAt:Date.now(),likes:0,replies:[],mine:!0};if(activeReply&&activeReply.storyId===c){var x=local.comments[c]||[],b=null;x.forEach(function(e){e.id===activeReply.commentId&&(b=e)}),b?(b.replies=b.replies||[]).push(L):x.push(L),local.comments[c]=x,activeReply=null}else(local.comments[c]=local.comments[c]||[]).push(L);persist(),S.value="",refreshComments(c),updateReactUI(c)}else if(d.dataset.showAll){var T=document.querySelector('[data-comments="'+d.dataset.showAll+'"]');T&&(T.dataset.showAll="1",refreshComments(+d.dataset.showAll))}else if(d.dataset.likeComment){var k=d.dataset.likeComment;local.commentLikes[k]=!local.commentLikes[k],persist();var I=d.closest("[data-comments]");I&&refreshComments(+I.dataset.comments)}else if(d.dataset.replyComment){var _=d.dataset.replyComment.split(":"),B=+_[0],A=_[1],R=getComments(STORIES.find(function(e){return e.id===B})).filter(function(e){return e.id===A})[0];activeReply={storyId:B,commentId:A,name:R?displayName(R.name):"বেনামে"},refreshComments(B);var C=document.querySelector('.post[data-story="'+B+'"]');if(C){C.classList.add("comments-open");var M=C.querySelector("[data-toggle-comments]");M&&(M.classList.add("on"),M.setAttribute("aria-expanded","true"));var O=C.querySelector('[data-comment-input="'+B+'"]');O&&setTimeout(function(){O.focus()},60)}}else if(d.dataset.replyCancel){activeReply=null,refreshComments(+d.dataset.replyCancel);var H=document.querySelector('.post[data-story="'+d.dataset.replyCancel+'"]'),N=H&&H.querySelector('[data-comment-input="'+d.dataset.replyCancel+'"]');N&&N.focus()}else if(d.dataset.deleteComment){var G=d.dataset.deleteComment.split(":");if(confirm("মুছুন নিশ্চিত?")){var V=(local.comments[+G[0]]||[]).filter(function(e){return e.id!==G[1]&&(e.replies&&(e.replies=e.replies.filter(function(e){return e.id!==G[1]})),!0)});local.comments[+G[0]]=V,persist(),refreshComments(+G[0]),updateReactUI(+G[0])}}else void 0!==d.dataset.identity?openIdentitySheet():d.dataset.genre?(activeGenre=d.dataset.genre,renderChips(),hideSearchSug(),applyFilters()):(d.dataset.sugRecent||d.dataset.sugStory)&&(searchText=d.dataset.sugRecent||d.dataset.sugStory,document.getElementById("searchBox").value=searchText,saveSearch(searchText),hideSearchSug(),applyFilters())}}});var lpTimer=null,lpWrap=null,lpFired=!1;function clearLp(){lpTimer&&(clearTimeout(lpTimer),lpTimer=null),lpFired&&(suppressReactClick=!0,setTimeout(function(){suppressReactClick=!1},350)),lpFired=!1,lpWrap=null}if(document.addEventListener("touchstart",function(e){var t=e.target.closest?e.target.closest("[data-react]"):null;t&&(lpWrap=t.closest(".react-wrap"),lpFired=!1,lpTimer=setTimeout(function(){lpFired=!0,lpWrap&&lpWrap.classList.add("picker-open")},500))},{passive:!0}),document.addEventListener("touchend",clearLp),document.addEventListener("touchmove",function(){lpTimer&&(clearTimeout(lpTimer),lpTimer=null),lpWrap=null}),!document.getElementById("shobder-dbltap-style")){var _dblStyle=document.createElement("style");_dblStyle.id="shobder-dbltap-style",_dblStyle.textContent=".post-cover,.post-text{touch-action:manipulation;-webkit-tap-highlight-color:transparent}.shobder-love-burst{position:fixed;z-index:9999;pointer-events:none;display:flex;align-items:center;justify-content:center;animation:shobder-love-pop .9s ease-out forwards}@keyframes shobder-love-pop{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.15);opacity:1}45%{transform:scale(1);opacity:1}100%{transform:scale(1.1) translateY(-14px);opacity:0}}",(document.head||document.body).appendChild(_dblStyle)}var DBL_TAP_MS=300,DBL_SUPPRESS_MS=500,_dblLastTap={key:"",at:0},_dblSuppress={key:"",at:0};function dblKey(e,t){return e+":"+t}function dblTouchFired(e,t){_dblSuppress={key:dblKey(e,t),at:Date.now()}}function dblShouldDrop(e,t){return _dblSuppress.key===dblKey(e,t)&&(Date.now()-_dblSuppress.at>=DBL_SUPPRESS_MS?(_dblSuppress={key:"",at:0},!1):(_dblSuppress={key:"",at:0},!0))}function showLoveBurst(e){if(e&&e.getBoundingClientRect){var t=e.getBoundingClientRect();if(t.width&&t.height){var n=Math.max(72,Math.min(120,Math.round(.45*Math.min(t.width,t.height)))),r=document.createElement("div");r.className="shobder-love-burst",r.setAttribute("aria-hidden","true"),r.style.left=t.left+t.width/2-n/2+"px",r.style.top=t.top+t.height/2-n/2+"px",r.style.width=n+"px",r.style.height=n+"px",r.innerHTML=reactIconSVG("love",n),document.body.appendChild(r),setTimeout(function(){r.parentNode&&r.parentNode.removeChild(r)},950)}}}function loveStory(e,t){STORIES.find(function(t){return t.id===e})&&("love"!==local.reactions[e]&&(local.reactions[e]="love",persist(),updateReactUI(e,t?t.closest(".post"):null)),showLoveBurst(t))}function togglePostText(e,t){var n=t||document.querySelector('.post[data-story="'+e+'"]');n&&(n.querySelector(".post-text.expanded")?collapsePost(e,n):n.querySelector('[data-expand="'+e+'"]')&&expandPost(e,n))}function dblCoverOf(e){var t=e&&e.closest?e.closest(".post-cover"):null;if(!t)return null;var n=t.closest(".post");return n?{id:+n.dataset.story,img:t}:null}function dblTextOf(e){if(e&&e.closest&&e.closest("[data-expand],[data-collapse]"))return null;var t=e&&e.closest?e.closest(".post-text"):null;if(!t)return null;var n=t.closest(".post");return n?{id:+n.dataset.story,post:n}:null}function dblFireCover(e){loveStory(e.id,e.img)}function dblFireText(e){if(togglePostText(e.id,e.post),window.getSelection)try{window.getSelection().removeAllRanges()}catch(e){}}document.addEventListener("dblclick",function(e){var t=dblCoverOf(e.target);if(t)return e.preventDefault(),void(dblShouldDrop("cover",t.id)||dblFireCover(t));var n=dblTextOf(e.target);n&&(e.preventDefault(),dblShouldDrop("text",n.id)||dblFireText(n))}),document.addEventListener("touchend",function(e){var t=dblCoverOf(e.target),n=t?null:dblTextOf(e.target);if(t||n){var r=t?"cover":"text",a=t?t.id:n.id,i=Date.now(),o=dblKey(r,a);_dblLastTap.key===o&&i-_dblLastTap.at<DBL_TAP_MS?(_dblLastTap={key:"",at:0},t?(dblFireCover(t),dblTouchFired("cover",a)):(dblFireText(n),dblTouchFired("text",a))):_dblLastTap={key:o,at:i}}},{passive:!0});var finePointer=!1;try{finePointer=window.matchMedia("(pointer: fine)").matches}catch(e){}document.addEventListener("mouseover",function(e){if(finePointer){var t=e.target&&e.target.closest?e.target.closest(".react-wrap"):null;t&&(e.relatedTarget&&t.contains(e.relatedTarget)||t.classList.add("picker-open"))}}),document.addEventListener("keydown",function(e){if("Enter"===e.key){var t=e.target&&e.target.closest?e.target.closest("[data-comment-input]"):null;if(t){e.preventDefault();var n=t.getAttribute("data-comment-input"),r=document.querySelector('[data-send-comment="'+n+'"]');r&&r.click()}}});var sugSaveTimer=null;document.getElementById("searchBox").addEventListener("input",function(e){searchText=e.target.value.trim(),applyFilters(),renderSearchSug(),clearTimeout(sugSaveTimer),sugSaveTimer=setTimeout(function(){saveSearch(searchText)},800)}),document.getElementById("searchBox").addEventListener("focus",function(){showSearchSug()}),document.getElementById("searchBox").addEventListener("blur",function(){setTimeout(hideSearchSug,180)}),document.getElementById("searchBox").addEventListener("keydown",function(e){"Enter"===e.key?(saveSearch(searchText),hideSearchSug()):"Escape"===e.key&&(hideSearchSug(),e.target.blur())}),document.addEventListener("click",function(e){!searchSugEl||searchSugEl.hidden||e.target.closest("#searchWrap")||hideSearchSug()}),document.getElementById("writersSearchBox").addEventListener("input",function(e){writersSearch=e.target.value.trim(),renderWriters(),showWritersSug()});var writersSugEl=document.getElementById("writersSug"),writersBoxEl=document.getElementById("writersSearchBox");function showWritersSug(){if(writersSugEl&&writersBoxEl){var e=writersBoxEl.value.trim();if(!e)return writersSugEl.hidden=!0,void(writersSugEl.innerHTML="");var t=norm(e),n=writerNames().filter(function(e){return-1!==norm(e).indexOf(t)}).slice(0,5);if(!n.length)return writersSugEl.hidden=!0,void(writersSugEl.innerHTML="");writersSugEl.innerHTML=n.map(function(t){var n=t.toLowerCase().indexOf(e.toLowerCase()),r=n>=0?esc(t.slice(0,n))+"<b>"+esc(t.slice(n,n+e.length))+"</b>"+esc(t.slice(n+e.length)):esc(t);return'<button type="button" data-wsug="'+esc(t)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg><span>'+r+"</span></button>"}).join(""),writersSugEl.hidden=!1}}writersBoxEl.addEventListener("focus",showWritersSug),writersBoxEl.addEventListener("keydown",function(e){"Escape"===e.key&&writersSugEl&&(writersSugEl.hidden=!0,writersBoxEl.blur())}),writersSugEl.addEventListener("mousedown",function(e){var t=e.target.closest?e.target.closest("[data-wsug]"):null;t&&(e.preventDefault(),writersBoxEl.value=t.getAttribute("data-wsug"),writersSearch=writersBoxEl.value.trim(),renderWriters(),writersSugEl.hidden=!0,writersBoxEl.focus())}),document.addEventListener("click",function(e){!writersSugEl||writersSugEl.hidden||e.target===writersBoxEl||writersSugEl.contains(e.target)||(writersSugEl.hidden=!0)});var observer=new IntersectionObserver(function(e){e[0].isIntersecting&&renderedCount<filteredStories.length&&renderMore()},{rootMargin:"400px"});function pingHealth(){!document.hidden&&navigator.onLine&&fetch(HEALTH_URL,{mode:"no-cors",cache:"no-store",keepalive:!0}).catch(function(){})}observer.observe(sentinelEl),pingHealth(),setInterval(pingHealth,6e5),document.addEventListener("visibilitychange",function(){document.hidden||pingHealth()}),window.addEventListener("online",pingHealth),function(){var e="ss-theme",t=document.documentElement;try{"dark"===localStorage.getItem(e)&&t.setAttribute("data-theme","dark")}catch(e){}var n=document.getElementById("themeToggle");n&&n.addEventListener("click",function(){var n="dark"!==t.getAttribute("data-theme");n?t.setAttribute("data-theme","dark"):t.removeAttribute("data-theme");try{localStorage.setItem(e,n?"dark":"light")}catch(e){}})}();var letterSheet=document.getElementById("letterSheet"),letterBackdrop=document.getElementById("letterBackdrop");function closeLetter(){letterSheet.hidden=!0,letterBackdrop.hidden=!0,letterWriter=null}document.getElementById("letterClose").addEventListener("click",closeLetter),letterBackdrop.addEventListener("click",closeLetter),document.getElementById("letterSend").addEventListener("click",function(){var e=(document.getElementById("letterName").value||"").trim()||local.name||"বেনামে",t=(document.getElementById("letterText").value||"").trim();t?letterStoryId?(local.name=e,persist(),fetch(LETTERS_URL,{method:"POST",mode:"cors",headers:{"Content-Type":"application/json"},body:JSON.stringify({story_id:letterStoryId,reader_name:e,text:t})}).then(function(e){if(!e.ok)throw new Error("bad");return e.json()}).then(function(){document.getElementById("letterText").value="",closeLetter(),toast("চিঠি পাঠানো হয়েছে")}).catch(function(){toast("চিঠি পাঠানো যায়নি — আবার চেষ্টা করুন")})):toast("চিঠি পাঠানো যায়নি"):toast("চিঠি লিখুন")});var BN_GENRE={"রোমান্টিক":"romantic","নাটকীয়":"drama","রহস্য":"thriller","চিঠি":"letter"};function mapStory(e){var t=Date.parse(e.created||"")||Date.now(),n=(e.chapters||[]).map(function(e){return{id:e.id,title:e.title||"",body:e.text||""}}),r=n.length&&n[0].body||"";return{id:e.id,title:e.title||"",author:e.author||"শব্দের শহর",author_photo:e.author_photo||"",synopsis:storyExcerpt(r),genre:BN_GENRE[e.genre]||e.genre||"romantic",cover:e.cover||"",coverVariant:1,createdAt:t,status:(n.length,"চলমান"),featured:!!e.pinned,views:e.views||0,likes:e.likes||0,chapters:n,comments:[]}}var STORIES_CACHE_KEY="shobder-shohor-stories-v1",STORIES_CACHE_TTL=3e5;function readStoriesCache(){try{var e=JSON.parse(localStorage.getItem(STORIES_CACHE_KEY)||"null");return e&&Array.isArray(e.list)&&e.savedAt?e:null}catch(e){return null}}function writeStoriesCache(e){try{localStorage.setItem(STORIES_CACHE_KEY,JSON.stringify({savedAt:Date.now(),list:e}))}catch(e){}}function fetchStories(){fetch(STORIES_URL,{mode:"cors"}).then(function(e){if(!e.ok)throw new Error("bad");return e.json()}).then(function(e){var t=e&&e.stories||[];if(t.length){var n=readStoriesCache();writeStoriesCache(t),n&&JSON.stringify(n.list)===JSON.stringify(t)||(STORIES=t.map(mapStory),searchWrap.hidden=!1,renderChips(),renderContinue(),applyFilters())}}).catch(function(){})}var _cachedStories=readStoriesCache();(_cachedStories&&Date.now()-_cachedStories.savedAt<STORIES_CACHE_TTL||_cachedStories)&&(STORIES=_cachedStories.list.map(mapStory)),fetchStories(),fetchAds(),STORIES.length&&(searchWrap.hidden=!1),renderChips(),renderContinue(),applyFilters();
+/* শব্দের শহর — গেটওয়ে (স্ট্যাটিক)
+   ড্যাশবোর্ডের পাবলিক /api/stories থেকে গল্প আসে (fetch); ড্যাশবোর্ড
+   না-জাগলে বা নেট না থাকলে ফিড খালি থাকে — পুরনো STORIES অ্যারে
+   শুধু ফলব্যাক। আলাদা গল্পের তালিকার পাতা নেই — ফিডই আছে, আর
+   লেখকের প্রোফাইলে তার গল্পগুলো ফিডের মতোই আসে। */
+
+'use strict';
+
+/* ---------- ঠিকানা ---------- */
+var ADS_API_URL = 'https://shobder-shohor-dashboard.onrender.com';
+var STORIES_URL = ADS_API_URL + '/api/stories';
+var LETTERS_URL = ADS_API_URL + '/api/letters';
+var HEALTH_URL = ADS_API_URL + '/health';
+var ADS_URL = ADS_API_URL + '/api/ads';
+var ADVERTISE_URL = ADS_API_URL + '/advertise';
+var JOIN_URL = ADS_API_URL + '/join';
+var FB_PAGE_URL = 'https://www.facebook.com/61570767668269';
+var DASHBOARD_URL = ADS_API_URL;
+
+/* ---------- গল্পের তথ্য ----------
+   আপাতত খালি — লাইব্রেরিতে কোনো গল্প নেই (v13-এর মতোই)।
+   গল্পের আকার (ড্যাশবোর্ড থেকে এলে):
+   { id, title, author, synopsis, genre: 'romantic'|'drama'|'thriller'|'letter',
+     coverVariant: 1|2, createdAt: মিলিসেকেন্ড, status: 'চলমান'|'সমাপ্ত',
+     featured: true|false,
+     chapters: [{ id, title, body }],
+     comments: [{ id, name, text, createdAt, likes, replies: [{ id, name, text, createdAt, likes }] }] } */
+var STORIES = [];
+
+var LAZY_STEP = 4;      /* v13: একবারে ৪টি পোস্ট */
+var AD_EVERY_POSTS = 7; /* v13: প্রতি ৭টি পোস্ট পর বিজ্ঞাপন */
+var GENRES = [
+  { key: 'all', label: 'সব' },
+  { key: 'romantic', label: 'রোমান্টিক' },
+  { key: 'drama', label: 'নাটকীয়' },
+  { key: 'thriller', label: 'রহস্য' },
+  { key: 'letter', label: 'চিঠি' }
+];
+var GENRE_LABEL = { romantic: 'রোমান্টিক', drama: 'নাটকীয়', thriller: 'রহস্য', letter: 'চিঠি' };
+
+/* ---------- স্থানীয় অবস্থা (শুধু এই ডিভাইসে থাকে) ---------- */
+var LS_KEY = 'shobder-shohor-local-v1';
+var local = { reactions: {}, bookmarks: {}, comments: {}, commentLikes: {}, progress: {}, name: '' };
+try {
+  var saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+  if (saved) local = saved;
+} catch (e) {}
+/* পুরনো একটিমাত্র লাইক (boolean) থাকলে সেটাই 'like' রিঅ্যাকশন হয়ে যায় */
+if (local.likes && !local.reactions) {
+  local.reactions = {};
+  Object.keys(local.likes).forEach(function (id) { if (local.likes[id]) local.reactions[id] = 'like'; });
+  delete local.likes;
+  persist();
+}
+if (!local.reactions) local.reactions = {};
+/* পাঠকের স্থায়ী পরিচয়-চাবি — নাম ছাড়া প্রতিক্রিয়া/মন্তব্য ডিডুপের জন্য */
+if (!local.readerId) {
+  local.readerId = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  persist();
+}
+function persist() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(local)); } catch (e) {}
+}
+
+/* ---------- বাংলা সংখ্যা ও সময় ---------- */
+var BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+function toBn(n) { return String(n).replace(/[0-9]/g, function (d) { return BN_DIGITS[+d]; }); }
+function compactBn(n) { n = +n || 0; return n >= 1000 ? toBn(Math.round(n / 1000)) + 'k' : toBn(n); }
+function relTime(ts) {
+  var s = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (s < 60) return 'এইমাত্র';
+  var m = Math.floor(s / 60);
+  if (m < 60) return toBn(m) + ' মিনিট আগে';
+  var h = Math.floor(m / 60);
+  if (h < 24) return toBn(h) + ' ঘণ্টা আগে';
+  var d = Math.floor(h / 24);
+  if (d < 30) return toBn(d) + ' দিন আগে';
+  return new Date(ts).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+
+/* ---------- গল্পের লেখা — ফেসবুকের মতো ভেসে চলা অনুচ্ছেদ ----------
+   BEGIN STORY TEXT
+   জমা লেখায় প্রতিটা বাক্য আলাদা লাইনে থাকে, আর প্রতিটা পর্বের গোড়ায়
+   তথ্যের তিন লাইন থাকে (লেখা / পর্ব / কপি-নিষেধ)। দেখানোর সময়:
+   তথ্যের লাইনগুলো গল্পের মুখ থেকে সরিয়ে ছোট ম্লান মেটা হিসেবে ওপরে
+   রাখা হয়; একটানা লাইনগুলো জোড়া লেগে অনুচ্ছেদ হয় (ফাঁকা লাইন =
+   নতুন অনুচ্ছেদ)। জমা লেখা একটুও বদলায় না — শুধু দেখানোটা বদলায়। */
+function isBylineLine(line) {
+  if (/^লেখা\s*:/.test(line)) return true;
+  if (/^পর্ব[-\s]*[০-৯0-9]+/.test(line)) return true;
+  /* নিষেধ-নোটিশ: ❌ থাকলেই, বা 'কপি করা' + 'নিষিদ্ধ' দুটোই থাকলে —
+     শুধু একটা শব্দ থাকলে গল্পের লাইন হতে পারে, তাই দুটোই চাই */
+  if (line.indexOf('❌') !== -1) return true;
+  if (line.indexOf('কপি করা') !== -1 && line.indexOf('নিষিদ্ধ') !== -1) return true;
+  if (/^#/.test(line)) return true;
+  return false;
+}
+function formatStoryText(raw) {
+  var lines = String(raw || '').split(/\r?\n/);
+  var byline = [];
+  var i = 0;
+  /* গোড়ার তথ্য-ব্লক: ফাঁকা লাইন পেরিয়ে শুধু তথ্যের লাইন নেওয়া */
+  while (i < lines.length) {
+    var t = lines[i].trim();
+    if (!t) { i++; continue; }
+    if (isBylineLine(t)) { byline.push(t); i++; continue; }
+    break;
+  }
+  /* বাকি লেখা: একটানা লাইন জোড়া লেগে অনুচ্ছেদ; ফাঁকা লাইন ভাঙে।
+     মাঝখানে পড়ে থাকা তথ্যের লাইনও (ক্রেডিট/নোটিশ) গল্প নয় — বাদ
+     যায়, অনুচ্ছেদ ভাঙে না; তাই ঝলকে তা কোনোভাবেই আসতে পারে না। */
+  var paras = [];
+  var buf = [];
+  for (; i < lines.length; i++) {
+    var l = lines[i].trim();
+    if (!l) {
+      if (buf.length) { paras.push(buf.join(' ')); buf = []; }
+      continue;
+    }
+    if (isBylineLine(l)) continue;
+    buf.push(l);
+  }
+  if (buf.length) paras.push(buf.join(' '));
+  /* একই তথ্যের লাইন দুবার থাকলেও একবারই দেখাবে — দুইবারের অপশন নেই */
+  byline = byline.filter(function (t, idx) { return byline.indexOf(t) === idx; });
+  return { byline: byline.join(' · '), paras: paras };
+}
+/* ফিডের ঝলক — লেখকের লেখা প্রথম দুই লাইন (এন্টারে ভাঙা লাইনই লাইন)।
+   তথ্যের লাইন বাদ; লেখকের এন্টারের ভাঙন থাকে — জোড়া লাগে না। */
+function storyFirstLines(raw, n) {
+  var lines = String(raw || '').split(/\r?\n/);
+  var i = 0;
+  /* গোড়ার তথ্য-ব্লক বাদ — formatStoryText-এর মতোই */
+  while (i < lines.length) {
+    var t = lines[i].trim();
+    if (!t) { i++; continue; }
+    if (isBylineLine(t)) { i++; continue; }
+    break;
+  }
+  var out = [];
+  var more = false;
+  for (; i < lines.length; i++) {
+    var l = lines[i].trim();
+    if (!l) continue;
+    /* মাঝের তথ্য-লাইনও বাদ — ঝলক/সারাংশে ক্রেডিট কখনো আসে না */
+    if (isBylineLine(l)) continue;
+    if (out.length < n) { out.push(l); continue; }
+    more = true;
+    break;
+  }
+  return { lines: out, hasMore: more };
+}
+function storyExcerpt(raw) {
+  return storyFirstLines(raw, 2).lines.join('\n');
+}
+/* ঝলকের লাইন-নিয়ম — ছবিটাই সেফ মার্জিন (2026-12-06, বাধ্যতামূলক):
+   লেখা ছবির শুরু থেকে শুরু, ছবির শেষ মাথায় গিয়ে শেষ; লাইন পুরো
+   ভরার আগে পরের লাইনে যায় না; বড় শব্দ আস্তটাই নিচে নামে (মাঝখানে
+   ভাঙে না, ছবির বাইরে যায় না)। প্রতি লাইনে ~১৮ শব্দ লক্ষ্য — শব্দ
+   বড় হলে কম শব্দও চলবে, কারণ মাপটাই ঠিক করে কতটা ধরবে। দুই লাইন;
+   দ্বিতীয় লাইনের শেষে দুই শব্দের মতো ফাঁকা রেখে সেখানেই "আরও পড়ুন"
+   বসে। চাপলে পোস্টটা একই পাতায় ফেসবুকের মতো বড় হয়ে খোলে ("কম পড়ুন"
+   চাপলে আবার দুই লাইনে ফেরে); অন্য কোনো পাতায় যায় না। */
+var PREVIEW_TARGET_WORDS = 18;
+var PREVIEW_MORE_RESERVE_WORDS = 2; /* ২য় লাইনে দুই শব্দের ফাঁকা */
+var _pvSizer = null, _pvSpan = null, _pvMoreW = 60;
+function previewSizer() {
+  if (_pvSizer) return _pvSizer;
+  var d = document.createElement('div');
+  d.setAttribute('aria-hidden', 'true');
+  d.style.cssText = 'position:absolute;left:-99999px;top:0;visibility:hidden;pointer-events:none;margin:0;padding:0;';
+  var sp = document.createElement('span');
+  sp.style.cssText = 'font-family:\'Noto Serif Bengali\',Georgia,serif;font-size:.98rem;line-height:1.9;white-space:normal;word-break:normal;overflow-wrap:normal;';
+  var mo = document.createElement('span');
+  mo.style.cssText = 'font-family:\'Noto Serif Bengali\',Georgia,serif;font-size:.8rem;line-height:1.5;white-space:nowrap;';
+  mo.textContent = 'আরও পড়ুন';
+  d.appendChild(sp); d.appendChild(mo);
+  document.body.appendChild(d);
+  _pvMoreW = mo.offsetWidth || 60;
+  mo.style.display = 'none';
+  _pvSizer = d; _pvSpan = sp;
+  return d;
+}
+function previewTextWidth() {
+  var el = document.querySelector('.post-text') || document.querySelector('.post') || document.querySelector('.feed');
+  if (el && el.clientWidth) return el.clientWidth;
+  return (document.documentElement.clientWidth || 360);
+}
+function twoLinePreviewWords(paras) {
+  var lines = [], cur = [], more = false;
+  function target(idx) { return idx === 0 ? PREVIEW_TARGET_WORDS : PREVIEW_TARGET_WORDS - PREVIEW_MORE_RESERVE_WORDS - 3; }
+  for (var pi = 0; pi < paras.length && !more; pi++) {
+    var words = paras[pi].split(/\s+/).filter(Boolean);
+    for (var wi = 0; wi < words.length; wi++) {
+      if (cur.length >= target(lines.length)) {
+        lines.push(cur); cur = [];
+        if (lines.length === 2) { more = true; break; }
+      }
+      cur.push(words[wi]);
+    }
+    if (more) break;
+    if (pi < paras.length - 1 && cur.length) {
+      lines.push(cur); cur = [];
+      if (lines.length === 2) { more = true; break; }
+    }
+  }
+  if (cur.length) lines.push(cur);
+  return { lines: lines.slice(0, 2).map(function (l) { return l.join(' '); }), hasMore: more };
+}
+function twoLinePreview(raw) {
+  var paras = formatStoryText(raw).paras;
+  if (!paras.length) return { lines: [], hasMore: false };
+  if (!document.body) return twoLinePreviewWords(paras);
+  var sizer = previewSizer();
+  var w = previewTextWidth();
+  sizer.style.width = w + 'px';
+  _pvSpan.textContent = 'অ';
+  var lineH = sizer.offsetHeight || 30;
+  var lines = [], cur = [], avgW = 40, used = 0, total = 0;
+  paras.forEach(function (p) { total += p.split(/\s+/).filter(Boolean).length; });
+  function text(ws) { return ws.join(' '); }
+  function fits(ws) { _pvSpan.textContent = text(ws); return sizer.offsetHeight <= lineH; }
+  function spanW(ws) { _pvSpan.textContent = text(ws); return _pvSpan.offsetWidth || 0; }
+  function pushLine() {
+    if (!cur.length) return;
+    if (lines.length === 0) avgW = (spanW(cur) / cur.length) || 40;
+    lines.push(cur); cur = [];
+  }
+  for (var pi = 0; pi < paras.length && lines.length < 2; pi++) {
+    var words = paras[pi].split(/\s+/).filter(Boolean);
+    for (var wi = 0; wi < words.length; wi++) {
+      var word = words[wi];
+      if (!cur.length) { cur.push(word); used++; continue; }
+      var test = cur.concat([word]);
+      if (lines.length === 0) {
+        if (!fits(test)) { pushLine(); cur = [word]; used++; }
+        else { cur = test; used++; }
+      } else {
+        var reserve = _pvMoreW + PREVIEW_MORE_RESERVE_WORDS * avgW;
+        if (!fits(test) || (spanW(test) + reserve > w)) {
+          pushLine();
+          return { lines: lines.slice(0, 2).map(text), hasMore: used < total };
+        }
+        cur = test; used++;
+      }
+    }
+    if (lines.length < 2 && cur.length) pushLine();
+  }
+  if (cur.length && lines.length < 2) pushLine();
+  return { lines: lines.slice(0, 2).map(text), hasMore: used < total };
+}
+/* ফিডের ঝলকের HTML — বহমান লেখা থেকে দুই লাইন (ছবির শুরু থেকে
+   শেষ মাথা পর্যন্ত ভরে); "আরও পড়ুন" লেখাটাই দুই লাইনের শেষ মাথায়
+   বসে (বাটনের আকার নয়) — শুধু দুই লাইন পূর্ণ হলে আর আরও লেখা
+   থাকলে; দুই লাইন না ভরলে আরও পড়ুন থাকে না। চাপলে একই পাতায়
+   পোস্টটা বড় হয়ে খোলে (পাঠক পাতায় যায় না)। */
+function storyExcerptHTML(raw, storyId) {
+  var pv = twoLinePreview(raw);
+  if (!pv.lines.length) return '';
+  var html = '<p class="post-text" data-preview="' + storyId + '">' +
+    pv.lines.map(function (l) { return esc(l); }).join('<br>');
+  if (pv.hasMore) html += ' <button type="button" class="see-more" data-expand="' + storyId + '">আরও পড়ুন</button>';
+  return html + '</p>';
+}
+/* আরও পড়ুন — একই পাতায় পোস্টটা বড় করে খোলে (ফেসবুকের মতো) */
+function expandPost(storyId, postEl) {
+  var story = STORIES.find(function (s) { return s.id === storyId; });
+  /* একই গল্প হোম ফিডে আর লেখকের প্রোফাইলে দুই জায়গায় থাকতে পারে —
+     যেই পোস্টে চাপ পড়েছে সেই পোস্টটাই খুলবে, প্রথমটা নয় */
+  var post = postEl || document.querySelector('.post[data-story="' + storyId + '"]');
+  if (!story || !post) return;
+  /* পাঠক পাতা উঠে গেছে — পড়া মানেই আরও পড়ুনে খোলা; ভিউ এখানেই
+     এক সেশনে একবার গোনা হয়, আগের মতো। */
+  countView(storyId);
+  var p = post.querySelector('.post-text[data-preview]');
+  if (!p) return;
+  /* আগের খোলা-বন্ধের ফেলে যাওয়া তথ্য-লাইন থাকলে সরাও — নইলে জমে দুবার হয় */
+  post.querySelectorAll('.story-byline').forEach(function (el) { el.remove(); });
+  var firstBody = ((story.chapters || [])[0] || {}).body || '';
+  var tmp = document.createElement('div');
+  tmp.innerHTML = storyTextHTML(firstBody, 'post-text');
+  var paras = tmp.querySelectorAll('.post-text');
+  if (!paras.length) return;
+  paras.forEach(function (el) { el.classList.add('expanded'); });
+  var last = paras[paras.length - 1];
+  last.insertAdjacentHTML('beforeend', ' <button type="button" class="see-more" data-collapse="' + storyId + '">কম পড়ুন</button>');
+  p.outerHTML = tmp.innerHTML;
+}
+/* কম পড়ুন — আবার দুই লাইনের ঝলকে ফেরে */
+function collapsePost(storyId, postEl) {
+  var story = STORIES.find(function (s) { return s.id === storyId; });
+  var post = postEl || document.querySelector('.post[data-story="' + storyId + '"]');
+  if (!story || !post) return;
+  var firstBody = ((story.chapters || [])[0] || {}).body || '';
+  var expanded = post.querySelectorAll('.post-text.expanded');
+  if (!expanded.length) return;
+  var html = storyExcerptHTML(firstBody, storyId);
+  expanded[0].outerHTML = html;
+  for (var i = 1; i < expanded.length; i++) expanded[i].remove();
+  /* ঝলকে তথ্য-লাইন থাকে না — খোলার সময়ের তথ্য-লাইনটাও সরিয়ে দাও */
+  post.querySelectorAll('.story-byline').forEach(function (el) { el.remove(); });
+}
+/* ফন্ট/আকার বদলালে ঝলক আবার মেপে নিই — ছবির মার্জিন বদলালে লাইনও বদলায় */
+function refitPreviews() {
+  if (!window.STORIES || !document.body) return;
+  document.querySelectorAll('.post-text[data-preview]').forEach(function (p) {
+    var id = +p.getAttribute('data-preview');
+    var story = STORIES.find(function (s) { return s.id === id; });
+    if (!story) return;
+    var firstBody = ((story.chapters || [])[0] || {}).body || '';
+    var html = storyExcerptHTML(firstBody, id);
+    if (!html) return;
+    var post = p.closest('.post');
+    p.outerHTML = html;
+    /* ঝলকে তথ্য-লাইন থাকে না — পুরোনো বিল্ডের ফেলে যাওয়া তথ্য-লাইন
+       থাকলে এখানেই সরিয়ে দাও, যাতে ঝলক কখনো দাগি না থাকে */
+    if (post) post.querySelectorAll('.story-byline').forEach(function (el) { el.remove(); });
+  });
+}
+var _refitT = null;
+function scheduleRefit() { clearTimeout(_refitT); _refitT = setTimeout(refitPreviews, 200); }
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { refitPreviews(); });
+window.addEventListener('load', function () { setTimeout(refitPreviews, 300); });
+window.addEventListener('resize', scheduleRefit);
+/* গল্পের লেখা HTML-এ: তথ্য-মেটা + প্রতি অনুচ্ছেদ আলাদা <p> */
+function storyTextHTML(raw, paraClass, paraAttr) {
+  var f = formatStoryText(raw);
+  var html = '';
+  if (f.byline) html += '<div class="story-byline">' + esc(f.byline) + '</div>';
+  html += f.paras.map(function (p, idx) {
+    return '<p class="' + paraClass + (idx === 0 ? ' first' : '') + '"' + (paraAttr || '') + '>' + esc(p) + '</p>';
+  }).join('');
+  return html;
+}
+/* END STORY TEXT */
+
+/* ---------- টোস্ট ---------- */
+var toastEl = document.getElementById('toast');
+var toastTimer = null;
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { toastEl.hidden = true; }, 2600);
+}
+
+/* ---------- বিজ্ঞাপন ---------- */
+var paidAds = [];
+var adCursor = 0;
+/* বিজ্ঞাপন — পাকাপোক্ত: ড্যাশবোর্ড ধীর/বন্ধ থাকলেও ফিড কখনো ভাঙে না;
+   খারাপ এন্ট্রি, ভাঙা ছবি/ভিডিও, ভুল লিংক — সবকিছুর ফলব্যাক আছে। */
+var houseBanner = null, bookUrl = '';
+function adButtonType(link) {
+  var l = (link || '').toLowerCase();
+  if (l.indexOf('wa.me') !== -1 || l.indexOf('api.whatsapp.com') !== -1) return 'whatsapp';
+  if (l.indexOf('tel:') === 0) return 'call';
+  if (l.indexOf('facebook.com') !== -1 || l.indexOf('fb.com') !== -1) return 'facebook';
+  return 'website';
+}
+function adButtonLabel(ad) {
+  if (ad && ad.button_label) return ad.button_label;
+  return { whatsapp: 'WhatsApp', facebook: 'Facebook', call: 'Call Now', website: 'Visit Website' }[adButtonType(ad && ad.link)];
+}
+function adButtonIcon(type) {
+  var paths = {
+    whatsapp: 'M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z',
+    facebook: 'M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z',
+    call: 'M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z'
+  };
+  if (type === 'website') return '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.9 5.7 3.9 9s-1.4 6.4-3.9 9c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3z"/></svg>';
+  return '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="' + paths[type] + '"/></svg>';
+}
+function safeAdLink(link) {
+  var l = (link || '').trim();
+  if (/^(https?:\/\/|tel:)/i.test(l)) return l;
+  return FB_PAGE_URL;
+}
+function fetchAds() {
+  var ctrl = new AbortController();
+  var timer = setTimeout(function () { ctrl.abort(); }, 8000);
+  fetch(ADS_URL, { signal: ctrl.signal, cache: 'no-store' })
+    .then(function (r) { if (!r.ok) throw new Error('ads ' + r.status); return r.json(); })
+    .then(function (data) {
+      /* শুধু ঠিকঠাক এন্ট্রিই নেওয়া হয় — ভাঙা কিছু ফিডে আসে না */
+      paidAds = ((data && data.ads) || []).filter(function (a) {
+        return a && typeof a === 'object' && (a.title || a.image_url || a.video_url);
+      });
+      houseBanner = (data && data.house_banner) || null;
+      bookUrl = (data && data.book_url) || '';
+    })
+    .catch(function () { paidAds = []; houseBanner = null; /* নীরবে হাউস স্লট */ })
+    .finally(function () {
+      clearTimeout(timer);
+      /* ফিড খালি থাকলে পেইড বিজ্ঞাপন এলে হাউস স্লটের বদলে সেটাই দেখাও */
+      if (!STORIES.length) renderEmptyFeed();
+    });
+}
+function nextAd() {
+  if (!paidAds.length) return null;
+  var ad = paidAds[adCursor % paidAds.length];
+  adCursor++;
+  return ad;
+}
+function adCardHTML(ad) {
+  if (ad) {
+    /* পেইড বিজ্ঞাপন — বোতাম লিংক অনুযায়ী: WhatsApp/কল/Facebook/ওয়েবসাইট,
+       লেবেল আর আসল ব্র্যান্ড আইকন সহ; ভাঙা ছবি/ভিডিও/লিংকের ফলব্যাক আছে */
+    var link = safeAdLink(ad.link);
+    var media = '';
+    if (ad.video_url) {
+      media = '<video class="ad-media" src="' + esc(ad.video_url) + '" muted loop playsinline autoplay onerror="window.__adVideoFallback && window.__adVideoFallback(this)"></video>';
+    } else if (ad.image_url) {
+      media = '<img class="ad-media" src="' + LAZY_PLACEHOLDER + '" data-src="' + esc(thumbURL(ad.image_url, 800)) + '" alt="" loading="lazy" onerror="window.__adFallback && window.__adFallback(this)">';
+    } else {
+      media = '<div class="ad-media-fallback">' + megaphoneSVG() + '</div>';
+    }
+    var btype = ad.button_type || adButtonType(ad.link);
+    return '<article class="ad-banner">' +
+      '<a href="' + esc(link) + '" target="_blank" rel="noopener">' + media + '</a>' +
+      '<div class="ad-body"><span class="ad-label">বিজ্ঞাপন</span>' +
+      '<h3 class="ad-title">' + esc(ad.title || 'বিজ্ঞাপন') + '</h3>' +
+      '<p class="ad-text">' + esc(ad.text || '') + '</p>' +
+      '<a class="ad-cta" href="' + esc(link) + '" target="_blank" rel="noopener">' + adButtonIcon(btype) + ' ' + esc(adButtonLabel(ad)) + '</a></div></article>';
+  }
+  /* হাউস স্লট — কোনো পেইড বিজ্ঞাপন না থাকলে। অ্যাডমিন নিজের ব্যানার
+     বসালে সেটাই দেখাবে; বুকিং বোতাম যায় /advertise ফর্মে। */
+  var houseMedia = '<div class="ad-media-fallback">' + megaphoneSVG() + '</div>';
+  var houseLink = (houseBanner && houseBanner.link) || bookUrl || ADVERTISE_URL;
+  if (houseBanner && houseBanner.image_url) {
+    houseMedia = '<img class="ad-media" src="' + LAZY_PLACEHOLDER + '" data-src="' + esc(thumbURL(houseBanner.image_url, 800)) + '" alt="" loading="lazy" onerror="window.__adFallback && window.__adFallback(this)">';
+  }
+  return '<article class="ad-banner">' +
+    '<a href="' + esc(safeAdLink(houseLink)) + '" target="_blank" rel="noopener">' + houseMedia + '</a>' +
+    '<div class="ad-body"><span class="ad-label">বিজ্ঞাপন</span>' +
+    '<h3 class="ad-title">মাত্র দশ টাকায় বিজ্ঞাপন দিন</h3>' +
+    '<p class="ad-text">এখান থেকে বুক করুন</p>' +
+    '<div class="ad-cta-row"><a class="ad-cta" href="' + esc(safeAdLink(houseLink)) + '" target="_blank" rel="noopener">বিজ্ঞাপন দিন</a>' +
+    '<a class="ad-cta ad-cta-ghost" href="' + JOIN_URL + '" target="_blank" rel="noopener">লেখক লেখিকা হতে চান</a></div></div></article>';
+}
+/* বিজ্ঞাপন আইকন — ব্যবহারকারীর বাছাই করা ৫ নম্বর: মিনিমাল লাইন মেগাফোন
+   (স্টক ছবি থেকে ট্রেস করা — ঘণ্টা + হাতল + ৩টি রেখা)। সাদা, গোলাপির ওপরে। */
+function megaphoneSVG() {
+  return '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true">' +
+    '<path fill-rule="evenodd" d="M16.66 0.93 L16.35 1.15 L15.49 2.43 L15.49 2.84 L15.79 3.10 L16.11 3.08 L16.35 2.86 L17.17 1.65 L17.26 1.22 L16.98 0.96 L16.68 0.93 Z M11.97 2.67 L11.51 2.85 L11.11 3.32 L11.02 3.64 L11.04 4.87 L10.81 5.80 L10.22 6.96 L9.13 8.38 L7.91 9.46 L6.88 10.12 L2.32 12.44 L1.72 13.00 L1.36 13.50 L1.11 14.03 L0.92 14.80 L0.92 15.51 L1.08 16.24 L1.45 16.99 L1.83 17.47 L2.48 18.01 L3.28 18.37 L4.01 18.51 L5.45 18.39 L8.19 22.60 L8.55 22.93 L9.05 23.11 L9.62 23.07 L10.03 22.88 L10.36 22.53 L10.52 22.07 L10.36 21.05 L8.99 18.15 L10.06 17.31 L10.15 17.06 L10.10 16.27 L11.19 15.95 L12.42 15.77 L14.75 15.84 L15.61 16.07 L16.30 16.39 L17.44 17.28 L17.98 17.48 L18.39 17.44 L18.78 17.23 L19.18 16.60 L19.11 15.87 L16.81 10.97 L17.29 10.54 L17.63 9.95 L17.68 9.42 L17.49 8.85 L17.12 8.39 L16.75 8.18 L16.36 8.09 L15.46 8.13 L13.12 3.16 L12.65 2.76 L11.99 2.67 Z M12.10 3.46 L11.84 3.68 L11.79 5.14 L11.52 6.19 L10.63 7.85 L9.95 8.67 L8.96 9.60 L6.02 11.65 L6.05 11.91 L8.07 16.16 L9.28 15.68 L11.01 15.18 L12.28 14.97 L13.68 14.93 L15.07 15.09 L16.02 15.36 L17.03 15.89 L17.78 16.50 L18.26 16.59 L18.38 16.31 L18.22 15.87 L12.64 4.00 L12.41 3.57 L12.13 3.46 Z M20.90 6.45 L19.34 7.40 L19.23 7.74 L19.42 8.09 L19.85 8.16 L21.37 7.19 L21.50 6.99 L21.41 6.67 L21.15 6.47 L20.92 6.45 Z M16.14 8.89 L15.87 9.01 L16.46 10.19 L16.79 9.86 L16.85 9.42 L16.64 9.05 L16.16 8.89 Z M5.15 11.92 L2.69 13.17 L2.22 13.64 L1.83 14.37 L1.72 15.40 L2.11 16.54 L2.69 17.19 L3.46 17.60 L3.87 17.69 L4.74 17.64 L7.35 16.56 L5.16 11.93 Z M21.15 13.86 L20.92 13.95 L20.73 14.23 L20.73 14.48 L20.95 14.75 L22.50 15.18 L23.03 15.05 L23.12 14.64 L22.93 14.34 L21.17 13.86 Z M9.19 16.57 L8.42 16.92 L8.62 17.30 L9.29 17.01 L9.20 16.58 Z M7.66 17.28 L6.19 17.99 L8.76 22.01 L9.07 22.27 L9.48 22.25 L9.74 21.94 L9.70 21.55 L7.67 17.29 Z"/></svg>';
+}
+function bookSVG() {
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="#8e2a46" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M12 6.5C10.5 5 8.5 4.5 5 4.5c-1 0-2 .1-2.5.2v13.1c.5-.1 1.5-.2 2.5-.2 3.5 0 5.5.5 7 2 1.5-1.5 3.5-2 7-2 1 0 2 .1 2.5.2V4.7c-.5-.1-1.5-.2-2.5-.2-3.5 0-5.5.5-7 2z"/>' +
+    '<path d="M12 6.5v13.1"/></svg>';
+}
+function heartSVG() {
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="#8e2a46" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6 3.5 7 5.5 5 8 5c1.6 0 3.1.8 4 2.1C12.9 5.8 14.4 5 16 5c2.5 0 4.5 2 4.5 4.6 0 3.7-3.5 6.9-8.5 10.9z"/></svg>';
+}
+/* ---------- রিঅ্যাকশন — তার দেওয়া চারটে: Love, Like, Sad, Haha (হুবহু) ---------- */
+var REACTS = {
+  love: { label: 'লাভ', color: '#8e2a46', fill: '#8e2a46' },
+  like: { label: 'লাইক', color: '#8e2a46', fill: '#8e2a46' },
+  sad: { label: 'স্যাড', color: '#a8435f', fill: '#a8435f' },
+  haha: { label: 'হাহা', color: '#8e2a46', fill: '#8e2a46' }
+};
+/* ---------- মন্তব্য / শেয়ার / বুকমার্ক আইকন — তার দেওয়া SVG, হুবহু ---------- */
+/* ---------- তার দেওয়া আইকন — হুবহু, কোনো রং বদল নয় ----------
+   গ্রেডিয়েন্ট তার SVG-র নিজের; একটাই লুকানো defs ব্লক পাতায় একবার বসে,
+   প্রতিটা আইকন সেই defs-এর দিকে তাকিয়ে আঁকে (হালকা + ডার্ক — একই আর্ট)। */
+var ICON_DEFS = '<svg id="shobder-icon-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs><style xmlns=\"http://www.w3.org/2000/svg\">\n      .st0 {\n        fill: #20023b;\n      }\n\n      .st1 {\n        fill: #f9f9fa;\n      }\n\n      .st2 {\n        fill: url(#linear-gradient2);\n      }\n\n      .st3 {\n        fill: url(#linear-gradient10);\n      }\n\n      .st4 {\n        fill: url(#linear-gradient21);\n      }\n\n      .st5 {\n        fill: url(#linear-gradient1);\n      }\n\n      .st6 {\n        fill: url(#linear-gradient9);\n      }\n\n      .st7 {\n        fill: #1f013a;\n      }\n\n      .st8 {\n        fill: url(#linear-gradient18);\n      }\n\n      .st9 {\n        fill: #f14194;\n      }\n\n      .st10 {\n        fill: url(#linear-gradient23);\n      }\n\n      .st11 {\n        fill: url(#linear-gradient8);\n      }\n\n      .st12 {\n        fill: #20023c;\n      }\n\n      .st13 {\n        fill: url(#linear-gradient11);\n      }\n\n      .st14 {\n        fill: url(#linear-gradient16);\n      }\n\n      .st15 {\n        fill: url(#linear-gradient22);\n      }\n\n      .st16 {\n        fill: url(#linear-gradient19);\n      }\n\n      .st17 {\n        fill: url(#linear-gradient12);\n      }\n\n      .st18 {\n        fill: #1f0139;\n      }\n\n      .st19 {\n        fill: url(#linear-gradient7);\n      }\n\n      .st20 {\n        fill: url(#linear-gradient20);\n      }\n\n      .st21 {\n        fill: url(#linear-gradient4);\n      }\n\n      .st22 {\n        fill: #333;\n      }\n\n      .st23 {\n        fill: #efefef;\n      }\n\n      .st24 {\n        fill: url(#linear-gradient14);\n      }\n\n      .st25 {\n        fill: url(#linear-gradient5);\n      }\n\n      .st26 {\n        fill: url(#linear-gradient3);\n      }\n\n      .st27 {\n        fill: #ebebeb;\n      }\n\n      .st28 {\n        fill: url(#linear-gradient15);\n      }\n\n      .st29 {\n        fill: #f9f8f9;\n      }\n\n      .st30 {\n        fill: #f24395;\n      }\n\n      .st31 {\n        fill: url(#linear-gradient17);\n      }\n\n      .st32 {\n        fill: url(#linear-gradient6);\n      }\n\n      .st33 {\n        fill: #ececec;\n      }\n\n      .st34 {\n        fill: #20023a;\n      }\n\n      .st35 {\n        fill: #fefefe;\n      }\n\n      .st36 {\n        fill: url(#linear-gradient13);\n      }\n\n      .st37 {\n        fill: url(#linear-gradient);\n      }\n\n      .st38 {\n        fill: #fdfefe;\n      }\n\n      .st39 {\n        fill: #fdfdfd;\n      }\n    </style>\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" id=\"linear-gradient\" x1=\"8986.03\" y1=\"988.94\" x2=\"9788.3\" y2=\"988.94\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\".01\" stop-color=\"#fd358a\" />\n      <stop offset=\"1\" stop-color=\"#c11397\" />\n    </linearGradient>\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" id=\"linear-gradient1\" x1=\"5979.03\" y1=\"530.13\" x2=\"5543.02\" y2=\"1418\" gradientTransform=\"translate(2384.5087 -3778.8418) rotate(45)\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\".01\" stop-color=\"#af1f8e\" />\n      <stop offset=\"1\" stop-color=\"#7e0f91\" />\n    </linearGradient>\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient2\" x1=\"5123.39\" y1=\"-618.87\" x2=\"4742.82\" y2=\"41.04\" gradientTransform=\"translate(-390.8315 1277.7103)\" xlink:href=\"#linear-gradient1\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" id=\"linear-gradient3\" x1=\"6563.73\" y1=\"969.31\" x2=\"7366\" y2=\"969.31\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\".01\" stop-color=\"#3d0153\" />\n      <stop offset=\"1\" stop-color=\"#992c70\" />\n    </linearGradient>\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient4\" x1=\"6852.79\" y1=\"975.75\" x2=\"7349.06\" y2=\"975.75\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient5\" x1=\"6579.58\" y1=\"844.75\" x2=\"7323.09\" y2=\"844.75\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient6\" x1=\"6765.81\" y1=\"1133.44\" x2=\"6884.97\" y2=\"1133.44\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient7\" x1=\"8039.77\" y1=\"1082.2\" x2=\"8577.15\" y2=\"1082.2\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient8\" x1=\"7774.88\" y1=\"924.79\" x2=\"8378.21\" y2=\"924.79\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient9\" x1=\"3003.52\" y1=\"989.68\" x2=\"3802.67\" y2=\"989.68\" gradientTransform=\"matrix(1,0,0,1,0,0)\" xlink:href=\"#linear-gradient1\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient10\" x1=\"1934.36\" y1=\"985.81\" x2=\"2730.46\" y2=\"985.81\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient11\" y1=\"2259.52\" y2=\"2259.52\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient12\" x1=\"780.27\" y1=\"988.94\" x2=\"1730.54\" y2=\"988.94\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient13\" x1=\"780.27\" y1=\"2259.52\" x2=\"1730.54\" y2=\"2259.52\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient14\" x1=\"5979.03\" y1=\"1800.71\" y2=\"2688.59\" gradientTransform=\"translate(3282.9503 -3406.6951) rotate(45)\" xlink:href=\"#linear-gradient1\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient15\" x1=\"5123.39\" y1=\"651.71\" x2=\"4742.82\" y2=\"1311.63\" gradientTransform=\"translate(-390.8315 1277.7103)\" xlink:href=\"#linear-gradient1\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient16\" y1=\"2239.9\" y2=\"2239.9\" xlink:href=\"#linear-gradient3\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient17\" x1=\"6852.79\" y1=\"2246.34\" x2=\"7349.06\" y2=\"2246.34\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient18\" x1=\"6579.58\" y1=\"2115.33\" x2=\"7323.09\" y2=\"2115.33\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient19\" x1=\"6765.81\" y1=\"2404.03\" x2=\"6884.97\" y2=\"2404.03\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient20\" x1=\"8039.77\" y1=\"2352.79\" x2=\"8577.15\" y2=\"2352.79\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient21\" x1=\"7774.88\" y1=\"2195.38\" x2=\"8378.21\" y2=\"2195.38\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient22\" x1=\"3003.52\" y1=\"2260.27\" x2=\"3802.67\" y2=\"2260.27\" gradientTransform=\"matrix(1,0,0,1,0,0)\" xlink:href=\"#linear-gradient1\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient23\" x1=\"1934.36\" y1=\"2256.4\" x2=\"2730.46\" y2=\"2256.4\" xlink:href=\"#linear-gradient\" />\n  </defs></svg>';
+var ICON_INNER_LOVE = '<g xmlns=\"http://www.w3.org/2000/svg\">\n    <circle class=\"st5\" cx=\"5753.72\" cy=\"988.94\" r=\"401.14\" transform=\"translate(985.9423 4358.1469) rotate(-45)\" />\n    <path class=\"st35\" d=\"M5679.83,819.79c29.68,12.07,52.33,31.81,68.9,63.59,139.5-195.16,366,43.07,152.99,228.47-35.4,35.13-112.05,100.81-151.72,131.34-76.6-65.46-181.66-136.69-226.64-229.45-47.31-106.46,34.81-238.07,156.47-193.94Z\" />\n  </g>\n  ';
+var ICON_INNER_LIKE = '<g xmlns=\"http://www.w3.org/2000/svg\">\n    <path class=\"st2\" d=\"M4143.4,1025.03c-25.51-613.86,899.22-553.93,789.86,55.43-97.38,431.05-748.03,396.88-789.86-55.43Z\" />\n    <path class=\"st39\" d=\"M4741.98,1103.07c.38,17.14.6,32.07-8.71,44.27-6.89,9.03-19.95,17.07-35.95,18.41-69.96,5.87-218.77-2.69-221.69-34.97-5.88-65.25-5.05-128.85-1.98-193.44,35-29.39,68.62-58.08,87.14-99.55l17.17-77.47c3.69-16.65,20.32-19.16,36.29-16.56,37.03,6.03,28.17,94.99,12.32,157.1,36.39-2.4,67.33-.04,99.33,9.49,25.97,8.64,32.75,37.68,18.11,63.14,22.29,19.59,23.52,43.86,5.63,66.38,13.52,21.22,14.2,45.5-7.67,63.21Z\" />\n    <path class=\"st38\" d=\"M4460.44,1127.9c.03,15.3-9.13,25.87-22.44,25.61l-112.03-2.2-.82-238.7c43.43-5.58,82.43-4.24,123.96-.7,7.83.67,10.91,15.6,10.93,22.25l.4,193.74Z\" />\n  </g>\n  ';
+var ICON_INNER_SAD = '<g xmlns=\"http://www.w3.org/2000/svg\">\n      <ellipse class=\"st6\" cx=\"3403.09\" cy=\"989.68\" rx=\"399.57\" ry=\"399.61\" />\n      <path class=\"st9\" d=\"M3698.71,1231.54c-15.59,23.73-43.68,32.99-70.76,27.67-24.42-4.8-45.07-23.37-52.68-49.94-5.55-19.35-2.54-39.57,5.87-58.43,14.22-31.9,33.44-60.29,53.94-88.43,1.77-2.43,5.56-3.92,7.51-3.85,11.95.42,48.53,65.56,59.48,89.95,12.14,27.05,13.63,57.17-3.36,83.03Z\" />\n      <path class=\"st34\" d=\"M3485,1193.07c-17.91-26.15-48.37-40.94-78.9-40.97-30.93-.03-61.28,14.24-79.26,40.56-7.44,10.88-17.63,16-30.93,11.35-8.66-3.03-19.82-16.22-13.53-28.42,22.7-44.04,67.83-73.49,118.36-75.04,53.64-1.65,102.76,27.84,128.06,74.05,6.37,11.63-3.23,24.62-11.41,28.53-13.6,6.5-24.7,1.14-32.38-10.07Z\" />\n      <path class=\"st34\" d=\"M3655.24,846.63c16.4.14,23.9,13.5,22.15,26.5-1.83,13.65-12.95,20.53-27.5,20.22-48.02-1-94.61-14.08-132.42-43.3-9.16-7.08-13.45-16.71-10.52-25.79,3.71-11.49,13.84-17.6,25.76-16.04,13.36,1.75,41.1,37.72,122.53,38.4Z\" />\n      <path class=\"st34\" d=\"M3163.42,893.57c-16.07.19-26.42-8.73-27.02-22.27-.56-12.73,9.23-24.89,23.5-24.65,42.09.71,81.32-11.76,114.9-35.55,10.27-7.28,24.91-1.18,29.73,7.22,6.22,10.84,3.59,22.5-6.6,30.6-37.86,30.07-84.69,44.05-134.51,44.65Z\" />\n      <g>\n        <ellipse class=\"st18\" cx=\"3578.38\" cy=\"990.59\" rx=\"82.44\" ry=\"82.45\" />\n        <circle class=\"st1\" cx=\"3575.81\" cy=\"953.03\" r=\"22.77\" />\n      </g>\n      <g>\n        <ellipse class=\"st18\" cx=\"3235.87\" cy=\"990.66\" rx=\"82.4\" ry=\"82.4\" />\n        <circle class=\"st29\" cx=\"3233.26\" cy=\"953.19\" r=\"22.87\" />\n      </g>\n    </g>\n    ';
+var ICON_INNER_HAHA = '<g xmlns=\"http://www.w3.org/2000/svg\">\n      <path class=\"st3\" d=\"M2477.09,1352.82c-456.59,155.87-756.85-417.39-353.86-692.7,491.75-296.51,884.39,462.87,353.86,692.7Z\" />\n      <path class=\"st12\" d=\"M2589.27,897.06c12.42,6.78,12.94,22.91,6.91,32.69-6.82,11.07-20.11,14.47-32.63,8.6-42.89-20.09-86.96-34.4-133.8-42.79-10.28-1.84-16.3-11.4-17.04-19.96-.87-10.16,4.35-18.12,13.75-23.14l128.87-68.71c13.24-7.06,28.25-3.14,34.66,9.74,5.91,11.85,2.23,25.99-10.83,33.13l-69.73,38.1c27.46,8.84,53.66,18.05,79.83,32.35Z\" />\n      <path class=\"st0\" d=\"M2115.52,941.05c-15.77,8.09-32.41,3.66-37.97-11.59-5.64-15.47,3.26-28.67,18.29-34.73l72.06-29.05-66.04-32.11c-13.75-6.69-22.37-17.63-17.77-32.7,3.81-12.49,19.63-21.78,33.42-14.64l133.04,68.86c9.38,4.85,12.76,14.96,10.73,24.51-1.8,8.51-8.53,15.41-18.79,17.36-44.22,8.43-86.09,23.11-126.98,44.09Z\" />\n      <g>\n        <path class=\"st7\" d=\"M2222.86,1229.45c-24.19-13.89-43.52-28.47-61.67-48.58-38.25-42.39-62.14-95.39-68.98-152.47-1.51-12.62,5.94-24.35,17.74-27.73,149.77-42.86,304.02-48.74,454.49-8.06,11.9,3.22,18.82,12.67,17.89,24.92-7.53,98.44-67.57,183.89-158.18,222.89-65.32,28.12-138.87,24.88-201.29-10.97Z\" />\n        <path class=\"st30\" d=\"M2491.49,1174.04c-85.9,84.16-209.02,92.83-300.38,9.63,46.54-79.96,148.34-105.18,231.15-67.63,28.12,12.75,51.6,31.32,69.23,58Z\" />\n      </g>\n    </g>\n  ';
+var ICON_INNER_COMMENT = '<g xmlns=\"http://www.w3.org/2000/svg\">\n    <path class=\"st19\" d=\"M8499.05,1261l-392.06-2.71c-46.06-.32-74.18-46.54-65.74-85.63l270.82-2.62c59.01-.57,116.39-56.93,116.98-115.54l2-198.15,60.3-1.67c44.59-1.24,85.3,28.88,85.36,75.15l.44,379.95c-33.55-13.38-50.68-28.93-78.1-48.77Z\" />\n    <g>\n      <path class=\"st11\" d=\"M8298.25,1118.38l-423.03,2.78c-34.35,7.44-60.5,41.92-99.47,60.32l-.87-424.03c-.08-40.1,27.01-87.84,70.23-87.98l448.55-1.38c39.77-.12,82.78,29.49,82.99,70.77l1.56,297.03c.23,44.48-30.61,82.16-79.96,82.48Z\" />\n      <circle class=\"st27\" cx=\"8219.96\" cy=\"894.61\" r=\"36.36\" />\n      <circle class=\"st33\" cx=\"7942.33\" cy=\"894.59\" r=\"36.04\" />\n      <path class=\"st23\" d=\"M8070.1,861.02c21.66-8.53,42.26,8.27,46.49,26.26,3.82,16.23-5.18,36.72-27.27,44.72-12.82,4.65-30.88-5.31-40.73-23.97-7.11-13.47-3.41-37.19,21.51-47.01Z\" />\n    </g>\n  </g>\n  ';
+var ICON_INNER_SHARE = '<g xmlns=\"http://www.w3.org/2000/svg\">\n    <path d=\"M6720.18,1293.55h-9.17c1.81-4.93,6.61-12.3,10.22-16.22.96-1.05,5.66-.64,6.04.62.31,1.02.29,3.74-.34,4.76l-6.75,10.84Z\" />\n    <path class=\"st26\" d=\"M6738.91,1090.39l-1.39-18.55-1.17-15.39-1.42-20.49-1.04-15.53-2.43-22.46-21.75-20.99-26.9-25.61-25.61-24.35-24.42-23.06-31.98-30.75-28.75-27.74c-3.26-3.14-9.79-5.72-8.01-12.01,2.88-2.82,9.7-3.37,14.68-4.29l239.86-44.48,179.48-33.32,193.54-35.8,167.68-31.24,5.39.93c1.37.24,1.69,4.01.94,5.86l-153.38,380.67-57.65,143.58-15.46,37.39c-3.36,3.65-9.07-.05-12.06-1.98l-18.34-11.79-208.89-135.18c-4.71-3.05-7.39-3.2-11.72.56l-108.11,93.88-21.93,19.41c-1.71,1.52-4.55,3.44-6.47,2.86-1.71-.51-3.63-4.26-3.76-6.19l-1.44-22.05-1.19-16.63-1.16-12.82-1.36-19.28-1.37-20.44-1.21-16.66-1.2-16.04ZM6802.36,1167.58l64.72-56.2,17.9-17.1-16.74-10.73c-7.23-4.63-14.14-9.74-22.53-13.76l-54.81,90.79-15.4,26.56c6.15.52,8.09-2.97,11.5-5.98l15.36-13.58Z\" />\n    <path class=\"st21\" d=\"M7134.8,1241c-1.13,2.8-7.81.74-8.78-1.15-55.86-35.8-215.34-139.18-273.22-176.71,57.57-36.17,437.47-329.95,496.27-353.99-66.25,165.32-147.54,366.15-214.26,531.85Z\" />\n    <path class=\"st25\" d=\"M6703.71,959.32c-39.82-37.6-84.44-80.39-124.12-118.09,220.35-51.6,517.78-96.05,743.51-141.42-182.66,98.07-395.58,194.69-581.02,289-9.38,6.62-32.02-26.37-38.37-29.49Z\" />\n    <path class=\"st32\" d=\"M6802.36,1167.58l-15.36,13.58c-3.41,3.02-12.33,10.43-21.19,15.93l25.09-36.5,54.81-90.79c8.38,4.02,15.3,9.13,22.53,13.76l16.74,10.73-17.9,17.1-64.72,56.2Z\" />\n  </g>\n  ';
+var ICON_INNER_STAR_OUTLINE = '<path xmlns=\"http://www.w3.org/2000/svg\" class=\"st17\" d=\"M1079.27,1450.07c-40.17,0-78.79-12.63-111.67-36.52-30-21.8-52.78-51.32-65.91-85.38-13.13-34.06-16.05-71.24-8.44-107.52l19.25-91.81-69.53-62.96c-27.48-24.88-46.98-56.68-56.38-91.96-9.4-35.28-8.31-72.57,3.16-107.82,11.45-35.23,32.48-66.03,60.82-89.04,28.33-23.01,62.79-37.27,99.65-41.25l93.26-10.06,38.39-85.59c15.17-33.82,39.38-62.19,70.02-82.03,30.64-19.84,66.43-30.33,103.51-30.33s72.86,10.49,103.51,30.33c30.64,19.84,54.85,48.2,70.02,82.03l38.39,85.59,93.25,10.06c36.85,3.97,71.31,18.23,99.66,41.25,28.33,23.01,49.37,53.8,60.83,89.05,11.46,35.25,12.55,72.53,3.15,107.81-9.4,35.27-28.88,67.07-56.35,91.95l-69.56,62.97,19.25,91.8c7.61,36.27,4.69,73.45-8.43,107.51-13.13,34.07-35.91,63.59-65.9,85.38-32.94,23.9-71.54,36.51-111.68,36.51-33.05,0-65.83-8.79-94.8-25.43l-81.32-46.66-81.37,46.68c-28.97,16.63-61.74,25.43-94.76,25.43ZM1255.4,675.8c-17.36,0-31.39,9.08-38.49,24.92l-53.36,118.98c-12.2,27.18-38.15,46.04-67.72,49.27l-129.73,13.99c-17.25,1.86-30.23,12.4-35.59,28.9-5.37,16.52-1.07,32.67,11.8,44.32l96.66,87.52c22.09,20.03,32.01,50.56,25.9,79.7l-26.76,127.63c-3.56,16.99,2.45,32.59,16.5,42.8,7.53,5.47,15.83,8.24,24.66,8.24,7.2,0,14.5-2,21.1-5.79l113.44-65.07c12.65-7.17,27.03-10.97,41.59-10.97s28.85,3.77,41.48,10.9l.44.25,113.09,64.88c6.6,3.79,13.9,5.79,21.12,5.79,8.84,0,17.16-2.78,24.72-8.27,14-10.17,20.01-25.77,16.45-42.77l-26.76-127.62c-6.11-29.16,3.81-59.69,25.87-79.69l96.71-87.55c12.86-11.65,17.16-27.8,11.8-44.31-5.37-16.51-18.34-27.05-35.59-28.9l-129.64-13.98c-29.66-3.22-55.62-22.09-67.81-49.24l-53.38-119.01c-7.1-15.84-21.13-24.92-38.49-24.92Z\" />\n  ';
+var ICON_INNER_STAR_FILLED = '<path xmlns=\"http://www.w3.org/2000/svg\" class=\"st37\" d=\"M9211.04,1376.07c-24.45,0-48.02-7.75-68.17-22.38-37.54-27.28-54.94-72.44-45.42-117.85l26.76-127.62c.73-3.48-.5-7.28-3.14-9.67l-96.66-87.51c-34.41-31.15-46.87-77.92-32.52-122.05,14.34-44.12,51.9-74.62,98.04-79.6l129.64-13.98c3.54-.39,6.77-2.74,8.23-5.98l53.36-118.98c18.99-42.33,59.61-68.64,106.01-68.64s87.03,26.31,106.01,68.64l53.36,118.98c1.46,3.25,4.69,5.6,8.24,5.98l129.63,13.98c46.14,4.97,83.7,35.48,98.05,79.6,14.34,44.12,1.88,90.88-32.51,122.05l-96.67,87.51c-2.64,2.39-3.87,6.19-3.14,9.67l26.76,127.62c9.52,45.4-7.88,90.57-45.41,117.85-20.18,14.64-43.74,22.37-68.18,22.37-20.13,0-40.17-5.39-57.95-15.6l-113.09-64.88c-1.53-.87-3.29-1.33-5.09-1.33s-3.56.47-5.08,1.33l-113.1,64.88c-17.78,10.21-37.82,15.62-57.94,15.62Z\" />\n  ';
+var ICON_VB = { love: '5321.75 553.97 863.96 867.96', like: '4109.81 561.97 863.96 855.96', sad: '2969.86 557.97 863.96 863.96', haha: '1901.91 561.97 859.96 847.96', comment: '7741.64 637.97 867.96 703.97', share: '6533.69 653.97 863.96 631.97', starOutline: '749.96 493.98 1011.96 987.96', starFilled: '8953.58 569.97 867.96 835.96' };
+function herIconSVG(kind, s) { return '<svg viewBox="' + ICON_VB[kind] + '" width="' + s + '" height="' + s + '" aria-hidden="true">' + ({ love: ICON_INNER_LOVE, like: ICON_INNER_LIKE, sad: ICON_INNER_SAD, haha: ICON_INNER_HAHA, comment: ICON_INNER_COMMENT, share: ICON_INNER_SHARE, starOutline: ICON_INNER_STAR_OUTLINE, starFilled: ICON_INNER_STAR_FILLED })[kind] + '</svg>'; }
+var COMMENT_SVG = herIconSVG('comment', 20);
+var SHARE_SVG = herIconSVG('share', 20);
+var STAR_OUTLINE_SVG = herIconSVG('starOutline', 20);
+var STAR_FILLED_SVG = herIconSVG('starFilled', 20);
+if (document.body && !document.getElementById('shobder-icon-defs')) { document.body.insertAdjacentHTML('afterbegin', ICON_DEFS); }
+else if (!document.getElementById('shobder-icon-defs')) { document.addEventListener('DOMContentLoaded', function () { if (!document.getElementById('shobder-icon-defs')) document.body.insertAdjacentHTML('afterbegin', ICON_DEFS); }); }
+function reactIconSVG(kind, size) {
+  var s = size || 20;
+  if (kind === 'love' || kind === 'like' || kind === 'sad' || kind === 'haha') return herIconSVG(kind, s);
+  return herIconSVG('like', s);
+}
+function reactButtonHTML(story) {
+  var react = REACTS[local.reactions[story.id]] ? local.reactions[story.id] : '';
+  var cls = react ? ' on react-' + react : '';
+  var picker = ['love', 'like', 'sad', 'haha'].map(function (k) {
+    return '<button type="button" class="react-pick" data-react-pick="' + story.id + ':' + k + '" aria-label="' + REACTS[k].label + '">' + reactIconSVG(k, 34) + '<span>' + REACTS[k].label + '</span></button>';
+  }).join('');
+  return '<div class="react-wrap">' +
+    '<button class="action-btn react-btn' + cls + '" type="button" data-react="' + story.id + '" aria-label="রিঅ্যাকশন দিন">' + reactIconSVG(react, 20) + '<span class="count">' + toBn(storyLikes(story)) + '</span></button>' +
+    '<div class="react-picker">' + picker + '</div>' +
+    '</div>';
+}
+function reactSummaryHTML(story) {
+  var total = storyLikes(story);
+  var comments = getComments(story).length;
+  if (!total && !comments) return '';
+  var react = REACTS[local.reactions[story.id]] ? local.reactions[story.id] : '';
+  var icons = '';
+  if (react) icons += '<span class="rs-ic">' + reactIconSVG(react, 18) + '</span>';
+  if (total - (react ? 1 : 0) > 0) icons += '<span class="rs-ic">' + reactIconSVG('like', 18) + '</span>';
+  return '<div class="react-summary" data-react-summary="' + story.id + '">' +
+    '<span class="rs-left">' + icons + (total ? '<span class="rs-count">' + toBn(total) + '</span>' : '') + '</span>' +
+    (comments ? '<button type="button" class="rs-comments" data-toggle-comments="' + story.id + '">' + toBn(comments) + 'টি মন্তব্য</button>' : '') +
+    '</div>';
+}
+function updateReactUI(storyId, postEl) {
+  var story = STORIES.find(function (s) { return s.id === storyId; });
+  if (!story) return;
+  var post = postEl || document.querySelector('.post[data-story="' + storyId + '"]');
+  if (!post) return;
+  var btn = post.querySelector('[data-react]');
+  if (btn) {
+    var react = REACTS[local.reactions[storyId]] ? local.reactions[storyId] : '';
+    btn.className = 'action-btn react-btn' + (react ? ' on react-' + react : '');
+    btn.innerHTML = reactIconSVG(react, 20) + '<span class="count">' + toBn(storyLikes(story)) + '</span>';
+  }
+  var sum = post.querySelector('[data-react-summary]');
+  var freshHtml = reactSummaryHTML(story);
+  if (sum) {
+    if (freshHtml) {
+      var tmp = document.createElement('div');
+      tmp.innerHTML = freshHtml;
+      if (tmp.firstChild) sum.replaceWith(tmp.firstChild);
+    } else {
+      sum.remove();
+    }
+  } else if (freshHtml) {
+    var actions = post.querySelector('.post-actions');
+    if (actions) actions.insertAdjacentHTML('beforebegin', freshHtml);
+  }
+  var cbtn = post.querySelector('[data-toggle-comments] .count');
+  if (cbtn) cbtn.textContent = toBn(getComments(story).length);
+}
+/* ---------- পাঠকের পরিচয় — নাম ঐচ্ছিক, ছবি নেই, বেনামে সুন্দর ----------
+   নাম দিলে: মানুষের সিলুয়েট (গোলাপি) + নাম। নাম না দিলে: একই
+   সিলুয়েট + মুখের জায়গায় প্রশ্নবোধক চিহ্ন = বেনামে। দুটো একই
+   জোড়া — দেখেই বোঝা যায় কে নাম দিয়েছে, কে বেনামে। */
+/* ---------- সার্ভারে প্রতিক্রিয়া/মন্তব্য — নাম-মাত্র, অ্যাকাউন্ট ছাড়া ----------
+   প্রতিক্রিয়া: সার্ভারে জমা হয় (set — এক ব্রাউজারে একটাই থাকে); না
+   গেলে নিজের চাপটা ফিরিয়ে নেওয়া হয়, সংখ্যা ভুল দেখায় না।
+   মন্তব্য: সার্ভারে জমা হয়; সফল হলে সার্ভারের তালিকাই আসল হয়। */
+function postReaction(storyId, kind, prevKind) {
+  var fd = new FormData();
+  fd.append('kind', kind || '');
+  fd.append('name', (local.name || '').trim());
+  fd.append('client', local.readerId || '');
+  fetch(ADS_API_URL + '/api/stories/' + storyId + '/react', { method: 'POST', mode: 'cors', body: fd })
+    .then(function (r) { if (!r.ok) throw new Error('bad'); return r.json(); })
+    .then(function (d) {
+      var story = STORIES.find(function (s) { return s.id === storyId; });
+      if (d && d.ok && story) { story.likes = d.likes; updateReactUI(storyId); }
+      else { throw new Error('bad'); }
+    })
+    .catch(function () {
+      if (prevKind) local.reactions[storyId] = prevKind; else delete local.reactions[storyId];
+      persist(); updateReactUI(storyId);
+      toast('আবার চেষ্টা করো');
+    });
+}
+function removeLocalComment(storyId, cid) {
+  var list = local.comments[storyId] || [];
+  list.forEach(function (x) { if (x.replies) x.replies = x.replies.filter(function (r) { return r.id !== cid; }); });
+  local.comments[storyId] = list.filter(function (x) { return x.id !== cid; });
+  STORIES.forEach(function (s) {
+    (s.comments || []).forEach(function (c) {
+      if (c.replies) c.replies = c.replies.filter(function (r) { return r.id !== cid; });
+    });
+  });
+}
+function postComment(storyId, cmt, replyTo) {
+  var fd = new FormData();
+  fd.append('name', (local.name || '').trim());
+  fd.append('text', cmt.text);
+  fd.append('client', local.readerId || '');
+  if (replyTo) fd.append('reply_to', replyTo);
+  fetch(ADS_API_URL + '/api/stories/' + storyId + '/comment', { method: 'POST', mode: 'cors', body: fd })
+    .then(function (r) { if (!r.ok) throw new Error('bad'); return r.json(); })
+    .then(function (d) {
+      var story = STORIES.find(function (s) { return s.id === storyId; });
+      if (d && d.ok && story) {
+        removeLocalComment(storyId, cmt.id);
+        story.comments = mapServerComments(d.comments_list || []);
+        persist(); refreshComments(storyId); updateReactUI(storyId);
+      } else { throw new Error('bad'); }
+    })
+    .catch(function () { toast('মন্তব্য পাঠানো যায়নি, আবার চেষ্টা করো'); });
+}
+function personIconSVG(size) {
+  var s = size || 20;
+  return '<svg viewBox="0 0 48 48" width="' + s + '" height="' + s + '" aria-hidden="true"><circle cx="24" cy="17" r="11" fill="#8e2a46"/><path d="M6 44c0-10 8-16 18-16s18 6 18 16z" fill="#8e2a46"/></svg>';
+}
+function anonIconSVG(size) {
+  var s = size || 20;
+  return '<svg viewBox="0 0 48 48" width="' + s + '" height="' + s + '" aria-hidden="true"><circle cx="24" cy="17" r="11" fill="#c9a0ad"/><path d="M6 44c0-10 8-16 18-16s18 6 18 16z" fill="#c9a0ad"/><text x="24" y="24" text-anchor="middle" font-size="16" font-weight="700" fill="#fff" font-family="Georgia, serif">?</text></svg>';
+}
+function displayName(name) {
+  var n = (name || '').trim();
+  return (n && n !== 'পাঠক') ? n : 'বেনামে';
+}
+function isAnonName(name) {
+  var n = (name || '').trim();
+  return !n || n === 'পাঠক';
+}
+function readerIdentityIconHTML(size) {
+  return isAnonName(local.name) ? anonIconSVG(size || 22) : personIconSVG(size || 22);
+}
+/* ফিড একদম খালি হলে: বিজ্ঞাপন (পেইড থাকলে সেটা, নইলে হাউস স্লট)
+   সবার আগে, তার নিচে একটাই নরম ভিজ্যুয়াল আর এক লাইন। */
+function renderEmptyFeed() {
+  feedEl.innerHTML = adCardHTML(nextAd()) +
+    '<div class="empty-state"><div class="empty-visual">' + bookSVG() + '</div>' +
+    '<p class="empty-line">প্রথম গল্প শীঘ্রই আসছে</p></div>';
+  armLazy(feedEl);
+  loadingMoreEl.hidden = true;
+}
+/* বিজ্ঞাপনের ছবি না খুললে গোলাপি গ্রেডিয়েন্ট ফলব্যাক */
+window.__adFallback = function (img) {
+  var d = document.createElement('div');
+  d.className = 'ad-media-fallback';
+  d.innerHTML = megaphoneSVG();
+  img.replaceWith(d);
+};
+/* বিজ্ঞাপনের ভিডিও না চললে একই ফলব্যাক — ফাঁকা জায়গা থাকে না */
+window.__adVideoFallback = function (vid) {
+  var d = document.createElement('div');
+  d.className = 'ad-media-fallback';
+  d.innerHTML = megaphoneSVG();
+  vid.replaceWith(d);
+};
+
+/* ---------- ছবি — Cloudinary ছোট থাম্বনেইল + লেজি লোড ----------
+   সাইট ভারী হবে না — Cloudinary ছবি সবসময় ছোট থাম্বনেইল হিসেবে আসে
+   (w_800,q_auto,f_auto; ছোট জায়গায় w_200)। Cloudinary নয় এমন
+   URL যেমন আছে তেমনই থাকে — বড় করা হয় না। পর্দার বাইরের ছবি
+   ঘুমিয়ে থাকে: <img>-এ আসল ঠিকানা data-src-এ থাকে, src-এ শুধু ১px
+   স্বচ্ছ জায়গা — IntersectionObserver স্ক্রলে কাছে এলেই src বসায়।
+   loading="lazy" বাড়তি সুরক্ষা হিসেবেও থাকে। */
+var CLOUDINARY_CLOUD = 'brvurzjg';
+var LAZY_PLACEHOLDER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+function thumbURL(url, w) {
+  if (!url) return url;
+  var u = String(url);
+  var m = u.match(/^(https?:\/\/res\.cloudinary\.com\/[^\/]+\/image\/upload\/)(.+)$/);
+  if (!m) return u; /* Cloudinary নয় — যেমন আছে তেমনই, বড় করা হবে না */
+  var rest = m[2].split('/');
+  var first = rest[0];
+  /* আগের ট্রান্সফর্ম থাকলে সরিয়ে ছোট থাম্বনেইল বসাও (v123... ভার্সন নয়) */
+  if (!/^v\d+$/.test(first) && (first.indexOf(',') !== -1 || /^[a-z]+_[A-Za-z0-9]+$/.test(first))) rest.shift();
+  return m[1] + 'w_' + w + ',q_auto,f_auto/' + rest.join('/');
+}
+function lazyImgHTML(src, cls) {
+  return '<img class="' + cls + '" src="' + LAZY_PLACEHOLDER + '" data-src="' + esc(src) + '" loading="lazy" alt="">';
+}
+var lazyObserver = null;
+function armLazy(scope) {
+  var imgs = scope.querySelectorAll('img[data-src]');
+  if (!('IntersectionObserver' in window)) {
+    imgs.forEach(function (img) { img.src = img.dataset.src; img.removeAttribute('data-src'); });
+    return;
+  }
+  if (!lazyObserver) {
+    lazyObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        var img = en.target;
+        lazyObserver.unobserve(img);
+        img.src = img.dataset.src;
+        img.removeAttribute('data-src');
+      });
+    }, { rootMargin: '400px' });
+  }
+  imgs.forEach(function (img) { lazyObserver.observe(img); });
+}
+
+/* ---------- কভার ---------- */
+function coverURL(story, w) {
+  /* ড্যাশবোর্ড থেকে আসা আসল কভার থাকলে (Cloudinary লিংক) সেটাই,
+     ছোট থাম্বনেইল হিসেবে; না থাকলে স্থানীয় হালকা SVG মলাট। */
+  var c = (story.cover || '').trim();
+  if (c) return thumbURL(c, w || 800);
+  var v = story.coverVariant === 2 ? 2 : 1;
+  return 'assets/images/cover-' + (story.genre || 'romantic') + '-' + v + '.svg';
+}
+
+/* ---------- ফিড ---------- */
+/* পোস্টের মাথা — লেখকের ছবি + নাম, পাতার নয়। ছবি থাকলে ছোট
+   Cloudinary থাম্বনেইল (w_200), লেজি-লোড; ছবি না থাকলে বা খুলতে
+   না পারলে নামের প্রথম অক্ষরের গোলাপি বৃত্ত। লেখক না থাকলে শুধু
+   তখনই পাতার নাম (শব্দের শহর) আর "শ" অবতার। */
+function postAvatarHTML(story) {
+  var name = (story.author || '').trim();
+  var photo = (story.author_photo || story.authorPhoto || '').trim();
+  if (!name) return '<div class="post-avatar">শ</div>';
+  var initial = esc(name[0]);
+  if (photo) {
+    /* সরাসরি src — লেজি নয়: অবতার ছোট আর পাতার ওপরেই থাকে */
+    return '<div class="post-avatar"><img src="' + esc(thumbURL(photo, 200)) + '" data-initial="' + initial + '" alt="" onerror="window.__postAvatarFallback && window.__postAvatarFallback(this)"></div>';
+  }
+  return '<div class="post-avatar">' + initial + '</div>';
+}
+window.__postAvatarFallback = function (img) {
+  var box = img.parentElement;
+  if (box) box.textContent = img.dataset.initial || 'শ';
+};
+var feedEl = document.getElementById('feed');
+var shelfFeedEl = document.getElementById('shelfFeed');
+var searchWrap = document.getElementById('searchWrap');
+var searchSugEl = document.getElementById('searchSug');
+var loadingMoreEl = document.getElementById('loadingMore');
+var sentinelEl = document.getElementById('sentinel');
+
+var activeGenre = 'all';
+var searchText = '';
+var renderedCount = 0;
+var filteredStories = [];
+
+function getComments(story) {
+  var extra = local.comments[story.id] || [];
+  var base = (story.comments || []).slice();
+  return base.concat(extra);
+}
+function storyLikes(story) {
+  /* সার্ভারের সংখ্যাই আসল — নিজের প্রতিক্রিয়া সার্ভারে জমা হয়, তাই +১ যোগ করা চলবে না */
+  return (story.likes || 0);
+}
+/* ---------- সার্চ — নাম লিখলেই গল্প চলে আসে, ভুল লিখলেও সাজেশন ----------
+   norm: বাংলা বানানের সাধারণ ভুল সহ্য করে (শ/ষ→স, ণ→ন, য়→য, যতি-চিহ্ন বাদ)
+   — "রক্তজবা" লিখলে রক্তজবা আসেই, "রক্তজোবা" লিখলেও সাজেশনে আসে। */
+function norm(s) {
+  return (s || '').toLowerCase()
+    .replace(/[য়]/g, 'য').replace(/[শষ]/g, 'স').replace(/ণ/g, 'ন')
+    /* স্বরচিহ্ন (া ি ী ু ূ ৃ ে ৈ ো ৌ ্) বাদ — "রাজনিতি" লিখলেও "রাজনীতি" মেলে */
+    .replace(/[\u09BE-\u09CC\u09CD]/g, '')
+    .replace(/[^\u0980-\u09ffa-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function lev(a, b) {
+  var m = a.length, n = b.length;
+  if (!m) return n; if (!n) return m;
+  var d = [], i, j;
+  for (i = 0; i <= m; i++) d[i] = [i];
+  for (j = 0; j <= n; j++) d[0][j] = j;
+  for (i = 1; i <= m; i++) for (j = 1; j <= n; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[m][n];
+}
+/* ---------- হ্যাশট্যাগ — গল্পের ট্যাগ + ধরন; চাপ দিলে ওই ট্যাগের সব গল্প ---------- */
+function storyTags(s) {
+  var tags = ((s.tags || []).slice());
+  if (s.genre && tags.indexOf(s.genre) === -1) tags.push(s.genre);
+  var seen = {}, out = [];
+  tags.forEach(function (t) {
+    t = String(t).trim().replace(/^#+/, '').replace(/\s+/g, '');
+    if (t && !seen[t]) { seen[t] = 1; out.push(t); }
+  });
+  return out.slice(0, 4);
+}
+/* লেখকের নামের বাংলা রূপ — লাতিন নামের লেখককেও বাংলায় খুঁজতে
+   (নতুন লাতিন-নামের লেখক এলে এখানে তার বাংলা রূপ যোগ করো) */
+var AUTHOR_ALIASES = { 'Zakiya Shanta': ['জাকিয়া শান্তা', 'জাকিয়া', 'শান্তা'] };
+function authorAltText(name) {
+  var a = AUTHOR_ALIASES[name] || [];
+  return a.map(function (x) { return norm(x); }).join(' ');
+}
+function storyFields(s) {
+  var ch = (s.chapters || []).map(function (c) { return (c.title || '') + ' ' + (c.body || '').slice(0, 400); }).join(' ');
+  return { title: norm(s.title), author: norm(s.author) + ' ' + authorAltText(s.author), genre: norm(s.genre), body: norm(ch), tags: norm(storyTags(s).join(' ')) };
+}
+function scoreStory(s, words) {
+  var f = storyFields(s), score = 0, i, w;
+  for (i = 0; i < words.length; i++) {
+    w = words[i];
+    var inTitle = f.title.indexOf(w) !== -1, inAuthor = f.author.indexOf(w) !== -1;
+    var inGenre = f.genre.indexOf(w) !== -1, inBody = f.body.indexOf(w) !== -1;
+    var inTags = f.tags.indexOf(w) !== -1;
+    if (!inTitle && !inAuthor && !inGenre && !inBody && !inTags) return -1;
+    if (inTitle) score += 10 + (f.title.indexOf(w) === 0 ? 5 : 0);
+    if (inAuthor) score += 6;
+    if (inTags) score += 8;
+    if (inGenre) score += 3;
+    if (inBody) score += 2;
+  }
+  return score;
+}
+/* ভুল খোঁজে সবচেয়ে কাছের গল্পগুলো — সাজেশন হিসেবে (শব্দে শব্দে মিলিয়ে) */
+function suggestStories(q, limit) {
+  var nq = norm(q);
+  if (!nq) return [];
+  var qw = nq.split(' ').filter(Boolean);
+  return STORIES.map(function (s) {
+    var tw = norm(s.title).split(' ').filter(Boolean);
+    var score = 0, firstBest = 99;
+    qw.forEach(function (w, wi) {
+      var best = 99;
+      tw.forEach(function (t) {
+        var d = lev(w, t);
+        if (t.indexOf(w) !== -1 || w.indexOf(t) !== -1) d = Math.min(d, 1);
+        if (d < best) best = d;
+      });
+      if (wi === 0) firstBest = best;
+      score += Math.max(0, 8 - best);
+    });
+    if (norm(s.title).indexOf(nq) !== -1) score += 20;
+    return { s: s, score: score, firstBest: firstBest };
+  }).filter(function (x) { return x.score >= 6 && x.firstBest <= 2; })
+    .sort(function (a, b) { return b.score - a.score; })
+    .slice(0, limit || 4).map(function (x) { return x.s; });
+}
+function applyFilters() {
+  var list = STORIES.slice();
+  if (activeGenre !== 'all') list = list.filter(function (s) { return s.genre === activeGenre; });
+  if (searchText) {
+    var words = norm(searchText).split(' ').filter(Boolean);
+    list = list.map(function (s) { return { s: s, score: scoreStory(s, words) }; })
+      .filter(function (x) { return x.score >= 0; })
+      .sort(function (a, b) { return b.score - a.score || (b.s.featured ? 1 : 0) - (a.s.featured ? 1 : 0) || (b.s.createdAt - a.s.createdAt); })
+      .map(function (x) { return x.s; });
+  } else {
+    list.sort(function (a, b) { return (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || (b.createdAt - a.createdAt); });
+  }
+  filteredStories = list;
+  renderedCount = 0;
+  feedEl.innerHTML = '';
+  renderMore();
+}
+function renderMore() {
+  if (!filteredStories.length) {
+    loadingMoreEl.hidden = true;
+    if (searchText || activeGenre !== 'all') {
+      /* খোঁজা/ধরন ছাঁকার ফল শূন্য হলে বার্তা দেখায় — ভুল খোঁজেও সাজেশন */
+      var sug = searchText ? suggestStories(searchText, 4) : [];
+      var sugHtml = sug.length ? '<p style="text-align:center;margin:6px 0 2px;color:var(--muted)">আপনি কি এগুলো খুঁজছিলেন?</p><p style="text-align:center">' +
+        sug.map(function (s) { return '<button class="chip" type="button" data-suggest="' + esc(s.title) + '">' + esc(s.title) + '</button>'; }).join(' ') + '</p>' : '';
+      feedEl.innerHTML = '<p class="comment-empty" style="text-align:center;padding:24px 8px;">' +
+        (searchText ? 'এই খোঁজে কোনো গল্প মেলেনি' : 'এই ধরনে এখনো গল্প নেই') +
+        '</p>' + sugHtml + '<p style="text-align:center"><button class="chip" id="resetFilters" type="button">সব গল্প দেখুন</button></p>';
+      var reset = document.getElementById('resetFilters');
+      if (reset) reset.addEventListener('click', function () {
+        searchText = ''; document.getElementById('searchBox').value = '';
+        activeGenre = 'all'; renderChips(); applyFilters();
+      });
+      Array.prototype.forEach.call(feedEl.querySelectorAll('[data-suggest]'), function (b) {
+        b.addEventListener('click', function () {
+          searchText = b.getAttribute('data-suggest');
+          document.getElementById('searchBox').value = searchText;
+          saveSearch(searchText);
+          applyFilters();
+        });
+      });
+    } else {
+      /* একদম খালি ফিড: বিজ্ঞাপন সবার আগে, তার নিচে খালি অবস্থা */
+      renderEmptyFeed();
+    }
+    return;
+  }
+  var slice = filteredStories.slice(renderedCount, renderedCount + LAZY_STEP);
+  var html = '';
+  slice.forEach(function (story, i) {
+    var pos = renderedCount + i + 1; /* ১-ভিত্তিক অবস্থান */
+    html += postHTML(story);
+    if (pos % AD_EVERY_POSTS === 0) html += adCardHTML(nextAd());
+  });
+  feedEl.insertAdjacentHTML('beforeend', html);
+  armLazy(feedEl);
+  renderedCount += slice.length;
+  loadingMoreEl.hidden = renderedCount >= filteredStories.length;
+}
+function postHTML(story) {
+  var eps = (story.chapters || []).length;
+  var saved = !!local.bookmarks[story.id];
+  var comments = getComments(story);
+  /* ছবি না থাকলে ছবির ঘর একদম নেই — শুধু লেখা, ফেসবুকের মতো।
+     আসল কভার থাকলেই ছবি আসে, লেজি-লোডসহ। */
+  var coverHTML = '';
+  if ((story.cover || '').trim()) {
+    var cover = lazyImgHTML(coverURL(story), 'post-cover' + (eps === 0 ? ' plain' : ''));
+    coverHTML = cover;
+  }
+  var pinned = story.featured ? '<span class="post-pinned">★ আজকের গল্প</span>' : '';
+  var meta = [(GENRE_LABEL[story.genre] || ''), toBn(eps) + ' পর্ব', (story.status || 'চলমান')].filter(Boolean).join(' · ');
+  var tags = storyTags(story);
+  /* ঝলক: প্রথম পর্বের লেখা থেকে দুই লাইন (ছবির শুরু থেকে শেষ মাথা
+     পর্যন্ত ভরে); দুই লাইন পূর্ণ হলে আর আরও লেখা থাকলে তবেই
+     দ্বিতীয় লাইনের শেষে "আরও পড়ুন" — দুই লাইন না ভরলে নয়।
+     ঝলকের লেখা আর কভার চাপা যায় না — কোথাও যায় না; শুধু "আরও পড়ুন" চাপলে একই পাতায় খোলে। */
+  var firstBody = ((story.chapters || [])[0] || {}).body || '';
+  var body = '<div class="post-body"><h3 class="post-title">' + esc(story.title) + '</h3>' +
+    '<p class="post-meta">' + esc(meta) + '</p>' +
+    storyExcerptHTML(firstBody, story.id) +
+    (tags.length ? '<p class="post-tags">' + tags.map(function (t) { return '<button class="tag" type="button" data-tag="' + esc(t) + '">#' + esc(t) + '</button>'; }).join(' ') + '</p>' : '');
+  if (eps === 0) body += '<p class="post-coming">প্রথম পর্ব শীঘ্রই আসছে</p>';
+  body += '</div>';
+  return '<article class="post" data-story="' + story.id + '">' +
+    '<div class="post-head">' + postAvatarHTML(story) +
+    '<div><div class="post-name">' + esc((story.author || '').trim() || 'শব্দের শহর') + '<span class="post-verified" title="ভেরিফায়েড লেখক">' + WC_BADGE_SVG + '</span></div><div class="post-time">' + relTime(story.createdAt) + '</div></div>' + pinned + '</div>' +
+    coverHTML + body +
+    reactSummaryHTML(story) +
+    '<div class="post-actions">' +
+      reactButtonHTML(story) +
+      '<button class="action-btn comment-btn" type="button" data-toggle-comments="' + story.id + '" aria-expanded="false" aria-label="মন্তব্য দেখুন">' + COMMENT_SVG + ' <span class="count">' + toBn(comments.length) + '</span></button>' +
+      '<button class="action-btn' + (saved ? ' on' : '') + '" type="button" data-bookmark="' + story.id + '" aria-label="বুকমার্ক করুন">' + (saved ? STAR_FILLED_SVG : STAR_OUTLINE_SVG) + '</button>' +
+      '<button class="action-btn share" type="button" data-share="' + story.id + '" aria-label="শেয়ার করুন">' + SHARE_SVG + '</button>' +
+    '</div>' +
+    '<div class="comments" data-comments="' + story.id + '">' + commentsHTML(story, false) + '</div>' +
+    '</article>';
+}
+
+/* ---------- মন্তব্য — ফেসবুকের মতো: একটাই লেখার ঘর, নামের ঘর নেই ----------
+   মন্তব্যের বাক্সে নাম লেখা ঝামেলা — তাই নামের ঘর নেই। পরিচয়
+   (নাম, ঐচ্ছিক) একবার ঠিক হয় অবতারের চাপে; না দিলে বেনামে।
+   মন্তব্যের সেকশন বন্ধ থাকে — মন্তব্য বোতামে চাপ দিলে খোলে। */
+var SEND_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>';
+var activeReply = null; /* { storyId, commentId, name } — কোন মন্তব্যের উত্তর লেখা হচ্ছে */
+function commentsHTML(story, showAll) {
+  var comments = getComments(story).slice().sort(function (a, b) { return b.createdAt - a.createdAt; });
+  var html = '';
+  if (!comments.length) {
+    html += '<p class="comment-empty">এখনো কোনো মন্তব্য নেই — গল্পটা কেমন লাগল, জানিয়ে যান।</p>';
+  } else {
+    var shown = showAll ? comments : comments.slice(0, 2);
+    shown.forEach(function (c) { html += commentHTML(story, c, false); });
+    if (!showAll && comments.length > 2) {
+      html += '<button class="show-all-comments" type="button" data-show-all="' + story.id + '">সব মন্তব্য দেখুন · ' + toBn(comments.length) + 'টি</button>';
+    }
+  }
+  if (activeReply && activeReply.storyId === story.id) {
+    html += '<div class="reply-chip"><span>' + esc(activeReply.name) + ' — কে উত্তর দিচ্ছেন</span><button type="button" data-reply-cancel="' + story.id + '" aria-label="উত্তর বাতিল">✕</button></div>';
+  }
+  html += '<div class="comment-box">' +
+    '<button type="button" class="reader-avatar-btn" data-identity="' + story.id + '" aria-label="আপনার পরিচয়">' + readerIdentityIconHTML(22) + '</button>' +
+    '<input type="text" placeholder="মন্তব্য লিখুন…" data-comment-input="' + story.id + '">' +
+    '<button type="button" class="comment-send" data-send-comment="' + story.id + '" aria-label="মন্তব্য পাঠান">' + SEND_SVG + '</button></div>';
+  return html;
+}
+function commentHTML(story, c, isReply) {
+  var liked = !!local.commentLikes[c.id];
+  var count = (c.likes || 0) + (liked ? 1 : 0);
+  var mine = !!c.mine || (local.name && c.name === local.name);
+  var anon = isAnonName(c.name);
+  var html = '<div class="comment"><div class="comment-avatar' + (anon ? ' anon' : '') + '">' + (anon ? anonIconSVG(20) : personIconSVG(20)) + '</div>' +
+    '<div class="comment-body"><div class="comment-bubble">' +
+    '<div class="comment-name">' + esc(displayName(c.name)) + ((c.role === 'writer' || c.role === 'admin') ? ' <span class="wc-verified" style="width:14px;height:14px;vertical-align:-2px;display:inline-block">' + WC_BADGE_SVG + '</span>' : '') + '</div>' +
+    '<div class="comment-text">' + esc(c.text) + '</div></div>' +
+    '<div class="comment-tools"><span class="comment-time">' + relTime(c.createdAt) + '</span>' +
+    '<button type="button" class="' + (liked ? 'on' : '') + '" data-like-comment="' + c.id + '">পছন্দ · ' + toBn(count) + '</button>' +
+    (isReply ? '' : '<button type="button" data-reply-comment="' + story.id + ':' + c.id + '">উত্তর দিন</button>') +
+    (mine ? '<button type="button" data-delete-comment="' + story.id + ':' + c.id + '">মুছুন</button>' : '') +
+    '</div>';
+  if (!isReply && c.replies && c.replies.length) {
+    html += '<div class="comment-replies">' +
+      c.replies.slice().sort(function (a, b) { return a.createdAt - b.createdAt; })
+        .map(function (r) { return commentHTML(story, r, true); }).join('') + '</div>';
+  }
+  html += '</div></div>';
+  return html;
+}
+function refreshComments(storyId) {
+  var story = STORIES.find(function (s) { return s.id === storyId; });
+  var box = document.querySelector('[data-comments="' + storyId + '"]');
+  if (story && box) box.innerHTML = commentsHTML(story, box.dataset.showAll === '1');
+}
+/* ---------- পাঠকের পরিচয় — নাম একবার, ঐচ্ছিক, ছবি নেই ----------
+   মন্তব্যের বাক্সে নামের ঘর নেই — নাম লেখা ঝামেলা। পরিচয় ঠিক হয়
+   একবার, এখানে: নাম দিলে নামে, না দিলে বেনামে। ব্রাউজারে থাকে
+   (localStorage), অ্যাকাউন্ট/ইমেইল/পাসওয়ার্ড কিছু লাগে না। */
+var identitySheet = null, identityBackdrop = null;
+function buildIdentitySheet() {
+  identityBackdrop = document.createElement('div');
+  identityBackdrop.className = 'sheet-backdrop';
+  identityBackdrop.id = 'identityBackdrop';
+  identityBackdrop.hidden = true;
+  identitySheet = document.createElement('div');
+  identitySheet.className = 'share-sheet identity-sheet';
+  identitySheet.id = 'identitySheet';
+  identitySheet.hidden = true;
+  identitySheet.setAttribute('role', 'dialog');
+  identitySheet.setAttribute('aria-label', 'আপনার পরিচয়');
+  identitySheet.innerHTML =
+    '<div class="sheet-handle"></div>' +
+    '<h3 class="sheet-title">আপনার নাম</h3>' +
+    '<p class="identity-note">ঐচ্ছিক — না দিলে বেনামে দেখাবে</p>' +
+    '<input class="letter-input" id="identityName" type="text" placeholder="নাম লিখুন" maxlength="40" autocomplete="name">' +
+    '<button class="write-cta" id="identitySave" type="button">সংরক্ষণ করুন</button>' +
+    '<button class="sheet-close" id="identityAnon" type="button">বেনামে থাকুন</button>' +
+    '<button class="sheet-close" id="identityClose" type="button">বন্ধ করুন</button>';
+  document.body.appendChild(identityBackdrop);
+  document.body.appendChild(identitySheet);
+  identityBackdrop.addEventListener('click', closeIdentitySheet);
+  identitySheet.querySelector('#identityClose').addEventListener('click', closeIdentitySheet);
+  identitySheet.querySelector('#identityName').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); identitySheet.querySelector('#identitySave').click(); }
+  });
+  identitySheet.querySelector('#identitySave').addEventListener('click', function () {
+    var v = (identitySheet.querySelector('#identityName').value || '').trim().slice(0, 40);
+    local.name = v; persist();
+    closeIdentitySheet();
+    renderReaderAvatars();
+    toast(v ? 'পরিচয় সংরক্ষণ হয়েছে' : 'বেনামে থাকছেন');
+  });
+  identitySheet.querySelector('#identityAnon').addEventListener('click', function () {
+    local.name = ''; persist();
+    closeIdentitySheet();
+    renderReaderAvatars();
+    toast('বেনামে থাকছেন');
+  });
+}
+function openIdentitySheet() {
+  if (!identitySheet) buildIdentitySheet();
+  var input = identitySheet.querySelector('#identityName');
+  input.value = local.name || '';
+  identitySheet.hidden = false;
+  identityBackdrop.hidden = false;
+  setTimeout(function () { input.focus(); }, 60);
+}
+function closeIdentitySheet() {
+  if (!identitySheet) return;
+  identitySheet.hidden = true;
+  identityBackdrop.hidden = true;
+}
+function renderReaderAvatars() {
+  var btns = document.querySelectorAll('[data-identity]');
+  for (var i = 0; i < btns.length; i++) btns[i].innerHTML = readerIdentityIconHTML(22);
+}
+
+/* ---------- তাক ---------- */
+function renderShelf() {
+  var saved = STORIES.filter(function (s) { return local.bookmarks[s.id]; });
+  if (!saved.length) {
+    shelfFeedEl.innerHTML = '<div class="empty-state"><div class="empty-visual empty-visual-small">' + STAR_OUTLINE_SVG + '</div>' +
+      '<p class="empty-line">এখনো কিছু জমা হয়নি</p></div>';
+    return;
+  }
+  shelfFeedEl.innerHTML = saved.map(function (s) { return postHTML(s); }).join('');
+  armLazy(shelfFeedEl);
+}
+
+/* ---------- পড়া চালিয়ে যান — আপাতত বাদ (ব্যবহারকারীর নির্দেশ, ২০২৬-১২-০৬) ---------- */
+function renderContinue() {
+  var section = document.getElementById('continueSection');
+  if (section) section.hidden = true;
+  var list = document.getElementById('continueList');
+  if (list) list.innerHTML = '';
+}
+
+/* ---------- ধরনের চিপ — বারের নিচে নয়, খোঁজার সাজেশনে ----------
+   ধরন ছাঁকার লজিক একই আছে — চিপগুলো এখন শুধু সাজেশন প্যানেলে দেখায়।
+   সাজেশন ব্যক্তিগত: এই ব্রাউজারে পাঠক যা যা খুঁজেছে (localStorage,
+   শুধু এই ডিভাইসে) সবার আগে, তারপর ধরনের চিপ, তারপর মিলে যাওয়া গল্প। */
+var SEARCH_HISTORY_KEY = 'shobder-shohor-searches';
+function loadSearchHistory() {
+  try {
+    var a = JSON.parse(localStorage.getItem(SEARCH_HISTORY_KEY) || '[]');
+    if (!Array.isArray(a)) return [];
+    return a.filter(function (x) { return typeof x === 'string' && x.trim(); }).slice(0, 6);
+  } catch (e) { return []; }
+}
+function saveSearch(q) {
+  q = (q || '').trim();
+  if (!q) return;
+  var h = loadSearchHistory().filter(function (x) { return x !== q; });
+  h.unshift(q);
+  h = h.slice(0, 6);
+  try { localStorage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(h)); } catch (e) {}
+}
+function renderSearchSug() {
+  if (!searchSugEl) return;
+  var q = (document.getElementById('searchBox').value || '').trim();
+  var html = '';
+  var h = loadSearchHistory();
+  if (h.length) {
+    html += '<div class="sug-row">' + h.map(function (x) {
+      return '<button class="chip" type="button" data-sug-recent="' + esc(x) + '">' + esc(x) + '</button>';
+    }).join('') + '</div>';
+  }
+  html += '<div class="sug-row">' + GENRES.map(function (g) {
+    return '<button class="chip' + (activeGenre === g.key ? ' active' : '') + '" type="button" data-genre="' + g.key + '">' + g.label + '</button>';
+  }).join('') + '</div>';
+  var stories = q ? suggestStories(q, 4) : [];
+  if (stories.length) {
+    html += '<div class="sug-row">' + stories.map(function (s) {
+      return '<button class="chip" type="button" data-sug-story="' + esc(s.title) + '">' + esc(s.title) + '</button>';
+    }).join('') + '</div>';
+  }
+  searchSugEl.innerHTML = html;
+}
+function showSearchSug() { renderSearchSug(); if (searchSugEl) searchSugEl.hidden = false; }
+function hideSearchSug() { if (searchSugEl) searchSugEl.hidden = true; }
+function renderChips() { renderSearchSug(); }
+
+/* ---------- লেখক — প্রোফাইলের তালিকা, আর প্রোফাইলে তার গল্প ফিড আকারে ----------
+   আলাদা গল্পের তালিকার পাতা নেই — ফিডই গল্পের জায়গা। এখানে শুধু
+   লেখকদের প্রোফাইল; প্রোফাইলে চাপ দিলে তার সব গল্প হোম ফিডের মতোই
+   একটার নিচে আরেকটা আসে (postHTML — একই ফিড ব্যবস্থা, অন্য কিছু নয়)।
+   দুটোই একই STORIES থেকে পড়ে; নতুন ডেটা বানানো হয় না। */
+var writersView = document.getElementById('writersView');
+var writersListEl = document.getElementById('writersList');
+var writersListWrap = document.getElementById('writersListWrap');
+var writerProfileWrap = document.getElementById('writerProfileWrap');
+var writerHeadEl = document.getElementById('writerHead');
+var writerFeedEl = document.getElementById('writerFeed');
+var writersSearch = '';
+
+function writerStats(name) {
+  var mine = STORIES.filter(function (s) { return (s.author || '') === name; });
+  return {
+    stories: mine.length,
+    eps: mine.reduce(function (n, s) { return n + (s.chapters || []).length; }, 0),
+    views: mine.reduce(function (n, s) { return n + (s.views || 0); }, 0),
+    likes: mine.reduce(function (n, s) { return n + (s.likes || 0); }, 0)
+  };
+}
+function writerNames() {
+  var names = [];
+  STORIES.forEach(function (s) {
+    var a = s.author || 'শব্দের শহর';
+    if (names.indexOf(a) === -1) names.push(a);
+  });
+  return names;
+}
+/* লেখকের ছবি — ড্যাশবোর্ডে রাখা লেখক-তথ্য থেকে আসে (গল্পের
+   author_photo ফিল্ড; পরে পাবলিক API এলে লেখক-তালিকা থেকেও আসতে
+   পারে)। ছবি থাকলে ছোট Cloudinary থাম্বনেইল (w_200), লেজি-লোড;
+   না থাকলে নামের প্রথম অক্ষরের গোলাপি বৃত্ত — কখনো ভাঙা ছবি নয়।
+   ছবি খুলতে না পারলেও বৃত্তে ফিরে যায় (__avatarFallback)। */
+function writerPhoto(name) {
+  for (var i = 0; i < STORIES.length; i++) {
+    var s = STORIES[i];
+    if ((s.author || '') === name) {
+      var p = (s.author_photo || s.authorPhoto || '').trim();
+      if (p) return p;
+    }
+  }
+  return '';
+}
+/* লেখক-কার্ডের আইকন — ব্যবহারকারীর ইলাস্ট্রেটর SVG
+   (workspace/user/files/Untitled-1.svg) থেকে নেওয়া আসল path হুবহু;
+   শুধু ব্যাজের #ba497b → সাইটের রোজ #8e2a46। ছবি (embedded <image>)
+   নেওয়া হয়নি — প্রত্যেক কার্ডে লেখকের নিজের ছবি বসে। */
+var WC_BADGE_SVG = '<svg viewBox="0 0 64.41 65.33" aria-hidden="true"><g transform="translate(-1008.99 -1358.48)"><path fill="#8e2a46" d="M1068.69,1382.81l-.96-.46c-3.35-1.6-5.23-5.23-4.6-8.89l.18-1.05c1.15-6.65-5.71-11.81-11.78-8.86l-.96.47c-3.34,1.63-7.35.83-9.81-1.95l-.71-.8c-4.48-5.05-12.79-2.9-14.27,3.69l-.23,1.04c-.81,3.62-3.93,6.26-7.64,6.46l-1.07.06c-6.74.35-10.24,8.19-6.01,13.45l.67.83c2.33,2.89,2.44,6.98.28,10l-.62.87c-3.93,5.49.02,13.12,6.77,13.09h1.07c3.71-.02,6.98,2.44,8,6.01l.29,1.03c1.85,6.49,10.27,8.16,14.45,2.87l.66-.84c2.3-2.91,6.26-3.94,9.69-2.5l.98.41c6.23,2.61,12.78-2.94,11.25-9.51l-.24-1.04c-.84-3.62.83-7.35,4.08-9.13l.94-.51c5.92-3.24,5.67-11.83-.42-14.73Z"/><polyline fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" points="1029.5 1391.15 1037.65 1399.29 1053.45 1383.49"/></g></svg>';
+var WC_STACKS_SVG = '<svg viewBox="0 0 58.12 57.49" aria-hidden="true"><g transform="translate(-804.16 -1562.37)"><path fill="#a3a3a3" d="M852.9,1619.86h-25.27c-5.18,0-9.38-4.21-9.38-9.38v-25.27c0-5.18,4.21-9.38,9.38-9.38h25.27c5.17,0,9.38,4.21,9.38,9.38v25.27c0,5.18-4.21,9.38-9.38,9.38ZM827.63,1581.96c-1.79,0-3.25,1.46-3.25,3.25v25.27c0,1.79,1.46,3.25,3.25,3.25h25.27c1.79,0,3.25-1.46,3.25-3.25v-25.27c0-1.79-1.46-3.25-3.25-3.25h-25.27Z"/><path fill="#a3a3a3" d="M813.19,1606.65c-1.39,0-2.65-.95-2.98-2.36l-5.8-24.59c-.57-2.44-.16-4.96,1.16-7.09s3.39-3.62,5.84-4.19l24.59-5.8c2.44-.57,4.96-.16,7.09,1.16,2.13,1.32,3.62,3.39,4.19,5.83.39,1.65-.63,3.3-2.28,3.69-1.64.39-3.3-.63-3.69-2.28-.41-1.75-2.17-2.84-3.9-2.43l-24.59,5.8c-.85.2-1.57.71-2.03,1.45-.46.74-.6,1.61-.4,2.45l5.8,24.59c.39,1.65-.63,3.3-2.28,3.69-.24.06-.47.08-.71.08Z"/></g></svg>';
+var WC_VIEWS_SVG = '<svg viewBox=\"0 0 52.78 52.78\" aria-hidden=\"true\"><g transform=\"translate(-554.56 -1564.72)\"><path fill=\"#a3a3a3\" d=\"M580.95,1607.79c-9.2,0-16.68-7.48-16.68-16.68s7.48-16.68,16.68-16.68,16.68,7.48,16.68,16.68-7.48,16.68-16.68,16.68ZM580.95,1579.43c-6.44,0-11.68,5.24-11.68,11.68s5.24,11.68,11.68,11.68,11.68-5.24,11.68-11.68-5.24-11.68-11.68-11.68Z\"/><path fill=\"#a3a3a3\" d=\"M593.15,1617.5h-24.4c-7.83,0-14.19-6.37-14.19-14.19v-24.4c0-7.83,6.37-14.19,14.19-14.19h24.4c7.83,0,14.19,6.37,14.19,14.19v24.4c0,7.83-6.37,14.19,14.19,14.19ZM568.75,1569.72c-5.07,0-9.19,4.12-9.19,9.19v24.4c0,5.07,4.12,9.19,9.19,9.19h24.4c5.07,0,9.19-4.12,9.19-9.19v-24.4c0-5.07-4.12-9.19-9.19-9.19h-24.4Z\"/></g></svg>';
+function writerAvatarHTML(name) {
+  var initial = esc((name || 'শ')[0]);
+  var photo = writerPhoto(name);
+  if (photo) {
+    /* সরাসরি src — লেজি নয়: লেখকের ছবি ছোট আর পাতার ওপরেই থাকে */
+    return '<img class="writer-photo" src="' + esc(thumbURL(photo, 200)) + '" data-initial="' + initial + '" alt="" onerror="window.__avatarFallback && window.__avatarFallback(this)">';
+  }
+  return '<span class="writer-avatar">' + initial + '</span>';
+}
+window.__avatarFallback = function (img) {
+  var s = document.createElement('span');
+  s.className = 'writer-avatar';
+  s.textContent = img.dataset.initial || 'শ';
+  img.replaceWith(s);
+};
+function renderWriters() {
+  var names = writerNames();
+  if (writersSearch) {
+    var words = norm(writersSearch).split(' ').filter(Boolean);
+    names = names.filter(function (a) {
+      var na = norm(a) + ' ' + authorAltText(a);
+      return words.every(function (w) { return na.indexOf(w) !== -1; });
+    });
+  }
+  names.sort(function (a, b) { return writerStats(b).stories - writerStats(a).stories || (a < b ? -1 : 1); });
+  writersListEl.innerHTML = names.map(function (a) {
+    var st = writerStats(a);
+    return '<article class="writer-card" data-writer-row="' + esc(a) + '">' +
+      '<span class="wc-photo">' + writerAvatarHTML(a) + '</span>' +
+      '<span class="wc-name-row"><span class="wc-name">' + esc(a) + '</span>' +
+      '<span class="wc-verified" title="ভেরিফায়েড লেখক">' + WC_BADGE_SVG + '</span></span>' +
+      '<span class="wc-stats"><span class="wc-stat">' + WC_VIEWS_SVG + '<b>' + compactBn(st.views) + '</b></span><span class="wc-stat">' + WC_STACKS_SVG + '<b>' + toBn(st.stories) + '</b></span><span class="wc-stat">' + reactIconSVG('like', 17) + '<b>' + compactBn(st.likes) + '</b></span></span></article>';
+  }).join('');
+  armLazy(writersListEl);
+}
+/* চিঠি — শুধু লেখকের প্রোফাইলে। পাঠক এখান থেকে লেখে, লেখক
+   ড্যাশবোর্ডে গল্পের পাতা থেকে উত্তর দেয়। নেভে চিঠি নেই। */
+var LETTER_ICON_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.2 2.4c.75.04 1.4.7 1.5 1.44l.01 5.98c-.12.91-.71 1.5-1.62 1.62l-7.9.02c-.19-.02-.34.03-.46.13l-3.32 4.41c-.41.41-1.01.31-1.14-.26V3.94c.01-.77.7-1.51 1.48-1.54z"/><path opacity=".55" d="M21.6 8.2l-.01 11.85c-.03.83-.79 1.59-1.64 1.51H8.85c-.91.07-1.56-.7-1.72-1.54l-.01-5.86c.13-.89.68-1.46 1.56-1.65l7.96-.01c.19.02.35-.03.48-.14l3.39-4.48c.37-.33.98-.2 1.06.31z"/></svg>';
+var letterWriter = null, letterStoryId = null;
+function openWriter(name) {
+  if (!name) return;
+  /* ভিউ বদল — হোম ফিড থেকে এলেও প্রোফাইল দেখা যায় (showWriters-এর মতো) */
+  homeView.hidden = true; shelfView.hidden = true; writersView.hidden = false;
+  setActiveNav(navWriters);
+  var st = writerStats(name);
+  var mine0 = STORIES.filter(function (s) { return (s.author || '') === name; });
+  writerHeadEl.innerHTML =
+    '<button class="writers-back" type="button" data-writers-back><svg viewBox="165 970 870 610" aria-hidden="true"><defs><linearGradient id="gwBackGradW" x1="171.4" y1="1275.87" x2="1026.23" y2="1275.87" gradientUnits="userSpaceOnUse"><stop offset=".01" stop-color="#fd358a"/><stop offset="1" stop-color="#c11397"/></linearGradient></defs><path fill="url(#gwBackGradW)" d="M402.69,1338.92l152.31,154.41c15.67,15.88,13.82,60.74,1.35,77.33-13.29,17.67-66.49,31.02-83.43,14.61l-245.59-237.94c-20.27-19.64-78.45-66.26-46.59-97.54l276.11-271.06c24.76-24.31,64.99-25.27,88.64-7.7,25.53,18.97,29.35,67.58,7.66,89.69l-147.76,150.66,557.98,1.34c28.97.07,60.14,28.81,62.6,52.72,3.33,32.42-25.29,72.43-61.26,72.49l-562.02.98Z"/></svg> সব লেখক</button>' +
+    '<span class="wc-photo">' + writerAvatarHTML(name) + '</span>' +
+    '<span class="wc-name-row"><span class="wc-name">' + esc(name) + '</span>' +
+    '<span class="wc-verified" title="ভেরিফায়েড লেখক">' + WC_BADGE_SVG + '</span></span>' +
+    '<span class="wc-stats"><span class="wc-stat">' + WC_VIEWS_SVG + '<b>' + compactBn(st.views) + '</b></span><span class="wc-stat">' + WC_STACKS_SVG + '<b>' + toBn(st.stories) + '</b></span><span class="wc-stat">' + reactIconSVG('like', 17) + '<b>' + compactBn(st.likes) + '</b></span></span>' +
+    (mine0.length ? '<button class="letter-btn" type="button" data-letter-writer="' + esc(name) + '">' + LETTER_ICON_SVG + ' চিঠি পাঠান</button>' : '');
+  var mine = STORIES.filter(function (s) { return (s.author || '') === name; });
+  mine.sort(function (a, b) { return (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || (b.createdAt - a.createdAt); });
+  writerFeedEl.innerHTML = mine.map(postHTML).join('');
+  armLazy(writerHeadEl);
+  armLazy(writerFeedEl);
+  writersListWrap.hidden = true;
+  writerProfileWrap.hidden = false;
+  mastheadTitle.innerHTML = 'লেখক <span class="title-accent">লেখিকা</span>';
+  mastheadTitle.setAttribute('title', 'লেখক লেখিকা');
+  document.title = name + ' — শব্দের শহর';
+  window.scrollTo(0, 0);
+}
+function showWritersList() {
+  writerProfileWrap.hidden = true;
+  writersListWrap.hidden = false;
+  document.body.classList.add('writers-open');
+  document.getElementById('writersSearchHead').hidden = false;
+  mastheadTitle.innerHTML = 'লেখক <span class="title-accent">লেখিকা</span>';
+  mastheadTitle.setAttribute('title', 'লেখক লেখিকা');
+  document.title = 'লেখক লেখিকা — শব্দের শহর';
+  renderWriters();
+  window.scrollTo(0, 0);
+}
+
+/* ভিউ — গল্প আরও পড়ুনে খুলে পড়লে এক সেশনে একবার গোনা হয়। */
+function countView(storyId) {
+  try {
+    var key = 'ss-viewed-' + storyId;
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, '1');
+  } catch (e) {}
+  fetch(STORIES_URL + '/' + storyId + '/view', { method: 'POST', mode: 'cors' })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      var s = STORIES.find(function (x) { return x.id === storyId; });
+      if (s && d && d.views) s.views = d.views;
+    }).catch(function () {});
+}
+/* ---------- শেয়ার ---------- */
+var shareSheet = document.getElementById('shareSheet');
+var shareBackdrop = document.getElementById('sheetBackdrop');
+var shareStory = null;
+function shareText(story) {
+  var eps = (story.chapters || []).length;
+  var meta = (GENRE_LABEL[story.genre] || '') + ' · ' + toBn(eps) + ' পর্ব';
+  return story.title + ' — ' + (story.author || 'শব্দের শহর') + '\n' + meta + '\n' + (story.synopsis || '') +
+    '\nশব্দের শহরে পড়ুন: ' + FB_PAGE_URL + '\n#শব্দেরশহর #বাংলাগল্প';
+}
+/* শেয়ার লেখা ক্লিপবোর্ডে কপি — কপি বোতাম, Imo আর Instagram একই পথে যায় */
+function copyShareText(doneEl) {
+  var input = document.getElementById('copyInput');
+  function ok() { doneEl.textContent = '✓ কপি হয়েছে'; doneEl.hidden = false; }
+  function fail() { doneEl.textContent = 'কপি হয়নি — আবার চেষ্টা করুন'; doneEl.hidden = false; }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(input.value).then(ok, fail);
+  } else {
+    input.select();
+    try { document.execCommand('copy') ? ok() : fail(); } catch (e) { fail(); }
+  }
+}
+function setShareMore(open) {
+  document.getElementById('shareMore').hidden = !open;
+  var btn = document.getElementById('shareMoreBtn');
+  btn.classList.toggle('open', open);
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+function openShare(story) {
+  shareStory = story;
+  var text = shareText(story);
+  var url = FB_PAGE_URL;
+  document.getElementById('shareFb').href = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url) + '&quote=' + encodeURIComponent(text);
+  document.getElementById('shareWa').href = 'https://wa.me/?text=' + encodeURIComponent(text);
+  document.getElementById('shareTg').href = 'https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text);
+  document.getElementById('shareX').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text);
+  document.getElementById('shareLi').href = 'https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(url);
+  document.getElementById('shareGm').href = 'https://mail.google.com/mail/?view=cm&fs=1&to=&su=' + encodeURIComponent(story.title) + '&body=' + encodeURIComponent(text);
+  document.getElementById('copyInput').value = text;
+  document.getElementById('copyDone').hidden = true;
+  /* ফোনে নেটিভ শেয়ার থাকলে 'See more'-এর ভেতরে বাড়তি বোতাম দেখাও */
+  document.getElementById('nativeShareBtn').hidden = !navigator.share;
+  setShareMore(false);
+  shareSheet.hidden = false;
+  shareBackdrop.hidden = false;
+}
+function closeShare() { shareSheet.hidden = true; shareBackdrop.hidden = true; shareStory = null; setShareMore(false); }
+document.getElementById('shareClose').addEventListener('click', closeShare);
+shareBackdrop.addEventListener('click', closeShare);
+document.getElementById('shareMoreBtn').addEventListener('click', function () {
+  setShareMore(document.getElementById('shareMore').hidden);
+});
+document.getElementById('copyBtn').addEventListener('click', function () {
+  copyShareText(document.getElementById('copyDone'));
+});
+/* Imo আর Instagram-এর ওয়েব শেয়ার ঠিকানা নেই — চাপলে লেখা কপি হয়,
+   পাঠক সেখান থেকে অ্যাপে বসিয়ে নেয় */
+document.getElementById('shareImo').addEventListener('click', function () {
+  copyShareText(document.getElementById('copyDone'));
+});
+document.getElementById('shareIg').addEventListener('click', function () {
+  copyShareText(document.getElementById('copyDone'));
+});
+document.getElementById('nativeShareBtn').addEventListener('click', function () {
+  if (shareStory && navigator.share) {
+    navigator.share({ title: shareStory.title, text: shareText(shareStory), url: FB_PAGE_URL }).catch(function () {});
+  }
+});
+
+/* ---------- লেখার স্টুডিও (টাইটেলে ৫ ট্যাপ) + এক ক্লিকে হোম ---------- */
+var tapTimes = [];
+var titleNavTimer = null;
+document.getElementById('mastheadTitle').addEventListener('click', function () {
+  var now = Date.now();
+  tapTimes = tapTimes.filter(function (t) { return now - t < 2500; });
+  tapTimes.push(now);
+  if (tapTimes.length >= 5) {
+    tapTimes = [];
+    if (titleNavTimer) { clearTimeout(titleNavTimer); titleNavTimer = null; }
+    document.getElementById('writeModal').hidden = false;
+    document.getElementById('writeBackdrop').hidden = false;
+    return;
+  }
+  if (titleNavTimer) clearTimeout(titleNavTimer);
+  titleNavTimer = setTimeout(function () {
+    titleNavTimer = null;
+    tapTimes = [];
+    if (!document.getElementById('shelfView').hidden || !document.getElementById('writersView').hidden) showHome();
+  }, 300);
+});
+function closeWrite() {
+  document.getElementById('writeModal').hidden = true;
+  document.getElementById('writeBackdrop').hidden = true;
+}
+document.getElementById('writeClose').addEventListener('click', closeWrite);
+document.getElementById('writeBackdrop').addEventListener('click', closeWrite);
+
+/* ---------- নেভিগেশন — মাথার শিরোনামটাই পাতার শিরোনাম ---------- */
+var homeView = document.getElementById('homeView');
+var shelfView = document.getElementById('shelfView');
+var navHome = document.getElementById('navHome');
+var navWriters = document.getElementById('navWriters');
+var navShelf = document.getElementById('navShelf');
+var mastheadTitle = document.getElementById('mastheadTitle');
+function setActiveNav(btn) {
+  [navHome, navWriters, navShelf].forEach(function (b) { b.classList.toggle('active', b === btn); });
+}
+function showHome() {
+  homeView.hidden = false; shelfView.hidden = true; writersView.hidden = true;
+  document.body.classList.remove('writers-open');
+  document.getElementById('writersSearchHead').hidden = true;
+  setActiveNav(navHome);
+  mastheadTitle.innerHTML = 'শব্দের <span class="title-accent">শহর</span>';
+  mastheadTitle.setAttribute('title', 'শব্দের শহর');
+  document.title = 'শব্দের শহর — City of words';
+  window.scrollTo(0, 0);
+}
+function showShelf() {
+  homeView.hidden = true; shelfView.hidden = false; writersView.hidden = true;
+  document.body.classList.remove('writers-open');
+  document.getElementById('writersSearchHead').hidden = true;
+  setActiveNav(navShelf);
+  mastheadTitle.innerHTML = 'আমার <span class="title-accent">তাক</span>';
+  mastheadTitle.setAttribute('title', 'আমার তাক');
+  document.title = 'আমার তাক — শব্দের শহর';
+  renderShelf();
+  window.scrollTo(0, 0);
+}
+function showWriters() {
+  homeView.hidden = true; shelfView.hidden = true; writersView.hidden = false;
+  setActiveNav(navWriters);
+  showWritersList();
+}
+navHome.addEventListener('click', showHome);
+navWriters.addEventListener('click', showWriters);
+navShelf.addEventListener('click', showShelf);
+
+/* ---------- ক্লিক হ্যান্ডলিং (ইভেন্ট ডেলিগেশন) ---------- */
+var suppressReactClick = false;
+document.addEventListener('click', function (e) {
+  /* রিঅ্যাকশন পিকার — বাইরে চাপ দিলে বন্ধ */
+  if (!e.target.closest('.react-wrap')) {
+    var openPickers = document.querySelectorAll('.react-wrap.picker-open');
+    for (var pi = 0; pi < openPickers.length; pi++) openPickers[pi].classList.remove('picker-open');
+  }
+  /* লেখকের প্রোফাইলে চাপ — তার গল্পের ফিড খোলে */
+  var w = e.target.closest('[data-writer-row]');
+  if (w) { openWriter(w.dataset.writerRow); return; }
+  /* লেখকের ছবি বা নামে চাপ — তার প্রোফাইল খোলে */
+  var ph = e.target.closest('.post-head');
+  if (ph) { var pa = ph.closest('[data-story]'); if (pa) { var ps = STORIES.find(function (s) { return s.id === +pa.dataset.story; }); if (ps && (ps.author || '').trim()) { openWriter(ps.author.trim()); return; } } }
+  /* প্রোফাইল থেকে সব লেখকের তালিকায় ফেরা */
+  var wb = e.target.closest('[data-writers-back]');
+  if (wb) { showWritersList(); return; }
+  var sb = e.target.closest('[data-shelf-back]');
+  if (sb) { showHome(); return; }
+  /* হ্যাশট্যাগে চাপ — ওই ট্যাগের সব গল্প খুঁজে দেখায় */
+  var tg = e.target.closest('[data-tag]');
+  if (tg) {
+    searchText = '#' + tg.getAttribute('data-tag');
+    document.getElementById('searchBox').value = searchText;
+    saveSearch(searchText);
+    searchWrap.hidden = false;
+    showHome(); applyFilters();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  var t = e.target.closest('[data-react],[data-react-pick],[data-toggle-comments],[data-bookmark],[data-share],[data-expand],[data-collapse],[data-send-comment],[data-show-all],[data-like-comment],[data-reply-comment],[data-reply-cancel],[data-delete-comment],[data-genre],[data-sug-recent],[data-sug-story],[data-letter-writer],[data-identity]');
+  if (!t) return;
+  var story, id;
+  if (t.dataset.react) {
+    /* এক চাপে Like — লং-প্রেসের পরের চাপ নয় */
+    if (suppressReactClick) { suppressReactClick = false; return; }
+    id = +t.dataset.react;
+    var prevReact = local.reactions[id] || '';
+    if (local.reactions[id] === 'like') delete local.reactions[id];
+    else local.reactions[id] = 'like';
+    persist();
+    /* Like-ই একটা পছন্দ — পিকার বন্ধ হয় */
+    var rwrap = t.closest('.react-wrap');
+    if (rwrap) rwrap.classList.remove('picker-open');
+    updateReactUI(id, t.closest('.post'));
+    postReaction(id, local.reactions[id] || '', prevReact);
+  } else if (t.dataset.reactPick) {
+    var rpk = t.dataset.reactPick.split(':');
+    id = +rpk[0];
+    var kind = rpk[1];
+    var prevPick = local.reactions[id] || '';
+    if (local.reactions[id] === kind) delete local.reactions[id];
+    else local.reactions[id] = kind;
+    persist();
+    var wrap = t.closest('.react-wrap');
+    if (wrap) wrap.classList.remove('picker-open');
+    updateReactUI(id, t.closest('.post'));
+    postReaction(id, local.reactions[id] || '', prevPick);
+  } else if (t.dataset.toggleComments) {
+    /* মন্তব্য বোতাম — সেকশন খোলে/বন্ধ হয়, ফেসবুকের মতো */
+    id = +t.dataset.toggleComments;
+    var post = t.closest('.post');
+    if (post) {
+      var open = post.classList.toggle('comments-open');
+      t.classList.toggle('on', open);
+      t.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        var ci = post.querySelector('[data-comment-input="' + id + '"]');
+        if (ci) setTimeout(function () { ci.focus(); }, 60);
+      }
+    }
+  } else if (t.dataset.bookmark) {
+    id = +t.dataset.bookmark;
+    local.bookmarks[id] = !local.bookmarks[id]; persist();
+    t.classList.toggle('on', !!local.bookmarks[id]);
+    t.innerHTML = local.bookmarks[id] ? STAR_FILLED_SVG : STAR_OUTLINE_SVG;
+    toast(local.bookmarks[id] ? 'তাকে রাখা হয়েছে' : 'তাক থেকে সরানো হয়েছে');
+  } else if (t.dataset.share) {
+    story = STORIES.find(function (s) { return s.id === +t.dataset.share; });
+    if (story) openShare(story);
+  } else if (t.dataset.expand) {
+    expandPost(+t.dataset.expand, t.closest('.post'));
+  } else if (t.dataset.collapse) {
+    collapsePost(+t.dataset.collapse, t.closest('.post'));
+  } else if (t.dataset.letterWriter) {
+    var wn = t.dataset.letterWriter;
+    var mine = STORIES.filter(function (s) { return (s.author || '') === wn; });
+    if (!mine.length) { toast('এখনো কোনো গল্প নেই'); return; }
+    letterWriter = wn;
+    letterStoryId = mine[0].id;
+    document.getElementById('letterTo').textContent = wn + ' — কে চিঠি';
+    document.getElementById('letterName').value = local.name || '';
+    letterSheet.hidden = false; letterBackdrop.hidden = false;
+    document.getElementById('letterText').focus();
+  } else if (t.dataset.sendComment) {
+    /* নামের ঘর নেই — পরিচয় (ঐচ্ছিক নাম) ব্রাউজার থেকে আসে, না দিলে বেনামে */
+    id = +t.dataset.sendComment;
+    story = STORIES.find(function (s) { return s.id === id; });
+    var textInput = document.querySelector('[data-comment-input="' + id + '"]');
+    var text = (textInput.value || '').trim();
+    if (!text) { toast('মন্তব্য লিখুন'); return; }
+    var cmt = {
+      id: 'c' + Date.now(), name: (local.name || '').trim(), text: text,
+      createdAt: Date.now(), likes: 0, replies: [], mine: true
+    };
+    /* উত্তর — সার্ভারের মন্তব্যের উত্তর সার্ভারেই যায় (সাময়িকভাবে
+       এখানেও দেখায়); স্থানীয় মন্তব্যের উত্তর আপাতত এখানেই থাকে */
+    var replyToServer = '';
+    if (activeReply && activeReply.storyId === id) {
+      var tgt = null;
+      if (story) getComments(story).forEach(function (x) { if (x.id === activeReply.commentId) tgt = x; });
+      if (tgt && String(tgt.id).charAt(0) === 's') { replyToServer = tgt.id; (tgt.replies = tgt.replies || []).push(cmt); }
+      else if (tgt) { (tgt.replies = tgt.replies || []).push(cmt); }
+      else { (local.comments[id] = local.comments[id] || []).push(cmt); }
+      activeReply = null;
+    } else {
+      (local.comments[id] = local.comments[id] || []).push(cmt);
+    }
+    persist();
+    textInput.value = '';
+    refreshComments(id);
+    updateReactUI(id);
+    postComment(id, cmt, replyToServer);
+  } else if (t.dataset.showAll) {
+    var cbox = document.querySelector('[data-comments="' + t.dataset.showAll + '"]');
+    if (cbox) { cbox.dataset.showAll = '1'; refreshComments(+t.dataset.showAll); }
+  } else if (t.dataset.likeComment) {
+    var cid = t.dataset.likeComment;
+    local.commentLikes[cid] = !local.commentLikes[cid]; persist();
+    var cwrap = t.closest('[data-comments]');
+    if (cwrap) refreshComments(+cwrap.dataset.comments);
+  } else if (t.dataset.replyComment) {
+    /* উত্তর — একটাই লেখার ঘরে উত্তর লেখা হয়, চিপে দেখায় কাকে উত্তর দিচ্ছেন */
+    var rp = t.dataset.replyComment.split(':');
+    var rid = +rp[0], rcid = rp[1];
+    var rstory = STORIES.find(function (s) { return s.id === rid; });
+    var rc = getComments(rstory).filter(function (x) { return x.id === rcid; })[0];
+    activeReply = { storyId: rid, commentId: rcid, name: rc ? displayName(rc.name) : 'বেনামে' };
+    refreshComments(rid);
+    var rpost = document.querySelector('.post[data-story="' + rid + '"]');
+    if (rpost) {
+      rpost.classList.add('comments-open');
+      var rbtn = rpost.querySelector('[data-toggle-comments]');
+      if (rbtn) { rbtn.classList.add('on'); rbtn.setAttribute('aria-expanded', 'true'); }
+      var rinput = rpost.querySelector('[data-comment-input="' + rid + '"]');
+      if (rinput) setTimeout(function () { rinput.focus(); }, 60);
+    }
+  } else if (t.dataset.replyCancel) {
+    activeReply = null;
+    refreshComments(+t.dataset.replyCancel);
+    var cpost = document.querySelector('.post[data-story="' + t.dataset.replyCancel + '"]');
+    var cinput = cpost && cpost.querySelector('[data-comment-input="' + t.dataset.replyCancel + '"]');
+    if (cinput) cinput.focus();
+  } else if (t.dataset.deleteComment) {
+    var dp = t.dataset.deleteComment.split(':');
+    if (confirm('মুছুন নিশ্চিত?')) {
+      var dlist = (local.comments[+dp[0]] || []).filter(function (c) {
+        if (c.id === dp[1]) return false;
+        if (c.replies) c.replies = c.replies.filter(function (r) { return r.id !== dp[1]; });
+        return true;
+      });
+      local.comments[+dp[0]] = dlist;
+      persist(); refreshComments(+dp[0]);
+      updateReactUI(+dp[0]);
+    }
+  } else if (t.dataset.identity !== undefined) {
+    openIdentitySheet();
+  } else if (t.dataset.genre) {
+    activeGenre = t.dataset.genre; renderChips(); hideSearchSug(); applyFilters();
+  } else if (t.dataset.sugRecent || t.dataset.sugStory) {
+    /* সাজেশনে চাপ — নিজের আগের খোঁজ বা মিলে যাওয়া গল্প: ওই খোঁজটাই চলে */
+    searchText = t.dataset.sugRecent || t.dataset.sugStory;
+    document.getElementById('searchBox').value = searchText;
+    saveSearch(searchText);
+    hideSearchSug();
+    applyFilters();
+  }
+});
+/* ---------- লং-প্রেসে রিঅ্যাকশন পিকার (টাচ) — ডেস্কটপে হোভারেই খোলে (CSS) ---------- */
+var lpTimer = null, lpWrap = null, lpFired = false;
+document.addEventListener('touchstart', function (e) {
+  var b = e.target.closest ? e.target.closest('[data-react]') : null;
+  if (!b) return;
+  lpWrap = b.closest('.react-wrap');
+  lpFired = false;
+  lpTimer = setTimeout(function () {
+    lpFired = true;
+    if (lpWrap) lpWrap.classList.add('picker-open');
+  }, 500);
+}, { passive: true });
+function clearLp() {
+  if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; }
+  if (lpFired) { suppressReactClick = true; setTimeout(function () { suppressReactClick = false; }, 350); }
+  lpFired = false; lpWrap = null;
+}
+document.addEventListener('touchend', clearLp);
+document.addEventListener('touchmove', function () {
+  if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; }
+  lpWrap = null;
+});
+/* ---------- ডাবল-ট্যাপ / ডাবল-ক্লিক — ইনস্টাগ্রামের মতো (2026-12-07) ----------
+   কভারে ডাবল-ট্যাপ/ডাবল-ক্লিক → লাভ রিঅ্যাকশন (বড় হার্টের অ্যানিমেশনসহ)।
+   লেখায় ডাবল-ট্যাপ/ডাবল-ক্লিক → আরও পড়ুনের মতোই খোলে; আবার ডাবল করলে
+   কম পড়ুনের মতোই বন্ধ হয়। এক চাপে লেখা/কভারে কিছুই হয় না — কোনো
+   নেভিগেশন নেই। হোম ফিড আর লেখকের প্রোফাইল — দুই জায়গাতেই চলে, কারণ
+   দুটোতেই একই postHTML আর একই ডকুমেন্ট-লেভেল হ্যান্ডলার।
+   টাচে দুই চাপ ৩০০ মিলিসেকেন্ডের ভেতরে হলে ডাবল-ট্যাপ; মোবাইলে একই
+   জেসচারে touchend-এর পর dblclick-ও আসতে পারে — টাচে ফায়ার হলে তার
+   পরের একটাই dblclick আটকানো হয়, যাতে কাজ দুবার না হয়; মাউসের
+   ডাবল-ক্লিক কখনো আটকায় না, তাই দ্রুত দুবার ডাবল-ক্লিকও চলে। */
+if (!document.getElementById('shobder-dbltap-style')) {
+  var _dblStyle = document.createElement('style');
+  _dblStyle.id = 'shobder-dbltap-style';
+  _dblStyle.textContent =
+    '.post-cover,.post-text{touch-action:manipulation;-webkit-tap-highlight-color:transparent}' +
+    '.shobder-love-burst{position:fixed;z-index:9999;pointer-events:none;display:flex;align-items:center;justify-content:center;animation:shobder-love-pop .9s ease-out forwards}' +
+    '@keyframes shobder-love-pop{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.15);opacity:1}45%{transform:scale(1);opacity:1}100%{transform:scale(1.1) translateY(-14px);opacity:0}}';
+  (document.head || document.body).appendChild(_dblStyle);
+}
+var DBL_TAP_MS = 300;   /* টাচে দুই চাপের মাঝে এই সময়ের ভেতরে হলে ডাবল */
+var DBL_SUPPRESS_MS = 500; /* টাচে ফায়ার হলে ব্রাউজার একই জেসচারে একটা dblclick-ও পাঠাতে পারে — সেটা একবারই আটকাও */
+var _dblLastTap = { key: '', at: 0 };
+var _dblSuppress = { key: '', at: 0 }; /* শুধু টাচ-পথই বসায়; মাউসের ডাবল-ক্লিক কখনো আটকায় না */
+function dblKey(kind, storyId) { return kind + ':' + storyId; }
+/* টাচে ফায়ার হলো — তার পরপরই আসা একই জেসচারের dblclick-টা ফেলে দাও (একবারই) */
+function dblTouchFired(kind, storyId) { _dblSuppress = { key: dblKey(kind, storyId), at: Date.now() }; }
+function dblShouldDrop(kind, storyId) {
+  if (_dblSuppress.key !== dblKey(kind, storyId)) return false;
+  if ((Date.now() - _dblSuppress.at) >= DBL_SUPPRESS_MS) { _dblSuppress = { key: '', at: 0 }; return false; }
+  _dblSuppress = { key: '', at: 0 };
+  return true;
+}
+/* কভারের উপরে বড় হার্ট — তার দেওয়া লাভ আর্ট, হুবহু (কোনো রং বদল নয়) */
+function showLoveBurst(img) {
+  if (!img || !img.getBoundingClientRect) return;
+  var r = img.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  var size = Math.max(72, Math.min(120, Math.round(Math.min(r.width, r.height) * 0.45)));
+  var el = document.createElement('div');
+  el.className = 'shobder-love-burst';
+  el.setAttribute('aria-hidden', 'true');
+  el.style.left = (r.left + r.width / 2 - size / 2) + 'px';
+  el.style.top = (r.top + r.height / 2 - size / 2) + 'px';
+  el.style.width = size + 'px';
+  el.style.height = size + 'px';
+  el.innerHTML = reactIconSVG('love', size);
+  document.body.appendChild(el);
+  setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 950);
+}
+/* ডাবল-ট্যাপের লাভ — পিকারের মতোই একই রিঅ্যাকশন পথ (একই জমা, একই দেখানো) */
+function loveStory(storyId, img) {
+  var story = STORIES.find(function (s) { return s.id === storyId; });
+  if (!story) return;
+  /* আগে থেকেই লাভ থাকলে সেটাই থাকে — সরানো হয় না */
+  if (local.reactions[storyId] !== 'love') {
+    local.reactions[storyId] = 'love';
+    persist();
+    updateReactUI(storyId, img ? img.closest('.post') : null);
+  }
+  showLoveBurst(img);
+}
+/* লেখা খোলা/বন্ধ — আরও পড়ুন/কম পড়ুনের হুবহু সমান */
+function togglePostText(storyId, postEl) {
+  var post = postEl || document.querySelector('.post[data-story="' + storyId + '"]');
+  if (!post) return;
+  if (post.querySelector('.post-text.expanded')) { collapsePost(storyId, post); return; }
+  /* খোলা হয় শুধু তখনই, যখন "আরও পড়ুন" আছেই (আরও পড়ুনে চাপার সমান) */
+  if (post.querySelector('[data-expand="' + storyId + '"]')) expandPost(storyId, post);
+}
+function dblCoverOf(target) {
+  var img = target && target.closest ? target.closest('.post-cover') : null;
+  if (!img) return null;
+  var post = img.closest('.post');
+  if (!post) return null;
+  return { id: +post.dataset.story, img: img };
+}
+function dblTextOf(target) {
+  /* আরও পড়ুন/কম পড়ুন বাটনে ডাবল-ক্লিক — বাটন নিজেই সামলায়, এখানে নয় */
+  if (target && target.closest && target.closest('[data-expand],[data-collapse]')) return null;
+  var p = target && target.closest ? target.closest('.post-text') : null;
+  if (!p) return null;
+  var post = p.closest('.post');
+  if (!post) return null;
+  return { id: +post.dataset.story, post: post };
+}
+function dblFireCover(cover) {
+  loveStory(cover.id, cover.img);
+}
+function dblFireText(txt) {
+  togglePostText(txt.id, txt.post);
+  /* ডাবল-ক্লিকে লেখা সিলেক্ট হয়ে যাওয়া ঠেকাও */
+  if (window.getSelection) { try { window.getSelection().removeAllRanges(); } catch (err) {} }
+}
+/* ডেস্কটপ: ডাবল-ক্লিক */
+document.addEventListener('dblclick', function (e) {
+  var cover = dblCoverOf(e.target);
+  if (cover) { e.preventDefault(); if (!dblShouldDrop('cover', cover.id)) dblFireCover(cover); return; }
+  var txt = dblTextOf(e.target);
+  if (txt) { e.preventDefault(); if (!dblShouldDrop('text', txt.id)) dblFireText(txt); }
+});
+/* মোবাইল: দুই টাচ ৩০০ মিলিসেকেন্ডের ভেতরে হলে ডাবল-ট্যাপ (এক টাচে কিছুই নয়) */
+document.addEventListener('touchend', function (e) {
+  var cover = dblCoverOf(e.target);
+  var txt = !cover ? dblTextOf(e.target) : null;
+  if (!cover && !txt) return;
+  var kind = cover ? 'cover' : 'text';
+  var id = cover ? cover.id : txt.id;
+  var now = Date.now();
+  var key = dblKey(kind, id);
+  if (_dblLastTap.key === key && (now - _dblLastTap.at) < DBL_TAP_MS) {
+    _dblLastTap = { key: '', at: 0 };
+    if (cover) { dblFireCover(cover); dblTouchFired('cover', id); }
+    else { dblFireText(txt); dblTouchFired('text', id); }
+  } else {
+    _dblLastTap = { key: key, at: now };
+  }
+}, { passive: true });
+/* ---------- ডেস্কটপে হোভারে পিকার লেগে থাকে ----------
+   বোতামে মাউস উঠলেই পিকার খোলে আর খোলাই থাকে — রিঅ্যাকশন বাছা বা
+   বাইরে চাপ দেওয়ার আগ পর্যন্ত বন্ধ হয় না। বোতাম আর পিকারের মাঝে
+   কোনো ফাঁক নেই (CSS-এ bottom: 100%), তাই বোতাম থেকে পিকারের দিকে
+   উঠলেও পিকার হারায় না। টাচে শুধু লং-প্রেসেই খোলে। */
+var finePointer = false;
+try { finePointer = window.matchMedia('(pointer: fine)').matches; } catch (e) {}
+document.addEventListener('mouseover', function (e) {
+  if (!finePointer) return;
+  var wrap = e.target && e.target.closest ? e.target.closest('.react-wrap') : null;
+  if (!wrap) return;
+  if (e.relatedTarget && wrap.contains(e.relatedTarget)) return;
+  wrap.classList.add('picker-open');
+});
+/* মন্তব্যের ঘরে Enter চাপলেই পাঠানো যায় — ফেসবুকের মতো */
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Enter') return;
+  var inp = e.target && e.target.closest ? e.target.closest('[data-comment-input]') : null;
+  if (!inp) return;
+  e.preventDefault();
+  var sid = inp.getAttribute('data-comment-input');
+  var sendBtn = document.querySelector('[data-send-comment="' + sid + '"]');
+  if (sendBtn) sendBtn.click();
+});
+/* ---------- খোঁজা ---------- */
+var sugSaveTimer = null;
+document.getElementById('searchBox').addEventListener('input', function (e) {
+  searchText = e.target.value.trim();
+  applyFilters();
+  renderSearchSug();
+  /* থেমে লেখা শেষ হলে খোঁজটা নিজের তালিকায় জমে — মাঝপথের অক্ষর নয় */
+  clearTimeout(sugSaveTimer);
+  sugSaveTimer = setTimeout(function () { saveSearch(searchText); }, 800);
+});
+/* বারে কার্সর গেলেই সাজেশন খোলে; বাইরে গেলে (চিপে চাপের সুযোগ দিয়ে) বন্ধ হয় */
+document.getElementById('searchBox').addEventListener('focus', function () { showSearchSug(); });
+document.getElementById('searchBox').addEventListener('blur', function () { setTimeout(hideSearchSug, 180); });
+document.getElementById('searchBox').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') { saveSearch(searchText); hideSearchSug(); }
+  else if (e.key === 'Escape') { hideSearchSug(); e.target.blur(); }
+});
+/* সাজেশন প্যানেলের বাইরে চাপ দিলে বন্ধ হয় */
+document.addEventListener('click', function (e) {
+  if (searchSugEl && !searchSugEl.hidden && !e.target.closest('#searchWrap')) hideSearchSug();
+});
+/* লেখক খোঁজা — নাম টাইপ করলেই প্রোফাইলের তালিকা ছাঁকা হয়। */
+document.getElementById('writersSearchBox').addEventListener('input', function (e) {
+  writersSearch = e.target.value.trim();
+  renderWriters();
+  showWritersSug();
+});
+/* লেখক খোঁজায় গুগলের মতো সাজেশন — টাইপ করলেই নিচে নাম আসে, চাপ দিলে খোঁজা হয়। */
+var writersSugEl = document.getElementById('writersSug');
+var writersBoxEl = document.getElementById('writersSearchBox');
+function showWritersSug() {
+  if (!writersSugEl || !writersBoxEl) return;
+  var q = writersBoxEl.value.trim();
+  if (!q) { writersSugEl.hidden = true; writersSugEl.innerHTML = ''; return; }
+  var nq = norm(q);
+  var hits = writerNames().filter(function (a) { return norm(a).indexOf(nq) !== -1; }).slice(0, 5);
+  if (!hits.length) { writersSugEl.hidden = true; writersSugEl.innerHTML = ''; return; }
+  var MAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>';
+  writersSugEl.innerHTML = hits.map(function (a) {
+    var i = a.toLowerCase().indexOf(q.toLowerCase());
+    var label = i >= 0
+      ? esc(a.slice(0, i)) + '<b>' + esc(a.slice(i, i + q.length)) + '</b>' + esc(a.slice(i + q.length))
+      : esc(a);
+    return '<button type="button" data-wsug="' + esc(a) + '">' + MAG + '<span>' + label + '</span></button>';
+  }).join('');
+  writersSugEl.hidden = false;
+}
+writersBoxEl.addEventListener('focus', showWritersSug);
+writersBoxEl.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && writersSugEl) { writersSugEl.hidden = true; writersBoxEl.blur(); }
+});
+writersSugEl.addEventListener('mousedown', function (e) {
+  var b = e.target.closest ? e.target.closest('[data-wsug]') : null;
+  if (!b) return;
+  e.preventDefault();
+  writersBoxEl.value = b.getAttribute('data-wsug');
+  writersSearch = writersBoxEl.value.trim();
+  renderWriters();
+  writersSugEl.hidden = true;
+  writersBoxEl.focus();
+});
+document.addEventListener('click', function (e) {
+  if (writersSugEl && !writersSugEl.hidden && e.target !== writersBoxEl && !writersSugEl.contains(e.target)) writersSugEl.hidden = true;
+});
+
+/* ---------- লেজি স্ক্রল — ৪টি করে ---------- */
+var observer = new IntersectionObserver(function (entries) {
+  if (entries[0].isIntersecting && renderedCount < filteredStories.length) renderMore();
+}, { rootMargin: '400px' });
+observer.observe(sentinelEl);
+
+/* ---------- Keep-alive — ড্যাশবোর্ডকে জাগিয়ে রাখা ----------
+   প্রথম লোডে একবার, তারপর প্রতি ১০ মিনিটে — ট্যাব দেখা গেলে আর
+   অনলাইনে থাকলেই। নীরব, কোনো UI নেই, no-cors। */
+function pingHealth() {
+  if (document.hidden || !navigator.onLine) return;
+  fetch(HEALTH_URL, { mode: 'no-cors', cache: 'no-store', keepalive: true }).catch(function () {});
+}
+pingHealth();
+setInterval(pingHealth, 10 * 60 * 1000);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) pingHealth(); });
+window.addEventListener('online', pingHealth);
+
+/* ---------- থিম — একটাই বোতাম (ইউজারের custom-theme.svg) ---------- */
+(function () {
+  var key = 'ss-theme';
+  var root = document.documentElement;
+  try { if (localStorage.getItem(key) === 'dark') root.setAttribute('data-theme', 'dark'); } catch (e) {}
+  var btn = document.getElementById('themeToggle');
+  if (btn) btn.addEventListener('click', function () {
+    var dark = root.getAttribute('data-theme') !== 'dark';
+    if (dark) root.setAttribute('data-theme', 'dark'); else root.removeAttribute('data-theme');
+    try { localStorage.setItem(key, dark ? 'dark' : 'light'); } catch (e) {}
+  });
+})();
+/* ---------- চিঠি পাঠানো ---------- */
+var letterSheet = document.getElementById('letterSheet');
+var letterBackdrop = document.getElementById('letterBackdrop');
+function closeLetter() { letterSheet.hidden = true; letterBackdrop.hidden = true; letterWriter = null; }
+document.getElementById('letterClose').addEventListener('click', closeLetter);
+letterBackdrop.addEventListener('click', closeLetter);
+document.getElementById('letterSend').addEventListener('click', function () {
+  var name = (document.getElementById('letterName').value || '').trim() || (local.name || 'বেনামে');
+  var text = (document.getElementById('letterText').value || '').trim();
+  if (!text) { toast('চিঠি লিখুন'); return; }
+  if (!letterStoryId) { toast('চিঠি পাঠানো যায়নি'); return; }
+  local.name = name; persist();
+  fetch(LETTERS_URL, { method: 'POST', mode: 'cors', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ story_id: letterStoryId, reader_name: name, text: text }) })
+    .then(function (r) { if (!r.ok) throw new Error('bad'); return r.json(); })
+    .then(function () {
+      document.getElementById('letterText').value = '';
+      closeLetter();
+      toast('চিঠি পাঠানো হয়েছে');
+    })
+    .catch(function () { toast('চিঠি পাঠানো যায়নি — আবার চেষ্টা করুন'); });
+});
+/* ---------- ড্যাশবোর্ড থেকে গল্প আনা ---------- */
+var BN_GENRE = { 'রোমান্টিক': 'romantic', 'নাটকীয়': 'drama', 'রহস্য': 'thriller', 'চিঠি': 'letter' };
+function mapServerComments(list) {
+  /* সার্ভারের মন্তব্য — ড্যাশবোর্ড থেকে লেখা মন্তব্যও এখানেই আসে */
+  return (list || []).map(function (c, i) {
+    return {
+      id: c.id || ('s' + i), name: c.name || '', text: c.text || '',
+      createdAt: Date.parse(c.created || '') || Date.now(),
+      likes: c.likes || 0, role: c.role || '', mine: false,
+      replies: (c.replies || []).map(function (r, j) {
+        return {
+          id: r.id || ('s' + i + 'r' + j), name: r.name || '', text: r.text || '',
+          createdAt: Date.parse(r.created || '') || Date.now(),
+          likes: r.likes || 0, role: r.role || '', mine: false, replies: []
+        };
+      })
+    };
+  });
+}
+function mapStory(a) {
+  var created = Date.parse(a.created || '') || Date.now();
+  var chapters = (a.chapters || []).map(function (c) {
+    return { id: c.id, title: c.title || '', body: c.text || '' };
+  });
+  var first = chapters.length ? (chapters[0].body || '') : '';
+  return {
+    id: a.id, title: a.title || '', author: a.author || 'শব্দের শহর',
+    author_photo: a.author_photo || '',
+    synopsis: storyExcerpt(first),
+    genre: BN_GENRE[a.genre] || a.genre || 'romantic',
+    cover: a.cover || '', coverVariant: 1, createdAt: created,
+    status: chapters.length ? 'চলমান' : 'চলমান', featured: !!a.pinned,
+    views: a.views || 0, likes: a.likes || 0,
+    chapters: chapters, comments: mapServerComments(a.comments_list || [])
+  };
+}
+/* ---------- গল্পের ক্যাশে — দ্রুত খোলার জন্য ---------- */
+/* গল্পের তালিকা পাঠকের ব্রাউজারে (localStorage) রেখে দেওয়া হয়, যাতে
+   পরের বার সাইট খুললেই গল্পগুলো সঙ্গে সঙ্গে দেখা যায় — Render-এর
+   উত্তরের জন্য অপেক্ষা করতে হয় না। Turso গল্প জমা রাখার জায়গা
+   (ডেটাবেজ); ক্যাশে হলো পাঠকের কাছে রাখা তৈরি কপি। নতুন গল্প এলে
+   পেছনে এনে ফিড বদলে দেওয়া হয় — কিছু না বদলালে ফিড ছোঁয়া হয় না,
+   যাতে খোলা আরও পড়ুন বন্ধ না হয়ে যায়। */
+var STORIES_CACHE_KEY = 'shobder-shohor-stories-v1';
+var STORIES_CACHE_TTL = 5 * 60 * 1000; /* ৫ মিনিট — এর ভেতরের কপি তাজা */
+function readStoriesCache() {
+  try {
+    var raw = JSON.parse(localStorage.getItem(STORIES_CACHE_KEY) || 'null');
+    if (!raw || !Array.isArray(raw.list) || !raw.savedAt) return null;
+    return raw;
+  } catch (e) { return null; }
+}
+function writeStoriesCache(list) {
+  try { localStorage.setItem(STORIES_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), list: list })); } catch (e) {}
+}
+function fetchStories() {
+  fetch(STORIES_URL, { mode: 'cors' })
+    .then(function (r) { if (!r.ok) throw new Error('bad'); return r.json(); })
+    .then(function (d) {
+      var list = (d && d.stories) || [];
+      if (!list.length) return;
+      var cached = readStoriesCache();
+      writeStoriesCache(list);
+      if (cached && JSON.stringify(cached.list) === JSON.stringify(list)) return; /* কিছু বদলায়নি — ফিড ছোঁয়া হবে না */
+      STORIES = list.map(mapStory);
+      searchWrap.hidden = false;
+      renderChips(); renderContinue(); applyFilters();
+    })
+    .catch(function () { /* ড্যাশবোর্ড ঘুমিয়ে থাকলে ফিড খালিই থাকে */ });
+}
+/* ক্যাশে থেকে গল্প বসানো — তাজা কপি (৫ মিনিটের ভেতর) থাকলে সঙ্গে সঙ্গে
+   ফিড ভরে যায়; পুরোনো কপি থাকলেও সেটাই দেখানো হয়, কারণ গল্প বদলায়
+   কদাচিৎ আর পেছনে তাজা গল্প এনে বদলে দেওয়া হয়। */
+var _cachedStories = readStoriesCache();
+if (_cachedStories && (Date.now() - _cachedStories.savedAt) < STORIES_CACHE_TTL) {
+  STORIES = _cachedStories.list.map(mapStory);
+} else if (_cachedStories) {
+  STORIES = _cachedStories.list.map(mapStory);
+}
+fetchStories();
+
+/* ---------- শুরু ---------- */
+fetchAds();
+if (STORIES.length) {
+  searchWrap.hidden = false;
+}
+renderChips();
+renderContinue();
+applyFilters();
