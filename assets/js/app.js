@@ -460,6 +460,7 @@ function adCardHTML(ad, slotNo) {
     return '<article class="ad-banner"' + slotAttr + '>' +
       '<a href="' + esc(link) + '" target="_blank" rel="noopener">' + media + '</a>' +
       '<div class="ad-body"><span class="ad-label">বিজ্ঞাপন</span>' +
+      (ad.demo ? '<span class="pill-demo">ডেমো</span>' : '') +
       '<h3 class="ad-title">' + esc(ad.title || 'বিজ্ঞাপন') + '</h3>' +
       '<p class="ad-text">' + esc(ad.text || '') + '</p>' +
       '<a class="ad-cta btn-primary" href="' + esc(link) + '" target="_blank" rel="noopener">' + adButtonIcon(btype) + ' ' + esc(adButtonLabel(ad)) + '</a></div></article>';
@@ -1033,7 +1034,8 @@ function postHTML(story) {
      ঝলকের লেখা আর কভার চাপা যায় না — কোথাও যায় না; শুধু "আরও পড়ুন" চাপলে একই পাতায় খোলে।
      ট্যাগ ঝলকে থাকে না — খোলা গল্পেই শুধু, পুরো লেখার নিচে। */
   var firstBody = ((story.chapters || [])[0] || {}).body || '';
-  var body = '<div class="post-body"><h3 class="post-title">' + esc(story.title) + '</h3>' +
+  var body = '<div class="post-body"><h3 class="post-title">' + esc(story.title) +
+    ((story.demo || story.is_demo) ? ' <span class="pill-demo">ডেমো</span>' : '') + '</h3>' +
     '<p class="post-meta">' + esc(meta) + '</p>' +
     storyExcerptHTML(firstBody, story.id);
   if (eps === 0) body += '<p class="post-coming">প্রথম পর্ব শীঘ্রই আসছে</p>';
