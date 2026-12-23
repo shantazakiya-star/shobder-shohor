@@ -16,6 +16,7 @@ var HEALTH_URL = ADS_API_URL + '/health';
 var ADS_URL = ADS_API_URL + '/api/ads';
 var ADVERTISE_URL = ADS_API_URL + '/advertise';
 var JOIN_URL = ADS_API_URL + '/join';
+var LOGIN_URL = ADS_API_URL + '/'; /* লেখক লগইন — ড্যাশবোর্ডের মুখেই লগইন */
 var FB_PAGE_URL = 'https://www.facebook.com/61570767668269';
 var DASHBOARD_URL = ADS_API_URL;
 
@@ -130,7 +131,8 @@ function formatStoryText(raw) {
   if (buf.length) paras.push(buf.join(' '));
   /* একই তথ্যের লাইন দুবার থাকলেও একবারই দেখাবে — দুইবারের অপশন নেই */
   byline = byline.filter(function (t, idx) { return byline.indexOf(t) === idx; });
-  return { byline: byline.join(' · '), paras: paras };
+  /* ক্রেডিট/পর্বের সংখ্যাও বাংলায় — পর্ব 2 নয়, পর্ব ২ */
+  return { byline: toBn(byline.join(' · ')), paras: paras };
 }
 /* ফিডের ঝলক — লেখকের লেখা প্রথম দুই লাইন (এন্টারে ভাঙা লাইনই লাইন)।
    তথ্যের লাইন বাদ; লেখকের এন্টারের ভাঙন থাকে — জোড়া লাগে না। */
@@ -418,14 +420,26 @@ function fetchAds() {
     .finally(function () {
       clearTimeout(timer);
       /* ফিড খালি থাকলে পেইড বিজ্ঞাপন এলে হাউস স্লটের বদলে সেটাই দেখাও */
-      if (!STORIES.length) renderEmptyFeed();
+      if (!STORIES.length) renderEmptyFeed(); /* লোডিং চললে কঙ্কালই থাকে */
       else refillAdSlots();
     });
 }
+var recentAdKeys = []; /* শেষ কয়েকটা স্লটে দেখানো বিজ্ঞাপন — একইটা পরপর/একসঙ্গে নয় */
+function adKey(ad) { return String((ad && (ad.id || ad.title || ad.link || ad.image_url)) || ''); }
 function nextAd() {
   if (!paidAds.length) return null;
-  var ad = paidAds[adCursor % paidAds.length];
-  adCursor++;
+  var ad = null, tries = 0;
+  /* একাধিক পেইড বিজ্ঞাপন থাকলে সম্প্রতি দেখানো একই বিজ্ঞাপন আবার নয় —
+     ফিডে একসঙ্গে একই বিজ্ঞাপন দুবার চোখে পড়ে না; একটাই থাকলে সেটাই ঘোরে */
+  while (tries < paidAds.length) {
+    var cand = paidAds[adCursor % paidAds.length];
+    adCursor++; tries++;
+    if (paidAds.length === 1 || recentAdKeys.indexOf(adKey(cand)) === -1) { ad = cand; break; }
+    if (!ad) ad = cand;
+  }
+  recentAdKeys.push(adKey(ad));
+  var keep = Math.min(paidAds.length - 1, 3);
+  while (recentAdKeys.length > keep) recentAdKeys.shift();
   return ad;
 }
 function adCardHTML(ad, slotNo) {
@@ -448,7 +462,7 @@ function adCardHTML(ad, slotNo) {
       '<div class="ad-body"><span class="ad-label">বিজ্ঞাপন</span>' +
       '<h3 class="ad-title">' + esc(ad.title || 'বিজ্ঞাপন') + '</h3>' +
       '<p class="ad-text">' + esc(ad.text || '') + '</p>' +
-      '<a class="ad-cta" href="' + esc(link) + '" target="_blank" rel="noopener">' + adButtonIcon(btype) + ' ' + esc(adButtonLabel(ad)) + '</a></div></article>';
+      '<a class="ad-cta btn-primary" href="' + esc(link) + '" target="_blank" rel="noopener">' + adButtonIcon(btype) + ' ' + esc(adButtonLabel(ad)) + '</a></div></article>';
   }
   /* হাউস স্লট — কোনো পেইড বিজ্ঞাপন না থাকলে। অ্যাডমিন নিজের ব্যানার
      বসালে সেটাই দেখাবে; বুকিং বোতাম যায় /advertise ফর্মে। */
@@ -462,8 +476,8 @@ function adCardHTML(ad, slotNo) {
     '<div class="ad-body"><span class="ad-label">বিজ্ঞাপন</span>' +
     '<h3 class="ad-title">মাত্র দশ টাকায় বিজ্ঞাপন দিন</h3>' +
     '<p class="ad-text">এখান থেকে বুক করুন</p>' +
-    '<div class="ad-cta-row"><a class="ad-cta" href="' + esc(safeAdLink(houseLink)) + '" target="_blank" rel="noopener">বিজ্ঞাপন দিন</a>' +
-    '<a class="ad-cta ad-cta-ghost" href="' + JOIN_URL + '" target="_blank" rel="noopener">লেখক লেখিকা হতে চান</a></div></div></article>';
+    '<div class="ad-cta-row"><a class="ad-cta btn-primary" href="' + esc(safeAdLink(houseLink)) + '" target="_blank" rel="noopener">বিজ্ঞাপন দিন</a>' +
+    '<a class="ad-cta ad-cta-ghost btn-secondary" href="' + JOIN_URL + '" target="_blank" rel="noopener">লেখক লেখিকা হতে চান</a></div></div></article>';
 }
 /* একটা বিজ্ঞাপন স্লট — জোড় নম্বরে পেইড (না থাকলে হাউস),
    বিজোড় নম্বরে সবসময় হাউস; হাউস বিজ্ঞাপন তাই স্ক্রল করতে
@@ -499,26 +513,26 @@ function megaphoneSVG() {
     '<path fill-rule="evenodd" d="M16.66 0.93 L16.35 1.15 L15.49 2.43 L15.49 2.84 L15.79 3.10 L16.11 3.08 L16.35 2.86 L17.17 1.65 L17.26 1.22 L16.98 0.96 L16.68 0.93 Z M11.97 2.67 L11.51 2.85 L11.11 3.32 L11.02 3.64 L11.04 4.87 L10.81 5.80 L10.22 6.96 L9.13 8.38 L7.91 9.46 L6.88 10.12 L2.32 12.44 L1.72 13.00 L1.36 13.50 L1.11 14.03 L0.92 14.80 L0.92 15.51 L1.08 16.24 L1.45 16.99 L1.83 17.47 L2.48 18.01 L3.28 18.37 L4.01 18.51 L5.45 18.39 L8.19 22.60 L8.55 22.93 L9.05 23.11 L9.62 23.07 L10.03 22.88 L10.36 22.53 L10.52 22.07 L10.36 21.05 L8.99 18.15 L10.06 17.31 L10.15 17.06 L10.10 16.27 L11.19 15.95 L12.42 15.77 L14.75 15.84 L15.61 16.07 L16.30 16.39 L17.44 17.28 L17.98 17.48 L18.39 17.44 L18.78 17.23 L19.18 16.60 L19.11 15.87 L16.81 10.97 L17.29 10.54 L17.63 9.95 L17.68 9.42 L17.49 8.85 L17.12 8.39 L16.75 8.18 L16.36 8.09 L15.46 8.13 L13.12 3.16 L12.65 2.76 L11.99 2.67 Z M12.10 3.46 L11.84 3.68 L11.79 5.14 L11.52 6.19 L10.63 7.85 L9.95 8.67 L8.96 9.60 L6.02 11.65 L6.05 11.91 L8.07 16.16 L9.28 15.68 L11.01 15.18 L12.28 14.97 L13.68 14.93 L15.07 15.09 L16.02 15.36 L17.03 15.89 L17.78 16.50 L18.26 16.59 L18.38 16.31 L18.22 15.87 L12.64 4.00 L12.41 3.57 L12.13 3.46 Z M20.90 6.45 L19.34 7.40 L19.23 7.74 L19.42 8.09 L19.85 8.16 L21.37 7.19 L21.50 6.99 L21.41 6.67 L21.15 6.47 L20.92 6.45 Z M16.14 8.89 L15.87 9.01 L16.46 10.19 L16.79 9.86 L16.85 9.42 L16.64 9.05 L16.16 8.89 Z M5.15 11.92 L2.69 13.17 L2.22 13.64 L1.83 14.37 L1.72 15.40 L2.11 16.54 L2.69 17.19 L3.46 17.60 L3.87 17.69 L4.74 17.64 L7.35 16.56 L5.16 11.93 Z M21.15 13.86 L20.92 13.95 L20.73 14.23 L20.73 14.48 L20.95 14.75 L22.50 15.18 L23.03 15.05 L23.12 14.64 L22.93 14.34 L21.17 13.86 Z M9.19 16.57 L8.42 16.92 L8.62 17.30 L9.29 17.01 L9.20 16.58 Z M7.66 17.28 L6.19 17.99 L8.76 22.01 L9.07 22.27 L9.48 22.25 L9.74 21.94 L9.70 21.55 L7.67 17.29 Z"/></svg>';
 }
 function bookSVG() {
-  return '<svg viewBox="0 0 24 24" fill="none" stroke="#8e2a46" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="#DD2D4A" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<path d="M12 6.5C10.5 5 8.5 4.5 5 4.5c-1 0-2 .1-2.5.2v13.1c.5-.1 1.5-.2 2.5-.2 3.5 0 5.5.5 7 2 1.5-1.5 3.5-2 7-2 1 0 2 .1 2.5.2V4.7c-.5-.1-1.5-.2-2.5-.2-3.5 0-5.5.5-7 2z"/>' +
     '<path d="M12 6.5v13.1"/></svg>';
 }
 function heartSVG() {
-  return '<svg viewBox="0 0 24 24" fill="none" stroke="#8e2a46" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="#DD2D4A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6 3.5 7 5.5 5 8 5c1.6 0 3.1.8 4 2.1C12.9 5.8 14.4 5 16 5c2.5 0 4.5 2 4.5 4.6 0 3.7-3.5 6.9-8.5 10.9z"/></svg>';
 }
 /* ---------- রিঅ্যাকশন — তার দেওয়া চারটে: Love, Like, Sad, Haha (হুবহু) ---------- */
 var REACTS = {
-  love: { label: 'লাভ', color: '#8e2a46', fill: '#8e2a46' },
-  like: { label: 'লাইক', color: '#8e2a46', fill: '#8e2a46' },
-  sad: { label: 'স্যাড', color: '#a8435f', fill: '#a8435f' },
-  haha: { label: 'হাহা', color: '#8e2a46', fill: '#8e2a46' }
+  love: { label: 'লাভ', color: '#DD2D4A', fill: '#DD2D4A' },
+  like: { label: 'লাইক', color: '#DD2D4A', fill: '#DD2D4A' },
+  sad: { label: 'স্যাড', color: '#F26A8D', fill: '#F26A8D' },
+  haha: { label: 'হাহা', color: '#DD2D4A', fill: '#DD2D4A' }
 };
 /* ---------- মন্তব্য / শেয়ার / বুকমার্ক আইকন — তার দেওয়া SVG, হুবহু ---------- */
 /* ---------- তার দেওয়া আইকন — হুবহু, কোনো রং বদল নয় ----------
    গ্রেডিয়েন্ট তার SVG-র নিজের; একটাই লুকানো defs ব্লক পাতায় একবার বসে,
    প্রতিটা আইকন সেই defs-এর দিকে তাকিয়ে আঁকে (হালকা + ডার্ক — একই আর্ট)। */
-var ICON_DEFS = '<svg id="shobder-icon-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs><style xmlns=\"http://www.w3.org/2000/svg\">\n      .st0 {\n        fill: #20023b;\n      }\n\n      .st1 {\n        fill: #f9f9fa;\n      }\n\n      .st2 {\n        fill: url(#linear-gradient2);\n      }\n\n      .st3 {\n        fill: url(#linear-gradient10);\n      }\n\n      .st4 {\n        fill: url(#linear-gradient21);\n      }\n\n      .st5 {\n        fill: url(#linear-gradient1);\n      }\n\n      .st6 {\n        fill: url(#linear-gradient9);\n      }\n\n      .st7 {\n        fill: #1f013a;\n      }\n\n      .st8 {\n        fill: url(#linear-gradient18);\n      }\n\n      .st9 {\n        fill: #f14194;\n      }\n\n      .st10 {\n        fill: url(#linear-gradient23);\n      }\n\n      .st11 {\n        fill: url(#linear-gradient8);\n      }\n\n      .st12 {\n        fill: #20023c;\n      }\n\n      .st13 {\n        fill: url(#linear-gradient11);\n      }\n\n      .st14 {\n        fill: url(#linear-gradient16);\n      }\n\n      .st15 {\n        fill: url(#linear-gradient22);\n      }\n\n      .st16 {\n        fill: url(#linear-gradient19);\n      }\n\n      .st17 {\n        fill: url(#linear-gradient12);\n      }\n\n      .st18 {\n        fill: #1f0139;\n      }\n\n      .st19 {\n        fill: url(#linear-gradient7);\n      }\n\n      .st20 {\n        fill: url(#linear-gradient20);\n      }\n\n      .st21 {\n        fill: url(#linear-gradient4);\n      }\n\n      .st22 {\n        fill: #333;\n      }\n\n      .st23 {\n        fill: #efefef;\n      }\n\n      .st24 {\n        fill: url(#linear-gradient14);\n      }\n\n      .st25 {\n        fill: url(#linear-gradient5);\n      }\n\n      .st26 {\n        fill: url(#linear-gradient3);\n      }\n\n      .st27 {\n        fill: #ebebeb;\n      }\n\n      .st28 {\n        fill: url(#linear-gradient15);\n      }\n\n      .st29 {\n        fill: #f9f8f9;\n      }\n\n      .st30 {\n        fill: #f24395;\n      }\n\n      .st31 {\n        fill: url(#linear-gradient17);\n      }\n\n      .st32 {\n        fill: url(#linear-gradient6);\n      }\n\n      .st33 {\n        fill: #ececec;\n      }\n\n      .st34 {\n        fill: #20023a;\n      }\n\n      .st35 {\n        fill: #fefefe;\n      }\n\n      .st36 {\n        fill: url(#linear-gradient13);\n      }\n\n      .st37 {\n        fill: url(#linear-gradient);\n      }\n\n      .st38 {\n        fill: #fdfefe;\n      }\n\n      .st39 {\n        fill: #fdfdfd;\n      }\n    </style>\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" id=\"linear-gradient\" x1=\"8986.03\" y1=\"988.94\" x2=\"9788.3\" y2=\"988.94\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\".01\" stop-color=\"#fd358a\" />\n      <stop offset=\"1\" stop-color=\"#c11397\" />\n    </linearGradient>\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" id=\"linear-gradient1\" x1=\"5979.03\" y1=\"530.13\" x2=\"5543.02\" y2=\"1418\" gradientTransform=\"translate(2384.5087 -3778.8418) rotate(45)\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\".01\" stop-color=\"#af1f8e\" />\n      <stop offset=\"1\" stop-color=\"#7e0f91\" />\n    </linearGradient>\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient2\" x1=\"5123.39\" y1=\"-618.87\" x2=\"4742.82\" y2=\"41.04\" gradientTransform=\"translate(-390.8315 1277.7103)\" xlink:href=\"#linear-gradient1\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" id=\"linear-gradient3\" x1=\"6563.73\" y1=\"969.31\" x2=\"7366\" y2=\"969.31\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\".01\" stop-color=\"#3d0153\" />\n      <stop offset=\"1\" stop-color=\"#992c70\" />\n    </linearGradient>\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient4\" x1=\"6852.79\" y1=\"975.75\" x2=\"7349.06\" y2=\"975.75\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient5\" x1=\"6579.58\" y1=\"844.75\" x2=\"7323.09\" y2=\"844.75\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient6\" x1=\"6765.81\" y1=\"1133.44\" x2=\"6884.97\" y2=\"1133.44\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient7\" x1=\"8039.77\" y1=\"1082.2\" x2=\"8577.15\" y2=\"1082.2\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient8\" x1=\"7774.88\" y1=\"924.79\" x2=\"8378.21\" y2=\"924.79\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient9\" x1=\"3003.52\" y1=\"989.68\" x2=\"3802.67\" y2=\"989.68\" gradientTransform=\"matrix(1,0,0,1,0,0)\" xlink:href=\"#linear-gradient1\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient10\" x1=\"1934.36\" y1=\"985.81\" x2=\"2730.46\" y2=\"985.81\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient11\" y1=\"2259.52\" y2=\"2259.52\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient12\" x1=\"780.27\" y1=\"988.94\" x2=\"1730.54\" y2=\"988.94\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient13\" x1=\"780.27\" y1=\"2259.52\" x2=\"1730.54\" y2=\"2259.52\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient14\" x1=\"5979.03\" y1=\"1800.71\" y2=\"2688.59\" gradientTransform=\"translate(3282.9503 -3406.6951) rotate(45)\" xlink:href=\"#linear-gradient1\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient15\" x1=\"5123.39\" y1=\"651.71\" x2=\"4742.82\" y2=\"1311.63\" gradientTransform=\"translate(-390.8315 1277.7103)\" xlink:href=\"#linear-gradient1\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient16\" y1=\"2239.9\" y2=\"2239.9\" xlink:href=\"#linear-gradient3\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient17\" x1=\"6852.79\" y1=\"2246.34\" x2=\"7349.06\" y2=\"2246.34\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient18\" x1=\"6579.58\" y1=\"2115.33\" x2=\"7323.09\" y2=\"2115.33\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient19\" x1=\"6765.81\" y1=\"2404.03\" x2=\"6884.97\" y2=\"2404.03\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient20\" x1=\"8039.77\" y1=\"2352.79\" x2=\"8577.15\" y2=\"2352.79\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient21\" x1=\"7774.88\" y1=\"2195.38\" x2=\"8378.21\" y2=\"2195.38\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient22\" x1=\"3003.52\" y1=\"2260.27\" x2=\"3802.67\" y2=\"2260.27\" gradientTransform=\"matrix(1,0,0,1,0,0)\" xlink:href=\"#linear-gradient1\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient23\" x1=\"1934.36\" y1=\"2256.4\" x2=\"2730.46\" y2=\"2256.4\" xlink:href=\"#linear-gradient\" />\n  </defs></svg>';
+var ICON_DEFS = '<svg id="shobder-icon-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs><style xmlns=\"http://www.w3.org/2000/svg\">\n      .st0 {\n        fill: #20023b;\n      }\n\n      .st1 {\n        fill: #f9f9fa;\n      }\n\n      .st2 {\n        fill: url(#linear-gradient2);\n      }\n\n      .st3 {\n        fill: url(#linear-gradient10);\n      }\n\n      .st4 {\n        fill: url(#linear-gradient21);\n      }\n\n      .st5 {\n        fill: url(#linear-gradient1);\n      }\n\n      .st6 {\n        fill: url(#linear-gradient9);\n      }\n\n      .st7 {\n        fill: #1f013a;\n      }\n\n      .st8 {\n        fill: url(#linear-gradient18);\n      }\n\n      .st9 {\n        fill: #f14194;\n      }\n\n      .st10 {\n        fill: url(#linear-gradient23);\n      }\n\n      .st11 {\n        fill: url(#linear-gradient8);\n      }\n\n      .st12 {\n        fill: #20023c;\n      }\n\n      .st13 {\n        fill: url(#linear-gradient11);\n      }\n\n      .st14 {\n        fill: url(#linear-gradient16);\n      }\n\n      .st15 {\n        fill: url(#linear-gradient22);\n      }\n\n      .st16 {\n        fill: url(#linear-gradient19);\n      }\n\n      .st17 {\n        fill: url(#linear-gradient12);\n      }\n\n      .st18 {\n        fill: #1f0139;\n      }\n\n      .st19 {\n        fill: url(#linear-gradient7);\n      }\n\n      .st20 {\n        fill: url(#linear-gradient20);\n      }\n\n      .st21 {\n        fill: url(#linear-gradient4);\n      }\n\n      .st22 {\n        fill: #333;\n      }\n\n      .st23 {\n        fill: #efefef;\n      }\n\n      .st24 {\n        fill: url(#linear-gradient14);\n      }\n\n      .st25 {\n        fill: url(#linear-gradient5);\n      }\n\n      .st26 {\n        fill: url(#linear-gradient3);\n      }\n\n      .st27 {\n        fill: #ebebeb;\n      }\n\n      .st28 {\n        fill: url(#linear-gradient15);\n      }\n\n      .st29 {\n        fill: #f9f8f9;\n      }\n\n      .st30 {\n        fill: #f24395;\n      }\n\n      .st31 {\n        fill: url(#linear-gradient17);\n      }\n\n      .st32 {\n        fill: url(#linear-gradient6);\n      }\n\n      .st33 {\n        fill: #ececec;\n      }\n\n      .st34 {\n        fill: #20023a;\n      }\n\n      .st35 {\n        fill: #fefefe;\n      }\n\n      .st36 {\n        fill: url(#linear-gradient13);\n      }\n\n      .st37 {\n        fill: url(#linear-gradient);\n      }\n\n      .st38 {\n        fill: #fdfefe;\n      }\n\n      .st39 {\n        fill: #fdfdfd;\n      }\n    </style>\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" id=\"linear-gradient\" x1=\"8986.03\" y1=\"988.94\" x2=\"9788.3\" y2=\"988.94\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\".01\" stop-color=\"#F26A8D\" />\n      <stop offset=\"1\" stop-color=\"#DD2D4A\" />\n    </linearGradient>\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" id=\"linear-gradient1\" x1=\"5979.03\" y1=\"530.13\" x2=\"5543.02\" y2=\"1418\" gradientTransform=\"translate(2384.5087 -3778.8418) rotate(45)\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\".01\" stop-color=\"#af1f8e\" />\n      <stop offset=\"1\" stop-color=\"#7e0f91\" />\n    </linearGradient>\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient2\" x1=\"5123.39\" y1=\"-618.87\" x2=\"4742.82\" y2=\"41.04\" gradientTransform=\"translate(-390.8315 1277.7103)\" xlink:href=\"#linear-gradient1\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" id=\"linear-gradient3\" x1=\"6563.73\" y1=\"969.31\" x2=\"7366\" y2=\"969.31\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\".01\" stop-color=\"#3d0153\" />\n      <stop offset=\"1\" stop-color=\"#992c70\" />\n    </linearGradient>\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient4\" x1=\"6852.79\" y1=\"975.75\" x2=\"7349.06\" y2=\"975.75\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient5\" x1=\"6579.58\" y1=\"844.75\" x2=\"7323.09\" y2=\"844.75\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient6\" x1=\"6765.81\" y1=\"1133.44\" x2=\"6884.97\" y2=\"1133.44\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient7\" x1=\"8039.77\" y1=\"1082.2\" x2=\"8577.15\" y2=\"1082.2\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient8\" x1=\"7774.88\" y1=\"924.79\" x2=\"8378.21\" y2=\"924.79\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient9\" x1=\"3003.52\" y1=\"989.68\" x2=\"3802.67\" y2=\"989.68\" gradientTransform=\"matrix(1,0,0,1,0,0)\" xlink:href=\"#linear-gradient1\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient10\" x1=\"1934.36\" y1=\"985.81\" x2=\"2730.46\" y2=\"985.81\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient11\" y1=\"2259.52\" y2=\"2259.52\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient12\" x1=\"780.27\" y1=\"988.94\" x2=\"1730.54\" y2=\"988.94\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient13\" x1=\"780.27\" y1=\"2259.52\" x2=\"1730.54\" y2=\"2259.52\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient14\" x1=\"5979.03\" y1=\"1800.71\" y2=\"2688.59\" gradientTransform=\"translate(3282.9503 -3406.6951) rotate(45)\" xlink:href=\"#linear-gradient1\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient15\" x1=\"5123.39\" y1=\"651.71\" x2=\"4742.82\" y2=\"1311.63\" gradientTransform=\"translate(-390.8315 1277.7103)\" xlink:href=\"#linear-gradient1\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient16\" y1=\"2239.9\" y2=\"2239.9\" xlink:href=\"#linear-gradient3\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient17\" x1=\"6852.79\" y1=\"2246.34\" x2=\"7349.06\" y2=\"2246.34\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient18\" x1=\"6579.58\" y1=\"2115.33\" x2=\"7323.09\" y2=\"2115.33\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient19\" x1=\"6765.81\" y1=\"2404.03\" x2=\"6884.97\" y2=\"2404.03\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient20\" x1=\"8039.77\" y1=\"2352.79\" x2=\"8577.15\" y2=\"2352.79\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient21\" x1=\"7774.88\" y1=\"2195.38\" x2=\"8378.21\" y2=\"2195.38\" xlink:href=\"#linear-gradient\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient22\" x1=\"3003.52\" y1=\"2260.27\" x2=\"3802.67\" y2=\"2260.27\" gradientTransform=\"matrix(1,0,0,1,0,0)\" xlink:href=\"#linear-gradient1\" />\n    <linearGradient xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" id=\"linear-gradient23\" x1=\"1934.36\" y1=\"2256.4\" x2=\"2730.46\" y2=\"2256.4\" xlink:href=\"#linear-gradient\" />\n  </defs></svg>';
 var ICON_INNER_LOVE = '<g xmlns=\"http://www.w3.org/2000/svg\">\n    <circle class=\"st5\" cx=\"5753.72\" cy=\"988.94\" r=\"401.14\" transform=\"translate(985.9423 4358.1469) rotate(-45)\" />\n    <path class=\"st35\" d=\"M5679.83,819.79c29.68,12.07,52.33,31.81,68.9,63.59,139.5-195.16,366,43.07,152.99,228.47-35.4,35.13-112.05,100.81-151.72,131.34-76.6-65.46-181.66-136.69-226.64-229.45-47.31-106.46,34.81-238.07,156.47-193.94Z\" />\n  </g>\n  ';
 var ICON_INNER_LIKE = '<g xmlns=\"http://www.w3.org/2000/svg\">\n    <path class=\"st2\" d=\"M4143.4,1025.03c-25.51-613.86,899.22-553.93,789.86,55.43-97.38,431.05-748.03,396.88-789.86-55.43Z\" />\n    <path class=\"st39\" d=\"M4741.98,1103.07c.38,17.14.6,32.07-8.71,44.27-6.89,9.03-19.95,17.07-35.95,18.41-69.96,5.87-218.77-2.69-221.69-34.97-5.88-65.25-5.05-128.85-1.98-193.44,35-29.39,68.62-58.08,87.14-99.55l17.17-77.47c3.69-16.65,20.32-19.16,36.29-16.56,37.03,6.03,28.17,94.99,12.32,157.1,36.39-2.4,67.33-.04,99.33,9.49,25.97,8.64,32.75,37.68,18.11,63.14,22.29,19.59,23.52,43.86,5.63,66.38,13.52,21.22,14.2,45.5-7.67,63.21Z\" />\n    <path class=\"st38\" d=\"M4460.44,1127.9c.03,15.3-9.13,25.87-22.44,25.61l-112.03-2.2-.82-238.7c43.43-5.58,82.43-4.24,123.96-.7,7.83.67,10.91,15.6,10.93,22.25l.4,193.74Z\" />\n  </g>\n  ';
 var ICON_INNER_SAD = '<g xmlns=\"http://www.w3.org/2000/svg\">\n      <ellipse class=\"st6\" cx=\"3403.09\" cy=\"989.68\" rx=\"399.57\" ry=\"399.61\" />\n      <path class=\"st9\" d=\"M3698.71,1231.54c-15.59,23.73-43.68,32.99-70.76,27.67-24.42-4.8-45.07-23.37-52.68-49.94-5.55-19.35-2.54-39.57,5.87-58.43,14.22-31.9,33.44-60.29,53.94-88.43,1.77-2.43,5.56-3.92,7.51-3.85,11.95.42,48.53,65.56,59.48,89.95,12.14,27.05,13.63,57.17-3.36,83.03Z\" />\n      <path class=\"st34\" d=\"M3485,1193.07c-17.91-26.15-48.37-40.94-78.9-40.97-30.93-.03-61.28,14.24-79.26,40.56-7.44,10.88-17.63,16-30.93,11.35-8.66-3.03-19.82-16.22-13.53-28.42,22.7-44.04,67.83-73.49,118.36-75.04,53.64-1.65,102.76,27.84,128.06,74.05,6.37,11.63-3.23,24.62-11.41,28.53-13.6,6.5-24.7,1.14-32.38-10.07Z\" />\n      <path class=\"st34\" d=\"M3655.24,846.63c16.4.14,23.9,13.5,22.15,26.5-1.83,13.65-12.95,20.53-27.5,20.22-48.02-1-94.61-14.08-132.42-43.3-9.16-7.08-13.45-16.71-10.52-25.79,3.71-11.49,13.84-17.6,25.76-16.04,13.36,1.75,41.1,37.72,122.53,38.4Z\" />\n      <path class=\"st34\" d=\"M3163.42,893.57c-16.07.19-26.42-8.73-27.02-22.27-.56-12.73,9.23-24.89,23.5-24.65,42.09.71,81.32-11.76,114.9-35.55,10.27-7.28,24.91-1.18,29.73,7.22,6.22,10.84,3.59,22.5-6.6,30.6-37.86,30.07-84.69,44.05-134.51,44.65Z\" />\n      <g>\n        <ellipse class=\"st18\" cx=\"3578.38\" cy=\"990.59\" rx=\"82.44\" ry=\"82.45\" />\n        <circle class=\"st1\" cx=\"3575.81\" cy=\"953.03\" r=\"22.77\" />\n      </g>\n      <g>\n        <ellipse class=\"st18\" cx=\"3235.87\" cy=\"990.66\" rx=\"82.4\" ry=\"82.4\" />\n        <circle class=\"st29\" cx=\"3233.26\" cy=\"953.19\" r=\"22.87\" />\n      </g>\n    </g>\n    ';
@@ -654,11 +668,11 @@ function postComment(storyId, cmt, replyTo) {
 }
 function personIconSVG(size) {
   var s = size || 20;
-  return '<svg viewBox="0 0 48 48" width="' + s + '" height="' + s + '" aria-hidden="true"><circle cx="24" cy="17" r="11" fill="#8e2a46"/><path d="M6 44c0-10 8-16 18-16s18 6 18 16z" fill="#8e2a46"/></svg>';
+  return '<svg viewBox="0 0 48 48" width="' + s + '" height="' + s + '" aria-hidden="true"><circle cx="24" cy="17" r="11" fill="#DD2D4A"/><path d="M6 44c0-10 8-16 18-16s18 6 18 16z" fill="#DD2D4A"/></svg>';
 }
 function anonIconSVG(size) {
   var s = size || 20;
-  return '<svg viewBox="0 0 48 48" width="' + s + '" height="' + s + '" aria-hidden="true"><circle cx="24" cy="17" r="11" fill="#c9a0ad"/><path d="M6 44c0-10 8-16 18-16s18 6 18 16z" fill="#c9a0ad"/><text x="24" y="24" text-anchor="middle" font-size="16" font-weight="700" fill="#fff" font-family="Georgia, serif">?</text></svg>';
+  return '<svg viewBox="0 0 48 48" width="' + s + '" height="' + s + '" aria-hidden="true"><circle cx="24" cy="17" r="11" fill="#d98aa5"/><path d="M6 44c0-10 8-16 18-16s18 6 18 16z" fill="#d98aa5"/><text x="24" y="24" text-anchor="middle" font-size="16" font-weight="700" fill="#fff" font-family="Georgia, serif">?</text></svg>';
 }
 function displayName(name) {
   var n = (name || '').trim();
@@ -671,9 +685,25 @@ function isAnonName(name) {
 function readerIdentityIconHTML(size) {
   return isAnonName(local.name) ? anonIconSVG(size || 22) : personIconSVG(size || 22);
 }
+/* গল্প লোড হচ্ছে কি না — ক্যাশে গল্প থাকলে লোডিং নয়; না থাকলে
+   সার্ভারের উত্তর আসা পর্যন্ত কঙ্কাল (skeleton) দেখায়, মিথ্যে
+   "প্রথম গল্প শীঘ্রই আসছে" নয়। সত্যিই গল্প না থাকলে তবেই খালি অবস্থা। */
+var storiesLoading = true;
+function skeletonHTML(n) {
+  var one = '<div class="skeleton" aria-hidden="true"><div class="sk-head"><span class="sk-avatar"></span><span class="sk-line sk-w40"></span></div>' +
+    '<div class="sk-cover"></div><div class="sk-line sk-w90"></div><div class="sk-line sk-w70"></div></div>';
+  var out = '';
+  for (var i = 0; i < (n || 3); i++) out += one;
+  return out;
+}
+function renderLoadingFeed() {
+  feedEl.innerHTML = skeletonHTML(3);
+  loadingMoreEl.hidden = true;
+}
 /* ফিড একদম খালি হলে: বিজ্ঞাপন (পেইড থাকলে সেটা, নইলে হাউস স্লট)
    সবার আগে, তার নিচে একটাই নরম ভিজ্যুয়াল আর এক লাইন। */
 function renderEmptyFeed() {
+  if (storiesLoading) { renderLoadingFeed(); return; }
   feedEl.innerHTML = adSlotHTML() +
     '<div class="empty-state"><div class="empty-visual">' + bookSVG() + '</div>' +
     '<p class="empty-line">প্রথম গল্প শীঘ্রই আসছে</p></div>';
@@ -923,18 +953,27 @@ function applyFilters() {
   filteredStories = list;
   renderedCount = 0;
   adSlotCursor = 0; /* নতুন করে সাজালে বিজ্ঞাপনের পালাও গোড়া থেকে */
+  recentAdKeys = [];
   feedEl.innerHTML = '';
   renderMore();
+}
+/* খোঁজার ফলের শিরোনাম + সংখ্যা (বাংলা সংখ্যায়) */
+function searchHeadingHTML(count) {
+  var label = searchText ? 'খোঁজার ফল' : ((GENRE_LABEL[activeGenre] || '') + ' গল্প');
+  return '<h2 class="search-heading" data-search-heading>' + esc(label) +
+    ' · <span class="search-count">' + toBn(count) + 'টি গল্প</span></h2>';
 }
 function renderMore() {
   if (!filteredStories.length) {
     loadingMoreEl.hidden = true;
     if (searchText || activeGenre !== 'all') {
+      /* খোঁজা/ধরন ছাঁকার ফল শূন্য হলেও শিরোনাম+সংখ্যা (০) থাকে */
+      var emptyHead = searchHeadingHTML(0);
       /* খোঁজা/ধরন ছাঁকার ফল শূন্য হলে বার্তা দেখায় — ভুল খোঁজেও সাজেশন */
       var sug = searchText ? suggestStories(searchText, 4) : [];
       var sugHtml = sug.length ? '<p style="text-align:center;margin:6px 0 2px;color:var(--muted)">আপনি কি এগুলো খুঁজছিলেন?</p><p style="text-align:center">' +
         sug.map(function (s) { return '<button class="chip" type="button" data-suggest="' + esc(s.title) + '">' + esc(s.title) + '</button>'; }).join(' ') + '</p>' : '';
-      feedEl.innerHTML = '<p class="comment-empty" style="text-align:center;padding:24px 8px;">' +
+      feedEl.innerHTML = emptyHead + '<p class="comment-empty" style="text-align:center;padding:24px 8px;">' +
         (searchText ? 'এই খোঁজে কোনো গল্প মেলেনি' : 'এই ধরনে এখনো গল্প নেই') +
         '</p>' + sugHtml + '<p style="text-align:center"><button class="chip" id="resetFilters" type="button">সব গল্প দেখুন</button></p>';
       var reset = document.getElementById('resetFilters');
@@ -958,10 +997,12 @@ function renderMore() {
   }
   var slice = filteredStories.slice(renderedCount, renderedCount + LAZY_STEP);
   var html = '';
+  var inSearch = !!(searchText || activeGenre !== 'all');
+  if (inSearch && renderedCount === 0) html += searchHeadingHTML(filteredStories.length);
   slice.forEach(function (story, i) {
     var pos = renderedCount + i + 1; /* ১-ভিত্তিক অবস্থান */
     html += postHTML(story);
-    if (pos % AD_EVERY_POSTS === 0) {
+    if (!inSearch && pos % AD_EVERY_POSTS === 0) { /* খোঁজার ফলে বিজ্ঞাপন নয় */
       /* বিজ্ঞাপন স্লট পালা করে আসে — জোড় স্লটে পেইড বিজ্ঞাপন
          (না থাকলে হাউস), বিজোড় স্লটে সবসময় হাউস; হাউস বিজ্ঞাপন
          তাই স্ক্রল করতে করতে বারবার চোখে পড়ে। */
@@ -1141,12 +1182,15 @@ function renderReaderAvatars() {
 /* ---------- তাক ---------- */
 function renderShelf() {
   var saved = STORIES.filter(function (s) { return local.bookmarks[s.id]; });
+  var note = '<p class="shelf-note">তারকা চাপা গল্প এখানে থাকে — এই ব্রাউজারেই জমা থাকে।</p>';
   if (!saved.length) {
-    shelfFeedEl.innerHTML = '<div class="empty-state"><div class="empty-visual empty-visual-small">' + STAR_OUTLINE_SVG + '</div>' +
-      '<p class="empty-line">এখনো কিছু জমা হয়নি</p></div>';
+    var hasBookmarks = Object.keys(local.bookmarks || {}).some(function (k) { return local.bookmarks[k]; });
+    shelfFeedEl.innerHTML = note + ((storiesLoading && hasBookmarks) ? skeletonHTML(2)
+      : '<div class="empty-state"><div class="empty-visual empty-visual-small">' + STAR_OUTLINE_SVG + '</div>' +
+        '<p class="empty-line">এখনো কিছু জমা হয়নি</p></div>');
     return;
   }
-  shelfFeedEl.innerHTML = saved.map(function (s) { return postHTML(s); }).join('');
+  shelfFeedEl.innerHTML = note + saved.map(function (s) { return postHTML(s); }).join('');
   armLazy(shelfFeedEl);
 }
 
@@ -1252,9 +1296,9 @@ function writerPhoto(name) {
 }
 /* লেখক-কার্ডের আইকন — ব্যবহারকারীর ইলাস্ট্রেটর SVG
    (workspace/user/files/Untitled-1.svg) থেকে নেওয়া আসল path হুবহু;
-   শুধু ব্যাজের #ba497b → সাইটের রোজ #8e2a46। ছবি (embedded <image>)
+   শুধু ব্যাজের রং → সাইটের প্রাইমারি #DD2D4A। ছবি (embedded <image>)
    নেওয়া হয়নি — প্রত্যেক কার্ডে লেখকের নিজের ছবি বসে। */
-var WC_BADGE_SVG = '<svg viewBox="0 0 64.41 65.33" aria-hidden="true"><g transform="translate(-1008.99 -1358.48)"><path fill="#8e2a46" d="M1068.69,1382.81l-.96-.46c-3.35-1.6-5.23-5.23-4.6-8.89l.18-1.05c1.15-6.65-5.71-11.81-11.78-8.86l-.96.47c-3.34,1.63-7.35.83-9.81-1.95l-.71-.8c-4.48-5.05-12.79-2.9-14.27,3.69l-.23,1.04c-.81,3.62-3.93,6.26-7.64,6.46l-1.07.06c-6.74.35-10.24,8.19-6.01,13.45l.67.83c2.33,2.89,2.44,6.98.28,10l-.62.87c-3.93,5.49.02,13.12,6.77,13.09h1.07c3.71-.02,6.98,2.44,8,6.01l.29,1.03c1.85,6.49,10.27,8.16,14.45,2.87l.66-.84c2.3-2.91,6.26-3.94,9.69-2.5l.98.41c6.23,2.61,12.78-2.94,11.25-9.51l-.24-1.04c-.84-3.62.83-7.35,4.08-9.13l.94-.51c5.92-3.24,5.67-11.83-.42-14.73Z"/><polyline fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" points="1029.5 1391.15 1037.65 1399.29 1053.45 1383.49"/></g></svg>';
+var WC_BADGE_SVG = '<svg viewBox="0 0 64.41 65.33" aria-hidden="true"><g transform="translate(-1008.99 -1358.48)"><path fill="#DD2D4A" d="M1068.69,1382.81l-.96-.46c-3.35-1.6-5.23-5.23-4.6-8.89l.18-1.05c1.15-6.65-5.71-11.81-11.78-8.86l-.96.47c-3.34,1.63-7.35.83-9.81-1.95l-.71-.8c-4.48-5.05-12.79-2.9-14.27,3.69l-.23,1.04c-.81,3.62-3.93,6.26-7.64,6.46l-1.07.06c-6.74.35-10.24,8.19-6.01,13.45l.67.83c2.33,2.89,2.44,6.98.28,10l-.62.87c-3.93,5.49.02,13.12,6.77,13.09h1.07c3.71-.02,6.98,2.44,8,6.01l.29,1.03c1.85,6.49,10.27,8.16,14.45,2.87l.66-.84c2.3-2.91,6.26-3.94,9.69-2.5l.98.41c6.23,2.61,12.78-2.94,11.25-9.51l-.24-1.04c-.84-3.62.83-7.35,4.08-9.13l.94-.51c5.92-3.24,5.67-11.83-.42-14.73Z"/><polyline fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" points="1029.5 1391.15 1037.65 1399.29 1053.45 1383.49"/></g></svg>';
 var WC_STACKS_SVG = '<svg viewBox="0 0 58.12 57.49" aria-hidden="true"><g transform="translate(-804.16 -1562.37)"><path fill="currentColor" d="M852.9,1619.86h-25.27c-5.18,0-9.38-4.21-9.38-9.38v-25.27c0-5.18,4.21-9.38,9.38-9.38h25.27c5.17,0,9.38,4.21,9.38,9.38v25.27c0,5.18-4.21,9.38-9.38,9.38ZM827.63,1581.96c-1.79,0-3.25,1.46-3.25,3.25v25.27c0,1.79,1.46,3.25,3.25,3.25h25.27c1.79,0,3.25-1.46,3.25-3.25v-25.27c0-1.79-1.46-3.25-3.25-3.25h-25.27Z"/><path fill="currentColor" d="M813.19,1606.65c-1.39,0-2.65-.95-2.98-2.36l-5.8-24.59c-.57-2.44-.16-4.96,1.16-7.09s3.39-3.62,5.84-4.19l24.59-5.8c2.44-.57,4.96-.16,7.09,1.16,2.13,1.32,3.62,3.39,4.19,5.83.39,1.65-.63,3.3-2.28,3.69-1.64.39-3.3-.63-3.69-2.28-.41-1.75-2.17-2.84-3.9-2.43l-24.59,5.8c-.85.2-1.57.71-2.03,1.45-.46.74-.6,1.61-.4,2.45l5.8,24.59c.39,1.65-.63,3.3-2.28,3.69-.24.06-.47.08-.71.08Z"/></g></svg>';
 var WC_VIEWS_SVG = '<svg viewBox=\"0 0 52.78 52.78\" aria-hidden=\"true\"><g transform=\"translate(-554.56 -1564.72)\"><path fill=\"currentColor\" d=\"M580.95,1607.79c-9.2,0-16.68-7.48-16.68-16.68s7.48-16.68,16.68-16.68,16.68,7.48,16.68,16.68-7.48,16.68-16.68,16.68ZM580.95,1579.43c-6.44,0-11.68,5.24-11.68,11.68s5.24,11.68,11.68,11.68,11.68-5.24,11.68-11.68-5.24-11.68-11.68-11.68Z\"/><path fill=\"currentColor\" d=\"M593.15,1617.5h-24.4c-7.83,0-14.19-6.37-14.19-14.19v-24.4c0-7.83,6.37-14.19,14.19-14.19h24.4c7.83,0,14.19,6.37,14.19,14.19v24.4c0,7.83-6.37,14.19,14.19,14.19ZM568.75,1569.72c-5.07,0-9.19,4.12-9.19,9.19v24.4c0,5.07,4.12,9.19,9.19,9.19h24.4c5.07,0,9.19-4.12,9.19-9.19v-24.4c0-5.07-4.12-9.19-9.19-9.19h-24.4Z\"/></g></svg>';
 function writerAvatarHTML(name) {
@@ -1272,6 +1316,14 @@ window.__avatarFallback = function (img) {
   s.textContent = img.dataset.initial || 'শ';
   img.replaceWith(s);
 };
+/* লেখকের সংখ্যা নামসহ — ভিউ/গল্প/ভালোবাসা/মন্তব্য, শুধু সংখ্যা নয় */
+function writerStatsHTML(st) {
+  return '<span class="wc-stats">' +
+    '<span class="wc-stat">' + WC_VIEWS_SVG + '<b>' + compactBn(st.views) + '</b><small>ভিউ</small></span>' +
+    '<span class="wc-stat">' + WC_STACKS_SVG + '<b>' + toBn(st.stories) + '</b><small>গল্প</small></span>' +
+    '<span class="wc-stat">' + LOVE_HEART_SVG + '<b>' + compactBn(st.likes) + '</b><small>ভালোবাসা</small></span>' +
+    '<span class="wc-stat">' + COMMENT_SVG + '<b>' + compactBn(st.comments) + '</b><small>মন্তব্য</small></span></span>';
+}
 function renderWriters() {
   var names = writerNames();
   if (writersSearch) {
@@ -1282,13 +1334,18 @@ function renderWriters() {
     });
   }
   names.sort(function (a, b) { return writerStats(b).stories - writerStats(a).stories || (a < b ? -1 : 1); });
+  if (!names.length) {
+    writersListEl.innerHTML = storiesLoading ? skeletonHTML(2)
+      : '<p class="list-empty">' + (writersSearch ? 'এই খোঁজে কোনো লেখক মেলেনি' : 'এখনো কোনো লেখক নেই') + '</p>';
+    return;
+  }
   writersListEl.innerHTML = names.map(function (a) {
     var st = writerStats(a);
     return '<article class="writer-card" data-writer-row="' + esc(a) + '">' +
       '<span class="wc-photo">' + writerAvatarHTML(a) + '</span>' +
       '<span class="wc-name-row"><span class="wc-name">' + esc(a) + '</span>' +
       '<span class="wc-verified" title="ভেরিফায়েড লেখক">' + WC_BADGE_SVG + '</span></span>' +
-      '<span class="wc-stats"><span class="wc-stat">' + WC_VIEWS_SVG + '<b>' + compactBn(st.views) + '</b></span><span class="wc-stat">' + WC_STACKS_SVG + '<b>' + toBn(st.stories) + '</b></span><span class="wc-stat">' + LOVE_HEART_SVG + '<b>' + compactBn(st.likes) + '</b></span><span class="wc-stat">' + COMMENT_SVG + '<b>' + compactBn(st.comments) + '</b></span></span></article>';
+      writerStatsHTML(st) + '</article>';
   }).join('');
   armLazy(writersListEl);
 }
@@ -1320,7 +1377,10 @@ var writerBackTo = 'writers';
 function openWriter(name, from) {
   if (!name) return;
   writerBackTo = (from === 'feed') ? 'feed' : 'writers';
-  /* ভিউ বদল — হোম ফিড থেকে এলেও প্রোফাইল দেখা যায় (showWriters-এর মতো) */
+  /* ভিউ বদল — হোম ফিড থেকে এলেও প্রোফাইল দেখা যায় (showWriters-এর মতো)।
+     প্রোফাইলের মাথা সব পথে একই: লেখক-খোঁজা বার থাকে না, থিম আইকন থাকে। */
+  document.body.classList.remove('writers-open');
+  document.getElementById('writersSearchHead').hidden = true;
   homeView.hidden = true; shelfView.hidden = true; writersView.hidden = false;
   setActiveNav(navWriters);
   loadWritersApi(function () { renderWriterProfile(name); });
@@ -1342,16 +1402,16 @@ function renderWriterProfile(name) {
   if (mine0.length) {
     var donateAttrs = (wApi && wApi.id) ? ' data-donate-writer="' + wApi.id + '"'
       : ' data-donate-writer="" data-donate-name="' + esc(name) + '"';
-    loveBtn = '<button class="love-btn" type="button" aria-label="ভালোবাসা পাঠান"' + donateAttrs + '>' + LOVE_HEART_SVG + (dnCount ? '<span class="love-count">' + toBn(dnCount) + '</span>' : '') + '</button>';
+    loveBtn = '<button class="love-btn btn-secondary" type="button" aria-label="ভালোবাসা পাঠান"' + donateAttrs + '>' + LOVE_HEART_SVG + (dnCount ? '<span class="love-count">' + toBn(dnCount) + '</span>' : '') + '</button>';
   }
-  var headBtns = (mine0.length ? '<button class="letter-btn" type="button" data-letter-writer="' + esc(name) + '">' + LETTER_ICON_SVG + ' চিঠি পাঠান</button>' : '')
+  var headBtns = (mine0.length ? '<button class="letter-btn btn-secondary" type="button" data-letter-writer="' + esc(name) + '">' + LETTER_ICON_SVG + ' চিঠি পাঠান</button>' : '')
     + loveBtn;
   writerHeadEl.innerHTML =
-    '<button class="writers-back" type="button" data-writers-back><svg viewBox="165 970 870 610" aria-hidden="true"><defs><linearGradient id="gwBackGradW" x1="171.4" y1="1275.87" x2="1026.23" y2="1275.87" gradientUnits="userSpaceOnUse"><stop offset=".01" stop-color="#fd358a"/><stop offset="1" stop-color="#c11397"/></linearGradient></defs><path fill="url(#gwBackGradW)" d="M402.69,1338.92l152.31,154.41c15.67,15.88,13.82,60.74,1.35,77.33-13.29,17.67-66.49,31.02-83.43,14.61l-245.59-237.94c-20.27-19.64-78.45-66.26-46.59-97.54l276.11-271.06c24.76-24.31,64.99-25.27,88.64-7.7,25.53,18.97,29.35,67.58,7.66,89.69l-147.76,150.66,557.98,1.34c28.97.07,60.14,28.81,62.6,52.72,3.33,32.42-25.29,72.43-61.26,72.49l-562.02.98Z"/></svg> ' + backLabel + '</button>' +
+    '<button class="writers-back" type="button" data-writers-back><svg viewBox="165 970 870 610" aria-hidden="true"><defs><linearGradient id="gwBackGradW" x1="171.4" y1="1275.87" x2="1026.23" y2="1275.87" gradientUnits="userSpaceOnUse"><stop offset=".01" stop-color="#F26A8D"/><stop offset="1" stop-color="#DD2D4A"/></linearGradient></defs><path fill="url(#gwBackGradW)" d="M402.69,1338.92l152.31,154.41c15.67,15.88,13.82,60.74,1.35,77.33-13.29,17.67-66.49,31.02-83.43,14.61l-245.59-237.94c-20.27-19.64-78.45-66.26-46.59-97.54l276.11-271.06c24.76-24.31,64.99-25.27,88.64-7.7,25.53,18.97,29.35,67.58,7.66,89.69l-147.76,150.66,557.98,1.34c28.97.07,60.14,28.81,62.6,52.72,3.33,32.42-25.29,72.43-61.26,72.49l-562.02.98Z"/></svg> ' + backLabel + '</button>' +
     '<span class="wc-photo">' + writerAvatarHTML(name) + '</span>' +
     '<span class="wc-name-row"><span class="wc-name">' + esc(name) + '</span>' +
     '<span class="wc-verified" title="ভেরিফায়েড লেখক">' + WC_BADGE_SVG + '</span></span>' +
-    '<span class="wc-stats"><span class="wc-stat">' + WC_VIEWS_SVG + '<b>' + compactBn(st.views) + '</b></span><span class="wc-stat">' + WC_STACKS_SVG + '<b>' + toBn(st.stories) + '</b></span><span class="wc-stat">' + LOVE_HEART_SVG + '<b>' + compactBn(st.likes) + '</b></span><span class="wc-stat">' + COMMENT_SVG + '<b>' + compactBn(st.comments) + '</b></span></span>' +
+    writerStatsHTML(st) +
     (headBtns ? '<div class="writer-head-btns">' + headBtns + '</div>' : '');
   var mine = STORIES.filter(function (s) { return (s.author || '') === name; });
   mine.sort(function (a, b) { return (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || (b.createdAt - a.createdAt); });
@@ -2193,7 +2253,8 @@ function fetchStories() {
     .then(function (r) { if (!r.ok) throw new Error('bad'); return r.json(); })
     .then(function (d) {
       var list = (d && d.stories) || [];
-      if (!list.length) return;
+      storiesLoading = false;
+      if (!list.length) { if (!STORIES.length) applyFilters(); return; }
       var cached = readStoriesCache();
       writeStoriesCache(list);
       if (cached && JSON.stringify(cached.list) === JSON.stringify(list)) return; /* কিছু বদলায়নি — ফিড ছোঁয়া হবে না */
@@ -2201,12 +2262,17 @@ function fetchStories() {
       searchWrap.hidden = false;
       renderChips(); renderContinue(); applyFilters();
     })
-    .catch(function () { /* ড্যাশবোর্ড ঘুমিয়ে থাকলে ফিড খালিই থাকে */ });
+    .catch(function () {
+      /* ড্যাশবোর্ড ঘুমিয়ে থাকলে কঙ্কাল সরিয়ে সত্যি খালি অবস্থাই দেখায় */
+      storiesLoading = false;
+      if (!STORIES.length) applyFilters();
+    });
 }
 /* ক্যাশে থেকে গল্প বসানো — তাজা কপি (৫ মিনিটের ভেতর) থাকলে সঙ্গে সঙ্গে
    ফিড ভরে যায়; পুরোনো কপি থাকলেও সেটাই দেখানো হয়, কারণ গল্প বদলায়
    কদাচিৎ আর পেছনে তাজা গল্প এনে বদলে দেওয়া হয়। */
 var _cachedStories = readStoriesCache();
+if (_cachedStories && _cachedStories.list.length) storiesLoading = false;
 if (_cachedStories && (Date.now() - _cachedStories.savedAt) < STORIES_CACHE_TTL) {
   STORIES = _cachedStories.list.map(mapStory);
 } else if (_cachedStories) {
