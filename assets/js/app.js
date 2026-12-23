@@ -575,7 +575,7 @@ function reactSummaryHTML(story) {
   if (react) icons += '<span class="rs-ic">' + reactIconSVG(react, 18) + '</span>';
   if (total - (react ? 1 : 0) > 0) icons += '<span class="rs-ic">' + reactIconSVG('like', 18) + '</span>';
   return '<div class="react-summary" data-react-summary="' + story.id + '">' +
-    '<span class="rs-left">' + icons + (total ? '<span class="rs-count">' + toBn(total) + '</span>' : '') + '</span>' +
+    '<span class="rs-left">' + icons + '</span>' +
     (comments ? '<button type="button" class="rs-comments" data-toggle-comments="' + story.id + '">' + toBn(comments) + 'টি মন্তব্য</button>' : '') +
     '</div>';
 }
@@ -973,7 +973,7 @@ function renderMore() {
       /* খোঁজা/ধরন ছাঁকার ফল শূন্য হলে বার্তা দেখায় — ভুল খোঁজেও সাজেশন */
       var sug = searchText ? suggestStories(searchText, 4) : [];
       var sugHtml = sug.length ? '<p style="text-align:center;margin:6px 0 2px;color:var(--muted)">আপনি কি এগুলো খুঁজছিলেন?</p><p style="text-align:center">' +
-        sug.map(function (s) { return '<button class="chip" type="button" data-suggest="' + esc(s.title) + '">' + esc(s.title) + '</button>'; }).join(' ') + '</p>' : '';
+        sug.map(function (s) { return '<button class="chip" type="button" data-suggest="' + esc(s.title) + '">' + esc(toBn(s.title)) + '</button>'; }).join(' ') + '</p>' : '';
       feedEl.innerHTML = emptyHead + '<p class="comment-empty" style="text-align:center;padding:24px 8px;">' +
         (searchText ? 'এই খোঁজে কোনো গল্প মেলেনি' : 'এই ধরনে এখনো গল্প নেই') +
         '</p>' + sugHtml + '<p style="text-align:center"><button class="chip" id="resetFilters" type="button">সব গল্প দেখুন</button></p>';
@@ -1015,6 +1015,21 @@ function renderMore() {
   renderedCount += slice.length;
   loadingMoreEl.hidden = renderedCount >= filteredStories.length;
 }
+/* পর্বের আসল সংখ্যা — প্রতিটা পর্ব আলাদা গল্প হিসেবে থাকে (শিরোনামে
+   "— পর্ব N"), তাই অধ্যায় গুনলে ১ দেখাত। একই ধারাবাহিকের সব পর্ব
+   গুনে আসল সংখ্যা; ধারাবাহিক না হলে অধ্যায়ের সংখ্যাই। */
+function seriesBase(title) {
+  return String(title || '').replace(/\s*[\u2014\u2013-]\s*পর্ব\s*[০-৯0-9]+\s*$/, '').trim();
+}
+function episodeCount(story) {
+  var eps = (story.chapters || []).length;
+  var base = seriesBase(story.title);
+  if (base && base !== String(story.title || '').trim()) {
+    var n = STORIES.filter(function (x) { return seriesBase(x.title) === base; }).length;
+    if (n > eps) return n;
+  }
+  return eps;
+}
 function postHTML(story) {
   var eps = (story.chapters || []).length;
   var saved = !!local.bookmarks[story.id];
@@ -1027,14 +1042,14 @@ function postHTML(story) {
     coverHTML = cover;
   }
   var pinned = story.featured ? '<span class="post-pinned">★ আজকের গল্প</span>' : '';
-  var meta = [(GENRE_LABEL[story.genre] || ''), toBn(eps) + ' পর্ব', (story.status || 'চলমান')].filter(Boolean).join(' · ');
+  var meta = [(GENRE_LABEL[story.genre] || ''), toBn(episodeCount(story)) + ' পর্ব', (story.status || 'চলমান')].filter(Boolean).join(' · ');
   /* ঝলক: প্রথম পর্বের লেখা থেকে দুই লাইন (ছবির শুরু থেকে শেষ মাথা
      পর্যন্ত ভরে); দুই লাইন পূর্ণ হলে আর আরও লেখা থাকলে তবেই
      দ্বিতীয় লাইনের শেষে "আরও পড়ুন" — দুই লাইন না ভরলে নয়।
      ঝলকের লেখা আর কভার চাপা যায় না — কোথাও যায় না; শুধু "আরও পড়ুন" চাপলে একই পাতায় খোলে।
      ট্যাগ ঝলকে থাকে না — খোলা গল্পেই শুধু, পুরো লেখার নিচে। */
   var firstBody = ((story.chapters || [])[0] || {}).body || '';
-  var body = '<div class="post-body"><h3 class="post-title">' + esc(story.title) +
+  var body = '<div class="post-body"><h3 class="post-title">' + esc(toBn(story.title)) +
     ((story.demo || story.is_demo) ? ' <span class="pill-demo">ডেমো</span>' : '') + '</h3>' +
     '<p class="post-meta">' + esc(meta) + '</p>' +
     storyExcerptHTML(firstBody, story.id);
@@ -1240,7 +1255,7 @@ function renderSearchSug() {
   var stories = q ? suggestStories(q, 4) : [];
   if (stories.length) {
     html += '<div class="sug-row">' + stories.map(function (s) {
-      return '<button class="chip" type="button" data-sug-story="' + esc(s.title) + '">' + esc(s.title) + '</button>';
+      return '<button class="chip" type="button" data-sug-story="' + esc(s.title) + '">' + esc(toBn(s.title)) + '</button>';
     }).join('') + '</div>';
   }
   searchSugEl.innerHTML = html;
@@ -1494,7 +1509,7 @@ var shareBackdrop = document.getElementById('sheetBackdrop');
 var shareStory = null;
 function shareText(story) {
   var eps = (story.chapters || []).length;
-  var meta = (GENRE_LABEL[story.genre] || '') + ' · ' + toBn(eps) + ' পর্ব';
+  var meta = (GENRE_LABEL[story.genre] || '') + ' · ' + toBn(episodeCount(story)) + ' পর্ব';
   return story.title + ' — ' + (story.author || 'শব্দের শহর') + '\n' + meta + '\n' + (story.synopsis || '') +
     '\nশব্দের শহরে পড়ুন: ' + FB_PAGE_URL + '\n#শব্দেরশহর #বাংলাগল্প';
 }
