@@ -569,13 +569,9 @@ function reactButtonHTML(story) {
 function reactSummaryHTML(story) {
   var total = storyLikes(story);
   var comments = getComments(story).length;
-  if (!total && !comments) return '';
-  var react = REACTS[local.reactions[story.id]] ? local.reactions[story.id] : '';
-  var icons = '';
-  if (react) icons += '<span class="rs-ic">' + reactIconSVG(react, 18) + '</span>';
-  if (total - (react ? 1 : 0) > 0) icons += '<span class="rs-ic">' + reactIconSVG('like', 18) + '</span>';
+  if (!comments) return ''; /* সারাংশে শুধু মন্তব্যের সংখ্যা; প্রতিক্রিয়ার আইকন/সংখ্যা বোতামেই একবার */
   return '<div class="react-summary" data-react-summary="' + story.id + '">' +
-    '<span class="rs-left">' + icons + '</span>' +
+    '<span class="rs-left"></span>' +
     (comments ? '<button type="button" class="rs-comments" data-toggle-comments="' + story.id + '">' + toBn(comments) + 'টি মন্তব্য</button>' : '') +
     '</div>';
 }
