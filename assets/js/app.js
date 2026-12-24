@@ -449,7 +449,9 @@ function adCardHTML(ad, slotNo) {
        লেবেল আর আসল ব্র্যান্ড আইকন সহ; ভাঙা ছবি/ভিডিও/লিংকের ফলব্যাক আছে */
     var link = safeAdLink(ad.link);
     var media = '';
-    if (ad.video_url) {
+    if (ad.demo) {
+      media = '<div class="ad-media demo-brand-media" role="img" aria-label="শব্দের শহর ডেমো"><b>শব্দের শহর</b><span>ডেমো</span></div>';
+    } else if (ad.video_url) {
       media = '<video class="ad-media" src="' + esc(ad.video_url) + '" muted loop playsinline autoplay onerror="window.__adVideoFallback && window.__adVideoFallback(this)"></video>';
     } else if (ad.image_url) {
       media = '<img class="ad-media" src="' + LAZY_PLACEHOLDER + '" data-src="' + esc(thumbURL(ad.image_url, 800)) + '" alt="" loading="lazy" onerror="window.__adFallback && window.__adFallback(this)">';
