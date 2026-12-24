@@ -565,21 +565,36 @@ var ICON_INNER_STAR_FILLED = '<path xmlns=\"http://www.w3.org/2000/svg\" class=\
 var ICON_VB = { love: '5321.75 553.97 863.96 867.96', like: '4109.81 561.97 863.96 855.96', sad: '2969.86 557.97 863.96 863.96', haha: '1901.91 561.97 859.96 847.96', comment: '7741.64 637.97 867.96 703.97', share: '6533.69 653.97 863.96 631.97', starOutline: '749.96 493.98 1011.96 987.96', starFilled: '8953.58 569.97 867.96 835.96' };
 function herIconSVG(kind, s) { return '<svg viewBox="' + ICON_VB[kind] + '" width="' + s + '" height="' + s + '" aria-hidden="true">' + ({ love: ICON_INNER_LOVE, like: ICON_INNER_LIKE, sad: ICON_INNER_SAD, haha: ICON_INNER_HAHA, comment: ICON_INNER_COMMENT, share: ICON_INNER_SHARE, starOutline: ICON_INNER_STAR_OUTLINE, starFilled: ICON_INNER_STAR_FILLED })[kind] + '</svg>'; }
 var COMMENT_SVG = herIconSVG('comment', 20);
-var SHARE_SVG = herIconSVG('share', 20);
+/* শেয়ার আইকন — তার দেওয়া Share.icon.svg-র প্লেনটাই হুবহু (পথ বদলানো নয়),
+   রং শুধু লাইটে কালো, ডার্কে সাদা (CSS)। */
+var SHARE_SVG = '<svg class="share-ic-svg" viewBox="6305 127 568 568" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M6835.17,165.04c-8.94-8.93-21.56-12.31-33.76-9.04l-439.33,117.72c-13.49,3.61-23.7,13.82-27.31,27.31-3.62,13.49.12,27.44,10,37.31l113.89,113.89c4.13,4.13,9.61,6.41,15.42,6.41,4.62,0,9.05-1.44,12.82-4.17l213.63-154.79-154.79,213.63c-6.33,8.73-5.39,20.61,2.24,28.23l113.89,113.89c5.79,5.79,13.04,9.52,20.87,10.82v.52h6.3c3.4,0,6.82-.45,10.14-1.35,13.49-3.61,23.7-13.82,27.32-27.31l117.72-439.33c3.27-12.2-.11-24.82-9.04-33.76v.02h-.01ZM6677.56,639.77l-113.68-113.68,167.65-231.37c5.49-7.58,4.7-17.49-1.91-24.1-3.56-3.56-8.22-5.52-13.13-5.52h0c-3.92,0-7.71,1.25-10.97,3.61l-231.37,167.65-113.68-113.68c-4.21-4.21-5.8-10.15-4.26-15.89,1.54-5.75,5.89-10.1,11.63-11.63l439.33-117.72c4.46-1.19,9.07.04,12.33,3.31,3.26,3.27,4.5,7.88,3.31,12.33l-117.72,439.33c-1.54,5.74-5.89,10.09-11.63,11.63-5.75,1.54-11.69-.05-15.89-4.26h0Z"/></svg>';
 var STAR_OUTLINE_SVG = herIconSVG('starOutline', 20);
 var STAR_FILLED_SVG = herIconSVG('starFilled', 20);
 if (document.body && !document.getElementById('shobder-icon-defs')) { document.body.insertAdjacentHTML('afterbegin', ICON_DEFS); }
 else if (!document.getElementById('shobder-icon-defs')) { document.addEventListener('DOMContentLoaded', function () { if (!document.getElementById('shobder-icon-defs')) document.body.insertAdjacentHTML('afterbegin', ICON_DEFS); }); }
+/* ব্যাচ ১৪ (নূর): রিঅ্যাকশন আইকন ফেসবুকের মতো শুধু ভেতরেরটুকু —
+   বাইরের গোল ডিস্ক নেই, মিনিমাল। ভেতরের আকৃতি তার দেওয়া আর্টেরই
+   হুবহু পথ, শুধু ডিস্কের উপাদানটা বাদ; viewBox ভেতরেরটুকু ঘিরে
+   টানটান, যাতে ছোট মাপেও মানানসই দেখায়। রিঅ্যাকশন না থাকলে
+   লাইক শুধু আউটলাইন (একই পথ, ভরা নয় — CSS-এ)। */
+var REACT_GLYPH = {
+  love: '<g xmlns=\"http://www.w3.org/2000/svg\">\n    \n    <path class=\"st35\" d=\"M5679.83,819.79c29.68,12.07,52.33,31.81,68.9,63.59,139.5-195.16,366,43.07,152.99,228.47-35.4,35.13-112.05,100.81-151.72,131.34-76.6-65.46-181.66-136.69-226.64-229.45-47.31-106.46,34.81-238.07,156.47-193.94Z\" />\n  </g>\n',
+  like: '<g xmlns=\"http://www.w3.org/2000/svg\">\n    \n    <path class=\"st39\" d=\"M4741.98,1103.07c.38,17.14.6,32.07-8.71,44.27-6.89,9.03-19.95,17.07-35.95,18.41-69.96,5.87-218.77-2.69-221.69-34.97-5.88-65.25-5.05-128.85-1.98-193.44,35-29.39,68.62-58.08,87.14-99.55l17.17-77.47c3.69-16.65,20.32-19.16,36.29-16.56,37.03,6.03,28.17,94.99,12.32,157.1,36.39-2.4,67.33-.04,99.33,9.49,25.97,8.64,32.75,37.68,18.11,63.14,22.29,19.59,23.52,43.86,5.63,66.38,13.52,21.22,14.2,45.5-7.67,63.21Z\" />\n    <path class=\"st38\" d=\"M4460.44,1127.9c.03,15.3-9.13,25.87-22.44,25.61l-112.03-2.2-.82-238.7c43.43-5.58,82.43-4.24,123.96-.7,7.83.67,10.91,15.6,10.93,22.25l.4,193.74Z\" />\n  </g>\n',
+  sad: '<g xmlns=\"http://www.w3.org/2000/svg\">\n      \n      <path class=\"st9\" d=\"M3698.71,1231.54c-15.59,23.73-43.68,32.99-70.76,27.67-24.42-4.8-45.07-23.37-52.68-49.94-5.55-19.35-2.54-39.57,5.87-58.43,14.22-31.9,33.44-60.29,53.94-88.43,1.77-2.43,5.56-3.92,7.51-3.85,11.95.42,48.53,65.56,59.48,89.95,12.14,27.05,13.63,57.17-3.36,83.03Z\" />\n      <path class=\"st34\" d=\"M3485,1193.07c-17.91-26.15-48.37-40.94-78.9-40.97-30.93-.03-61.28,14.24-79.26,40.56-7.44,10.88-17.63,16-30.93,11.35-8.66-3.03-19.82-16.22-13.53-28.42,22.7-44.04,67.83-73.49,118.36-75.04,53.64-1.65,102.76,27.84,128.06,74.05,6.37,11.63-3.23,24.62-11.41,28.53-13.6,6.5-24.7,1.14-32.38-10.07Z\" />\n      <path class=\"st34\" d=\"M3655.24,846.63c16.4.14,23.9,13.5,22.15,26.5-1.83,13.65-12.95,20.53-27.5,20.22-48.02-1-94.61-14.08-132.42-43.3-9.16-7.08-13.45-16.71-10.52-25.79,3.71-11.49,13.84-17.6,25.76-16.04,13.36,1.75,41.1,37.72,122.53,38.4Z\" />\n      <path class=\"st34\" d=\"M3163.42,893.57c-16.07.19-26.42-8.73-27.02-22.27-.56-12.73,9.23-24.89,23.5-24.65,42.09.71,81.32-11.76,114.9-35.55,10.27-7.28,24.91-1.18,29.73,7.22,6.22,10.84,3.59,22.5-6.6,30.6-37.86,30.07-84.69,44.05-134.51,44.65Z\" />\n      <g>\n        <ellipse class=\"st18\" cx=\"3578.38\" cy=\"990.59\" rx=\"82.44\" ry=\"82.45\" />\n        <circle class=\"st1\" cx=\"3575.81\" cy=\"953.03\" r=\"22.77\" />\n      </g>\n      <g>\n        <ellipse class=\"st18\" cx=\"3235.87\" cy=\"990.66\" rx=\"82.4\" ry=\"82.4\" />\n        <circle class=\"st29\" cx=\"3233.26\" cy=\"953.19\" r=\"22.87\" />\n      </g>\n    </g>\n',
+  haha: '<g xmlns=\"http://www.w3.org/2000/svg\">\n      \n      <path class=\"st12\" d=\"M2589.27,897.06c12.42,6.78,12.94,22.91,6.91,32.69-6.82,11.07-20.11,14.47-32.63,8.6-42.89-20.09-86.96-34.4-133.8-42.79-10.28-1.84-16.3-11.4-17.04-19.96-.87-10.16,4.35-18.12,13.75-23.14l128.87-68.71c13.24-7.06,28.25-3.14,34.66,9.74,5.91,11.85,2.23,25.99-10.83,33.13l-69.73,38.1c27.46,8.84,53.66,18.05,79.83,32.35Z\" />\n      <path class=\"st0\" d=\"M2115.52,941.05c-15.77,8.09-32.41,3.66-37.97-11.59-5.64-15.47,3.26-28.67,18.29-34.73l72.06-29.05-66.04-32.11c-13.75-6.69-22.37-17.63-17.77-32.7,3.81-12.49,19.63-21.78,33.42-14.64l133.04,68.86c9.38,4.85,12.76,14.96,10.73,24.51-1.8,8.51-8.53,15.41-18.79,17.36-44.22,8.43-86.09,23.11-126.98,44.09Z\" />\n      <g>\n        <path class=\"st7\" d=\"M2222.86,1229.45c-24.19-13.89-43.52-28.47-61.67-48.58-38.25-42.39-62.14-95.39-68.98-152.47-1.51-12.62,5.94-24.35,17.74-27.73,149.77-42.86,304.02-48.74,454.49-8.06,11.9,3.22,18.82,12.67,17.89,24.92-7.53,98.44-67.57,183.89-158.18,222.89-65.32,28.12-138.87,24.88-201.29-10.97Z\" />\n        <path class=\"st30\" d=\"M2491.49,1174.04c-85.9,84.16-209.02,92.83-300.38,9.63,46.54-79.96,148.34-105.18,231.15-67.63,28.12,12.75,51.6,31.32,69.23,58Z\" />\n      </g>\n    </g>\n'
+};
+var REACT_VB = { love: '5479 757 540 540', like: '4294 705 500 500', sad: '3104 714 640 640', haha: '2043 725 590 590' };
 function reactIconSVG(kind, size) {
   var s = size || 20;
-  if (kind === 'love' || kind === 'like' || kind === 'sad' || kind === 'haha') return herIconSVG(kind, s);
-  return herIconSVG('like', s);
+  if (kind === 'love' || kind === 'like' || kind === 'sad' || kind === 'haha')
+    return '<svg class="react-ic-svg react-' + kind + '" viewBox="' + REACT_VB[kind] + '" width="' + s + '" height="' + s + '" aria-hidden="true">' + REACT_GLYPH[kind] + '</svg>';
+  return '<svg class="react-ic-svg react-like-off" viewBox="' + REACT_VB.like + '" width="' + s + '" height="' + s + '" aria-hidden="true">' + REACT_GLYPH.like + '</svg>';
 }
 function reactButtonHTML(story) {
   var react = REACTS[local.reactions[story.id]] ? local.reactions[story.id] : '';
   var cls = react ? ' on react-' + react : '';
   var picker = ['love', 'like', 'sad', 'haha'].map(function (k) {
-    return '<button type="button" class="react-pick" data-react-pick="' + story.id + ':' + k + '" aria-label="' + REACTS[k].label + '">' + reactIconSVG(k, 34) + '<span>' + REACTS[k].label + '</span></button>';
+    return '<button type="button" class="react-pick react-pick-' + k + '" data-react-pick="' + story.id + ':' + k + '" aria-label="' + REACTS[k].label + '">' + reactIconSVG(k, 34) + '<span>' + REACTS[k].label + '</span></button>';
   }).join('');
   return '<div class="react-wrap">' +
     '<button class="action-btn react-btn' + cls + '" type="button" data-react="' + story.id + '" aria-label="রিঅ্যাকশন দিন">' + reactIconSVG(react, 20) + '<span class="count">' + toBn(storyLikes(story)) + '</span></button>' +
@@ -1893,7 +1908,7 @@ if (!document.getElementById('shobder-dbltap-style')) {
   _dblStyle.id = 'shobder-dbltap-style';
   _dblStyle.textContent =
     '.post-cover,.post-text{touch-action:manipulation;-webkit-tap-highlight-color:transparent}' +
-    '.shobder-love-burst{position:fixed;z-index:9999;pointer-events:none;display:flex;align-items:center;justify-content:center;animation:shobder-love-pop .9s ease-out forwards}' +
+    '.shobder-love-burst{color:#DD2D4A;position:fixed;z-index:9999;pointer-events:none;display:flex;align-items:center;justify-content:center;animation:shobder-love-pop .9s ease-out forwards}' +
     '@keyframes shobder-love-pop{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.15);opacity:1}45%{transform:scale(1);opacity:1}100%{transform:scale(1.1) translateY(-14px);opacity:0}}';
   (document.head || document.body).appendChild(_dblStyle);
 }
@@ -1910,7 +1925,7 @@ function dblShouldDrop(kind, storyId) {
   _dblSuppress = { key: '', at: 0 };
   return true;
 }
-/* কভারের উপরে বড় হার্ট — তার দেওয়া লাভ আর্ট, হুবহু (কোনো রং বদল নয়) */
+/* কভারের উপরে বড় হার্ট — তার দেওয়া লাভ আর্টের ভেতরের হার্টটুকুই (ব্যাচ ১৪) */
 function showLoveBurst(img) {
   if (!img || !img.getBoundingClientRect) return;
   var r = img.getBoundingClientRect();
