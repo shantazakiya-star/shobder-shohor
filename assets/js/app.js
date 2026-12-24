@@ -567,7 +567,7 @@ function herIconSVG(kind, s) { return '<svg viewBox="' + ICON_VB[kind] + '" widt
 var COMMENT_SVG = herIconSVG('comment', 20);
 /* শেয়ার আইকন — তার দেওয়া Share.icon.svg-র প্লেনটাই হুবহু (পথ বদলানো নয়),
    রং শুধু লাইটে কালো, ডার্কে সাদা (CSS)। */
-var SHARE_SVG = '<svg class="share-ic-svg" viewBox="6305 127 568 568" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M6835.17,165.04c-8.94-8.93-21.56-12.31-33.76-9.04l-439.33,117.72c-13.49,3.61-23.7,13.82-27.31,27.31-3.62,13.49.12,27.44,10,37.31l113.89,113.89c4.13,4.13,9.61,6.41,15.42,6.41,4.62,0,9.05-1.44,12.82-4.17l213.63-154.79-154.79,213.63c-6.33,8.73-5.39,20.61,2.24,28.23l113.89,113.89c5.79,5.79,13.04,9.52,20.87,10.82v.52h6.3c3.4,0,6.82-.45,10.14-1.35,13.49-3.61,23.7-13.82,27.32-27.31l117.72-439.33c3.27-12.2-.11-24.82-9.04-33.76v.02h-.01ZM6677.56,639.77l-113.68-113.68,167.65-231.37c5.49-7.58,4.7-17.49-1.91-24.1-3.56-3.56-8.22-5.52-13.13-5.52h0c-3.92,0-7.71,1.25-10.97,3.61l-231.37,167.65-113.68-113.68c-4.21-4.21-5.8-10.15-4.26-15.89,1.54-5.75,5.89-10.1,11.63-11.63l439.33-117.72c4.46-1.19,9.07.04,12.33,3.31,3.26,3.27,4.5,7.88,3.31,12.33l-117.72,439.33c-1.54,5.74-5.89,10.09-11.63,11.63-5.75,1.54-11.69-.05-15.89-4.26h0Z"/></svg>';
+var SHARE_SVG = '<svg class="share-ic-svg" viewBox="6533.69 653.97 863.96 631.97" width="20" height="20" aria-hidden="true">' + ICON_INNER_SHARE + '</svg>';
 var STAR_OUTLINE_SVG = herIconSVG('starOutline', 20);
 var STAR_FILLED_SVG = herIconSVG('starFilled', 20);
 if (document.body && !document.getElementById('shobder-icon-defs')) { document.body.insertAdjacentHTML('afterbegin', ICON_DEFS); }
@@ -586,9 +586,8 @@ var REACT_GLYPH = {
 var REACT_VB = { love: '5479 757 540 540', like: '4294 705 500 500', sad: '3104 714 640 640', haha: '2043 725 590 590' };
 function reactIconSVG(kind, size) {
   var s = size || 20;
-  if (kind === 'love' || kind === 'like' || kind === 'sad' || kind === 'haha')
-    return '<svg class="react-ic-svg react-' + kind + '" viewBox="' + REACT_VB[kind] + '" width="' + s + '" height="' + s + '" aria-hidden="true">' + REACT_GLYPH[kind] + '</svg>';
-  return '<svg class="react-ic-svg react-like-off" viewBox="' + REACT_VB.like + '" width="' + s + '" height="' + s + '" aria-hidden="true">' + REACT_GLYPH.like + '</svg>';
+  var k = (kind === 'love' || kind === 'like' || kind === 'sad' || kind === 'haha') ? kind : 'like';
+  return herIconSVG(k, s).replace('<svg ', '<svg class="react-ic-svg react-' + (kind || 'like-off') + '" ');
 }
 function reactButtonHTML(story) {
   var react = REACTS[local.reactions[story.id]] ? local.reactions[story.id] : '';
@@ -1938,7 +1937,7 @@ function showLoveBurst(img) {
   el.style.top = (r.top + r.height / 2 - size / 2) + 'px';
   el.style.width = size + 'px';
   el.style.height = size + 'px';
-  el.innerHTML = reactIconSVG('love', size);
+  el.innerHTML = '<svg class="react-ic-svg" viewBox="' + REACT_VB.love + '" width="' + size + '" height="' + size + '" aria-hidden="true">' + REACT_GLYPH.love + '</svg>';
   document.body.appendChild(el);
   setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 950);
 }
