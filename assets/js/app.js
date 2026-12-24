@@ -31,7 +31,8 @@ var DASHBOARD_URL = ADS_API_URL;
 var STORIES = [];
 
 var LAZY_STEP = 4;      /* v13: একবারে ৪টি পোস্ট */
-var AD_EVERY_POSTS = 4; /* প্রতি ৪টি পোস্ট পর বিজ্ঞাপন স্লট — হাউস বিজ্ঞাপনও ঘুরে ঘুরে আসে */
+var AD_EVERY_POSTS = 4; /* তারপর প্রতি ৪টি পোস্ট পর বিজ্ঞাপন স্লট — হাউস বিজ্ঞাপনও ঘুরে ঘুরে আসে */
+var AD_FIRST_AFTER = 2; /* প্রথম স্লট ২টি পোস্ট পরেই — ডেমো/পেইড বিজ্ঞাপন চোখে পড়ে, তারপর ৪ পরপর (স্প্যাম নয়) */
 var GENRES = [
   { key: 'all', label: 'সব' },
   { key: 'romantic', label: 'রোমান্টিক' },
@@ -403,31 +404,48 @@ function safeAdLink(link) {
   if (/^(https?:\/\/|tel:)/i.test(l)) return l;
   return FB_PAGE_URL;
 }
-function fetchAds() {
+function fetchAds(attempt) {
+  attempt = attempt || 0;
   var ctrl = new AbortController();
-  var timer = setTimeout(function () { ctrl.abort(); }, 8000);
+  /* Render ঘুম থেকে উঠতে সময় নেয় — ৮ সেকেন্ডে ছেড়ে দিলে ডেমো/পেইড
+     বিজ্ঞাপন ফিডে আসতই না। ১৫ সেকেন্ড অপেক্ষা, একবার আবার চেষ্টা। */
+  var timer = setTimeout(function () { ctrl.abort(); }, 15000);
   fetch(ADS_URL, { signal: ctrl.signal, cache: 'no-store' })
     .then(function (r) { if (!r.ok) throw new Error('ads ' + r.status); return r.json(); })
     .then(function (data) {
       /* শুধু ঠিকঠাক এন্ট্রিই নেওয়া হয় — ভাঙা কিছু ফিডে আসে না */
       paidAds = ((data && data.ads) || []).filter(function (a) {
-        return a && typeof a === 'object' && (a.title || a.image_url || a.video_url);
+        return a && typeof a === 'object' && (a.title || a.image_url || a.video_url || a.demo);
       });
       houseBanner = (data && data.house_banner) || null;
       bookUrl = (data && data.book_url) || '';
-    })
-    .catch(function () { paidAds = []; houseBanner = null; /* নীরবে হাউস স্লট */ })
-    .finally(function () {
       clearTimeout(timer);
-      /* ফিড খালি থাকলে পেইড বিজ্ঞাপন এলে হাউস স্লটের বদলে সেটাই দেখাও */
       if (!STORIES.length) renderEmptyFeed(); /* লোডিং চললে কঙ্কালই থাকে */
+      else refillAdSlots();
+    })
+    .catch(function () {
+      clearTimeout(timer);
+      if (attempt < 1) { setTimeout(function () { fetchAds(attempt + 1); }, 2000); return; }
+      paidAds = []; houseBanner = null; /* নীরবে হাউস স্লট */
+      if (!STORIES.length) renderEmptyFeed();
       else refillAdSlots();
     });
 }
 var recentAdKeys = []; /* শেষ কয়েকটা স্লটে দেখানো বিজ্ঞাপন — একইটা পরপর/একসঙ্গে নয় */
 function adKey(ad) { return String((ad && (ad.id || ad.title || ad.link || ad.image_url)) || ''); }
-function nextAd() {
+function nextAd(preferDemo) {
   if (!paidAds.length) return null;
+  /* প্রথম স্লটে ডেমো থাকলে ডেমোটাই আগে — মেয়াদ শেষ হলেও ডেমো
+     ফিডে "ডেমো" লেবেলসহ দেখা যাবে (প্রদর্শন মাত্র, আয় নয়)। */
+  if (preferDemo) {
+    for (var di = 0; di < paidAds.length; di++) {
+      if (paidAds[di].demo) {
+        adCursor = di + 1;
+        recentAdKeys.push(adKey(paidAds[di]));
+        return paidAds[di];
+      }
+    }
+  }
   var ad = null, tries = 0;
   /* একাধিক পেইড বিজ্ঞাপন থাকলে সম্প্রতি দেখানো একই বিজ্ঞাপন আবার নয় —
      ফিডে একসঙ্গে একই বিজ্ঞাপন দুবার চোখে পড়ে না; একটাই থাকলে সেটাই ঘোরে */
@@ -487,7 +505,7 @@ function adCardHTML(ad, slotNo) {
    করতে বারবার চোখে পড়ে। */
 function adSlotHTML() {
   var n = adSlotCursor++;
-  var ad = (n % 2 === 0) ? nextAd() : null;
+  var ad = (n % 2 === 0) ? nextAd(n === 0) : null;
   return adCardHTML(ad, n);
 }
 /* বিজ্ঞাপন আসার পর: গল্প আগে লোড হয়ে গেলে জোড় স্লটগুলো হাউস
@@ -500,7 +518,7 @@ function refillAdSlots() {
     var n = +card.getAttribute('data-adslot');
     if (n % 2 !== 0) return; /* বিজোড় = হাউস স্লট, বদলাবে না */
     if (!card.classList.contains('house-ad')) return; /* আগেই পেইড বসেছে */
-    var ad = nextAd();
+    var ad = nextAd(n === 0);
     if (!ad) return;
     var holder = document.createElement('div');
     holder.innerHTML = adCardHTML(ad, n);
@@ -1001,7 +1019,7 @@ function renderMore() {
   slice.forEach(function (story, i) {
     var pos = renderedCount + i + 1; /* ১-ভিত্তিক অবস্থান */
     html += postHTML(story);
-    if (!inSearch && pos % AD_EVERY_POSTS === 0) { /* খোঁজার ফলে বিজ্ঞাপন নয় */
+    if (!inSearch && (pos === AD_FIRST_AFTER || (pos > AD_FIRST_AFTER && (pos - AD_FIRST_AFTER) % AD_EVERY_POSTS === 0))) { /* খোঁজার ফলে বিজ্ঞাপন নয় */
       /* বিজ্ঞাপন স্লট পালা করে আসে — জোড় স্লটে পেইড বিজ্ঞাপন
          (না থাকলে হাউস), বিজোড় স্লটে সবসময় হাউস; হাউস বিজ্ঞাপন
          তাই স্ক্রল করতে করতে বারবার চোখে পড়ে। */
