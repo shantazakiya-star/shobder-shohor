@@ -1154,7 +1154,7 @@ function commentHTML(story, c, isReply) {
     '<div class="comment-name">' + esc(displayName(c.name)) + (commentRoleValid(story, c) ? ' <span class="wc-verified" style="width:14px;height:14px;vertical-align:-2px;display:inline-block">' + WC_BADGE_SVG + '</span>' : '') + '</div>' +
     '<div class="comment-text">' + esc(c.text) + '</div></div>' +
     '<div class="comment-tools"><span class="comment-time">' + relTime(c.createdAt) + '</span>' +
-    '<button type="button" class="' + (liked ? 'on' : '') + '" data-like-comment="' + c.id + '">পছন্দ · ' + toBn(count) + '</button>' +
+    '<button type="button" class="c-like' + (liked ? ' on' : '') + '" data-like-comment="' + c.id + '">' + reactIconSVG(liked ? 'like' : '', 14) + 'পছন্দ · ' + toBn(count) + '</button>' +
     (isReply ? '' : '<button type="button" data-reply-comment="' + story.id + ':' + c.id + '">উত্তর দিন</button>') +
     (mine ? '<button type="button" data-delete-comment="' + story.id + ':' + c.id + '">মুছুন</button>' : '') +
     '</div>';
