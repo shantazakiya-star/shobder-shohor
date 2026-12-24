@@ -542,9 +542,10 @@ function heartSVG() {
   return '<svg viewBox="0 0 24 24" fill="none" stroke="#DD2D4A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6 3.5 7 5.5 5 8 5c1.6 0 3.1.8 4 2.1C12.9 5.8 14.4 5 16 5c2.5 0 4.5 2 4.5 4.6 0 3.7-3.5 6.9-8.5 10.9z"/></svg>';
 }
-/* ---------- রিঅ্যাকশন — তার দেওয়া চারটে: Love, Like, Sad, Haha (হুবহু) ---------- */
+/* ব্যাচ ১৮ (নূর): লাভ রিঅ্যাকশন বাদ — আয়ের নামও ভালোবাসা।
+   পিকারে Like (শুধু ভেতরের অংশ, বাইরের গোল নেই), Sad ও Haha
+   তার দেওয়া ডিস্কসহ হুবহু। পুরনো লাভ সংখ্যা মোটে/হিসাবে থাকে। */
 var REACTS = {
-  love: { label: 'লাভ', color: '#DD2D4A', fill: '#DD2D4A' },
   like: { label: 'লাইক', color: '#DD2D4A', fill: '#DD2D4A' },
   sad: { label: 'স্যাড', color: '#F26A8D', fill: '#F26A8D' },
   haha: { label: 'হাহা', color: '#DD2D4A', fill: '#DD2D4A' }
@@ -586,13 +587,18 @@ var REACT_GLYPH = {
 var REACT_VB = { love: '5479 757 540 540', like: '4294 705 500 500', sad: '3104 714 640 640', haha: '2043 725 590 590' };
 function reactIconSVG(kind, size) {
   var s = size || 20;
-  var k = (kind === 'love' || kind === 'like' || kind === 'sad' || kind === 'haha') ? kind : 'like';
-  return herIconSVG(k, s).replace('<svg ', '<svg class="react-ic-svg react-' + (kind || 'like-off') + '" ');
+  if (kind === 'sad' || kind === 'haha') {
+    return herIconSVG(kind, s).replace('<svg ', '<svg class="react-ic-svg react-' + kind + '" ');
+  }
+  /* Like শুধু ভেতরের অংশ; রিঅ্যাকশন না থাকলে আউটলাইন, পুরনো
+     লাভ থাকলেও ভরা লাইক দেখায় (চাপলে লাভ থেকে লাইকে যায়)। */
+  var cls = kind ? 'react-like' : 'react-like-off';
+  return '<svg class="react-ic-svg ' + cls + '" viewBox="' + REACT_VB.like + '" width="' + s + '" height="' + s + '" aria-hidden="true">' + REACT_GLYPH.like + '</svg>';
 }
 function reactButtonHTML(story) {
-  var react = REACTS[local.reactions[story.id]] ? local.reactions[story.id] : '';
+  var react = local.reactions[story.id] === 'love' ? 'like' : (REACTS[local.reactions[story.id]] ? local.reactions[story.id] : '');
   var cls = react ? ' on react-' + react : '';
-  var picker = ['love', 'like', 'sad', 'haha'].map(function (k) {
+  var picker = ['like', 'sad', 'haha'].map(function (k) {
     return '<button type="button" class="react-pick react-pick-' + k + '" data-react-pick="' + story.id + ':' + k + '" aria-label="' + REACTS[k].label + '">' + reactIconSVG(k, 34) + '<span>' + REACTS[k].label + '</span></button>';
   }).join('');
   return '<div class="react-wrap">' +
@@ -616,7 +622,7 @@ function updateReactUI(storyId, postEl) {
   if (!post) return;
   var btn = post.querySelector('[data-react]');
   if (btn) {
-    var react = REACTS[local.reactions[storyId]] ? local.reactions[storyId] : '';
+    var react = local.reactions[storyId] === 'love' ? 'like' : (REACTS[local.reactions[storyId]] ? local.reactions[storyId] : '');
     btn.className = 'action-btn react-btn' + (react ? ' on react-' + react : '');
     btn.innerHTML = reactIconSVG(react, 20) + '<span class="count">' + toBn(storyLikes(story)) + '</span>';
   }
@@ -1313,7 +1319,7 @@ function writerStats(name) {
     stories: mine.length,
     eps: mine.reduce(function (n, s) { return n + (s.chapters || []).length; }, 0),
     views: mine.reduce(function (n, s) { return n + (s.views || 0); }, 0),
-    /* likes-ই মোট প্রতিক্রিয়া (Love+Like+Sad+Haha) — সার্ভারেই যোগফল জমে */
+    /* likes-ই মোট প্রতিক্রিয়া (পুরনো Love-সহ Like+Sad+Haha) — সার্ভারেই যোগফল জমে */
     likes: mine.reduce(function (n, s) { return n + (s.likes || 0); }, 0),
     comments: mine.reduce(function (n, s) { return n + getComments(s).length; }, 0)
   };
@@ -1907,8 +1913,8 @@ if (!document.getElementById('shobder-dbltap-style')) {
   _dblStyle.id = 'shobder-dbltap-style';
   _dblStyle.textContent =
     '.post-cover,.post-text{touch-action:manipulation;-webkit-tap-highlight-color:transparent}' +
-    '.shobder-love-burst{color:#DD2D4A;position:fixed;z-index:9999;pointer-events:none;display:flex;align-items:center;justify-content:center;animation:shobder-love-pop .9s ease-out forwards}' +
-    '@keyframes shobder-love-pop{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.15);opacity:1}45%{transform:scale(1);opacity:1}100%{transform:scale(1.1) translateY(-14px);opacity:0}}';
+    '.shobder-like-burst{color:#DD2D4A;position:fixed;z-index:9999;pointer-events:none;display:flex;align-items:center;justify-content:center;animation:shobder-like-pop .9s ease-out forwards}' +
+    '@keyframes shobder-like-pop{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.15);opacity:1}45%{transform:scale(1);opacity:1}100%{transform:scale(1.1) translateY(-14px);opacity:0}}';
   (document.head || document.body).appendChild(_dblStyle);
 }
 var DBL_TAP_MS = 300;   /* টাচে দুই চাপের মাঝে এই সময়ের ভেতরে হলে ডাবল */
@@ -1924,34 +1930,35 @@ function dblShouldDrop(kind, storyId) {
   _dblSuppress = { key: '', at: 0 };
   return true;
 }
-/* কভারের উপরে বড় হার্ট — তার দেওয়া লাভ আর্টের ভেতরের হার্টটুকুই (ব্যাচ ১৪) */
-function showLoveBurst(img) {
+/* কভারের উপরে বড় লাইক — শুধু ভেতরের অংশটুকু (ব্যাচ ১৮) */
+function showLikeBurst(img) {
   if (!img || !img.getBoundingClientRect) return;
   var r = img.getBoundingClientRect();
   if (!r.width || !r.height) return;
   var size = Math.max(72, Math.min(120, Math.round(Math.min(r.width, r.height) * 0.45)));
   var el = document.createElement('div');
-  el.className = 'shobder-love-burst';
+  el.className = 'shobder-like-burst';
   el.setAttribute('aria-hidden', 'true');
   el.style.left = (r.left + r.width / 2 - size / 2) + 'px';
   el.style.top = (r.top + r.height / 2 - size / 2) + 'px';
   el.style.width = size + 'px';
   el.style.height = size + 'px';
-  el.innerHTML = '<svg class="react-ic-svg" viewBox="' + REACT_VB.love + '" width="' + size + '" height="' + size + '" aria-hidden="true">' + REACT_GLYPH.love + '</svg>';
+  el.innerHTML = '<svg class="react-ic-svg" viewBox="' + REACT_VB.like + '" width="' + size + '" height="' + size + '" aria-hidden="true">' + REACT_GLYPH.like + '</svg>';
   document.body.appendChild(el);
   setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 950);
 }
-/* ডাবল-ট্যাপের লাভ — পিকারের মতোই একই রিঅ্যাকশন পথ (একই জমা, একই দেখানো) */
-function loveStory(storyId, img) {
+/* ডাবল-ট্যাপে লাইক — পিকারের মতোই একই রিঅ্যাকশন পথ, সার্ভারেও জমে */
+function likeStory(storyId, img) {
   var story = STORIES.find(function (s) { return s.id === storyId; });
   if (!story) return;
-  /* আগে থেকেই লাভ থাকলে সেটাই থাকে — সরানো হয় না */
-  if (local.reactions[storyId] !== 'love') {
-    local.reactions[storyId] = 'love';
+  var prev = local.reactions[storyId] || '';
+  if (prev !== 'like') {
+    local.reactions[storyId] = 'like';
     persist();
     updateReactUI(storyId, img ? img.closest('.post') : null);
+    postReaction(storyId, 'like', prev);
   }
-  showLoveBurst(img);
+  showLikeBurst(img);
 }
 /* লেখা খোলা/বন্ধ — আরও পড়ুন/কম পড়ুনের হুবহু সমান */
 function togglePostText(storyId, postEl) {
@@ -1978,7 +1985,7 @@ function dblTextOf(target) {
   return { id: +post.dataset.story, post: post };
 }
 function dblFireCover(cover) {
-  loveStory(cover.id, cover.img);
+  likeStory(cover.id, cover.img);
 }
 function dblFireText(txt) {
   togglePostText(txt.id, txt.post);
