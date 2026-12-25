@@ -16,7 +16,7 @@ var HEALTH_URL = ADS_API_URL + '/health';
 var ADS_URL = ADS_API_URL + '/api/ads';
 var ADVERTISE_URL = ADS_API_URL + '/advertise';
 var JOIN_URL = ADS_API_URL + '/join';
-var LOGIN_URL = ADS_API_URL + '/'; /* লেখক লগইন — ড্যাশবোর্ডের মুখেই লগইন */
+/* লেখক লগইন পাঠকের সাইটে নেই — লেখক সরাসরি ড্যাশবোর্ড লিংকে ঢোকেন */
 var FB_PAGE_URL = 'https://www.facebook.com/61570767668269';
 var DASHBOARD_URL = ADS_API_URL;
 
@@ -1615,33 +1615,15 @@ document.getElementById('nativeShareBtn').addEventListener('click', function () 
   }
 });
 
-/* ---------- লেখার স্টুডিও (টাইটেলে ৫ ট্যাপ) + এক ক্লিকে হোম ---------- */
-var tapTimes = [];
+/* ---------- টাইটেলে চাপ — এক ক্লিকে হোম ---------- */
 var titleNavTimer = null;
 document.getElementById('mastheadTitle').addEventListener('click', function () {
-  var now = Date.now();
-  tapTimes = tapTimes.filter(function (t) { return now - t < 2500; });
-  tapTimes.push(now);
-  if (tapTimes.length >= 5) {
-    tapTimes = [];
-    if (titleNavTimer) { clearTimeout(titleNavTimer); titleNavTimer = null; }
-    document.getElementById('writeModal').hidden = false;
-    document.getElementById('writeBackdrop').hidden = false;
-    return;
-  }
   if (titleNavTimer) clearTimeout(titleNavTimer);
   titleNavTimer = setTimeout(function () {
     titleNavTimer = null;
-    tapTimes = [];
     if (!document.getElementById('shelfView').hidden || !document.getElementById('writersView').hidden) showHome();
   }, 300);
 });
-function closeWrite() {
-  document.getElementById('writeModal').hidden = true;
-  document.getElementById('writeBackdrop').hidden = true;
-}
-document.getElementById('writeClose').addEventListener('click', closeWrite);
-document.getElementById('writeBackdrop').addEventListener('click', closeWrite);
 
 /* ---------- নেভিগেশন — মাথার শিরোনামটাই পাতার শিরোনাম ---------- */
 var homeView = document.getElementById('homeView');
