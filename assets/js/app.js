@@ -1755,7 +1755,7 @@ document.addEventListener('click', function (e) {
     if (!mine.length) { toast('এখনো কোনো গল্প নেই'); return; }
     letterWriter = wn;
     letterStoryId = mine[0].id;
-    document.getElementById('letterTo').textContent = wn + ' — কে চিঠি';
+    document.getElementById('letterTo').textContent = wn + '-কে';
     document.getElementById('letterName').value = local.name || '';
     letterSheet.hidden = false; letterBackdrop.hidden = false;
     document.getElementById('letterText').focus();
@@ -2143,15 +2143,22 @@ function closeLetter() {
   sendBtn.style.display = ''; sendBtn.hidden = false; sendBtn.disabled = false; sendBtn.textContent = 'পাঠান';
   document.getElementById('letterName').hidden = false;
   document.getElementById('letterText').hidden = false;
+  letterSheet.querySelectorAll('.letter-label').forEach(function (l) { l.hidden = false; });
   document.getElementById('letterSent').hidden = true;
 }
 document.getElementById('letterClose').addEventListener('click', closeLetter);
+document.getElementById('letterText').addEventListener('input', function () { this.classList.remove('letter-err'); });
+document.addEventListener('keydown', function (e) {
+  if (letterSheet.hidden) return;
+  if (e.key === 'Escape') closeLetter();
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) document.getElementById('letterSend').click();
+});
 letterBackdrop.addEventListener('click', closeLetter);
 document.getElementById('letterSend').addEventListener('click', function () {
   var sendBtn = document.getElementById('letterSend');
   var name = (document.getElementById('letterName').value || '').trim() || (local.name || 'বেনামে');
   var text = (document.getElementById('letterText').value || '').trim();
-  if (!text) { toast('চিঠি লিখুন'); return; }
+  if (!text) { toast('চিঠি লিখুন'); var lt = document.getElementById('letterText'); lt.classList.add('letter-err'); lt.focus(); return; }
   if (!letterStoryId) { toast('চিঠি পাঠানো যায়নি'); return; }
   /* চাপলেই বোঝা যায় — পাঠানো হচ্ছে; সাড়া না আসা পর্যন্ত আর চাপা যায় না */
   sendBtn.disabled = true;
@@ -2166,6 +2173,7 @@ document.getElementById('letterSend').addEventListener('click', function () {
          ওপর ভরসা নয়; একটু পরে শিট বন্ধ হয়। */
       document.getElementById('letterName').hidden = true;
       document.getElementById('letterText').hidden = true;
+      letterSheet.querySelectorAll('.letter-label').forEach(function (l) { l.hidden = true; });
       sendBtn.style.display = 'none'; /* inline display:block hidden-কে ঢেকে দেয়, তাই style দিয়ে লুকাও */
       document.getElementById('letterSent').hidden = false;
       toast('চিঠি পাঠানো হয়েছে');
