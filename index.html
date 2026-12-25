@@ -124,12 +124,15 @@
 <!-- চিঠি — শুধু লেখকের প্রোফাইল থেকে; পাঠক গল্পের লেখককে লেখে।
      চিঠি একমুখী — লেখক চিঠির উত্তর দেয় না, মন্তব্যে বা গল্পে উত্তর দেয়। -->
 <div class="sheet-backdrop" id="letterBackdrop" hidden></div>
-<div class="share-sheet letter-sheet" id="letterSheet" hidden role="dialog" aria-label="চিঠি পাঠান">
+<div class="share-sheet letter-sheet" id="letterSheet" hidden role="dialog" aria-modal="true" aria-label="চিঠি পাঠান">
   <div class="sheet-handle" aria-hidden="true"></div>
+  <div class="letter-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.2 2.4c.75.04 1.4.7 1.5 1.44l.01 5.98c-.12.91-.71 1.5-1.62 1.62l-7.9.02c-.19-.02-.34.03-.46.13l-3.32 4.41c-.41.41-1.01.31-1.14-.26V3.94c.01-.77.7-1.51 1.48-1.54z"/><path opacity=".55" d="M21.6 8.2l-.01 11.85c-.03.83-.79 1.59-1.64 1.51H8.85c-.91.07-1.56-.7-1.72-1.54l-.01-5.86c.13-.89.68-1.46 1.56-1.65l7.96-.01c.19.02.35-.03.48-.14l3.39-4.48c.37-.33.98-.2 1.06.31z"/></svg></div>
   <p class="sheet-title">চিঠি পাঠান</p>
   <p class="letter-to" id="letterTo"></p>
-  <input class="letter-input" id="letterName" type="text" placeholder="আপনার নাম" aria-label="আপনার নাম">
-  <textarea class="letter-input letter-text" id="letterText" rows="4" placeholder="চিঠি লিখুন…" aria-label="চিঠি"></textarea>
+  <label class="letter-label" for="letterName">আপনার নাম</label>
+  <input class="letter-input" id="letterName" type="text" placeholder="নাম লিখুন — না লিখলেও চলবে" aria-label="আপনার নাম" autocomplete="name" maxlength="60">
+  <label class="letter-label" for="letterText">চিঠি</label>
+  <textarea class="letter-input letter-text" id="letterText" rows="6" placeholder="মনের কথা লিখুন…" aria-label="চিঠি"></textarea>
   <button class="native-share-btn btn-primary" id="letterSend" type="button" style="display:block">পাঠান</button>
   <p class="letter-sent" id="letterSent" hidden>✓ চিঠি পাঠানো হয়েছে</p>
   <button class="sheet-close" id="letterClose" type="button">বন্ধ করুন</button>
